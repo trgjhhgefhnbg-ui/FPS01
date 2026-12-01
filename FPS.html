@@ -1,0 +1,3347 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tactical Indoor Shooting Range — สนามซ้อมยิงปืนจำลองมุมมองบุคคลที่ 1</title>
+  <style>
+    :root {
+      --bg-dark: #0b0f17;
+      --surface: rgba(15, 23, 36, 0.88);
+      --surface-solid: #111927;
+      --surface-elevated: #1a2538;
+      --border: rgba(148, 163, 184, 0.22);
+      --border-strong: rgba(148, 163, 184, 0.4);
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --brand: #0ea5e9;
+      --brand-hover: #38bdf8;
+      --accent-amber: #f59e0b;
+      --safe-green: #10b981;
+      --danger-red: #ef4444;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --font: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--ink);
+      font-family: var(--font);
+      line-height: 1.45;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #090d14;
+    }
+
+    #range-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+
+    .hud-card {
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 14px;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .zone-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .zone-safe {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .zone-firing {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .zone-active {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+
+    .zone-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .stats-strip {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 68px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-val.highlight {
+      color: #38bdf8;
+    }
+
+    .stat-val.timer-warn {
+      color: #f87171;
+    }
+
+    .stat-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--border);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #24334d;
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #04131d;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-hover);
+      border-color: transparent;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.32);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .btn-primary .kbd {
+      background: rgba(4, 19, 29, 0.2);
+      color: #04131d;
+      border-color: rgba(4, 19, 29, 0.3);
+    }
+
+    /* Center Prompt & Status Banner */
+    .center-prompt {
+      position: absolute;
+      bottom: 158px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(11, 15, 23, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 18;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .center-prompt:hover {
+      background: rgba(14, 165, 233, 0.25);
+    }
+
+    .safety-notice {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #a7f3d0;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      pointer-events: none;
+      z-index: 18;
+      display: none;
+      backdrop-filter: blur(6px);
+    }
+
+    .safety-notice.warn {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+    }
+
+    /* Bottom HUD */
+    .hud-bottom-left {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .mini-panel {
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+    }
+
+    .mini-panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #radar-canvas, #shot-monitor-canvas {
+      display: block;
+      border-radius: 6px;
+      background: #090e17;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .hud-bottom-right {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .weapon-hud {
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+      min-width: 290px;
+    }
+
+    .weapon-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .weapon-tab {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 36, 0.6);
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.14s ease;
+    }
+
+    .weapon-tab:hover {
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+
+    .weapon-tab.active {
+      background: rgba(14, 165, 233, 0.2);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    .weapon-main-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ammo-block {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ammo-current {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .ammo-current.low {
+      color: #f87171;
+    }
+
+    .ammo-max {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .mode-selector {
+      display: inline-flex;
+      border-radius: 8px;
+      background: #0a101a;
+      border: 1px solid var(--border);
+      padding: 3px;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .mode-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 5px;
+      color: var(--muted);
+      transition: all 0.14s ease;
+    }
+
+    .mode-pill.active-semi {
+      background: #0ea5e9;
+      color: #04131d;
+    }
+
+    .mode-pill.active-auto {
+      background: #f59e0b;
+      color: #1c1002;
+    }
+
+    .weapon-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 11px;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .mini-action-link {
+      background: none;
+      border: none;
+      color: #cbd5e1;
+      font: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    .mini-action-link:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    /* Modals (Settings / Summary / Controls Help) */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 10, 17, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .modal-subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .close-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .form-section {
+      margin-bottom: 16px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #e2e8f0;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip-btn {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0d1420;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .chip-btn:hover {
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+
+    .chip-btn.active {
+      background: rgba(14, 165, 233, 0.22);
+      color: #7dd3fc;
+      border-color: #38bdf8;
+    }
+
+    .range-input-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    .num-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: #090e17;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 4px 10px;
+      gap: 6px;
+    }
+
+    .num-input {
+      width: 58px;
+      background: transparent;
+      border: none;
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .num-input:focus {
+      outline: none;
+    }
+
+    .unit-text {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .segment-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg-option {
+      font: inherit;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0c131f;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .seg-option strong {
+      display: block;
+      font-size: 13px;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .seg-option span {
+      font-size: 11px;
+    }
+
+    .seg-option.active {
+      background: rgba(14, 165, 233, 0.18);
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .summary-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .summary-box .big {
+      font-size: 26px;
+      font-weight: 800;
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-box .lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Controls List */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    /* Touch / Mobile Walk Controls (shown only on small/touch viewports) */
+    .mobile-pad {
+      display: none;
+      position: absolute;
+      bottom: 140px;
+      left: 14px;
+      z-index: 22;
+      gap: 4px;
+      grid-template-columns: repeat(3, 40px);
+      grid-template-rows: repeat(2, 40px);
+    }
+
+    .pad-btn {
+      background: rgba(15, 23, 36, 0.78);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 900px) {
+      .stats-strip {
+        gap: 10px;
+      }
+      .stat-item {
+        min-width: 52px;
+      }
+      .stat-val {
+        font-size: 14px;
+      }
+      #shot-panel {
+        display: none;
+      }
+      .weapon-hud {
+        min-width: 245px;
+        padding: 10px 12px;
+      }
+    }
+
+    @media (pointer: coarse), (max-width: 720px) {
+      .mobile-pad {
+        display: grid;
+      }
+      .controls-grid, .segment-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="range-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-card">
+        <div id="zone-badge" class="zone-badge zone-firing">
+          <span class="zone-dot"></span>
+          <span id="zone-text">พื้นที่ยิงปืน (FIRING ZONE)</span>
+        </div>
+      </div>
+
+      <div class="hud-card stats-strip">
+        <div class="stat-item">
+          <span class="stat-label">เวลาซ้อม</span>
+          <span id="hud-timer" class="stat-val highlight">เดินอิสระ</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-label">ระยะเป้า</span>
+          <span id="hud-distance" class="stat-val">15 เมตร</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-label">คะแนน</span>
+          <span id="hud-score" class="stat-val">0</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-label">เป้าที่โดน / แม่นยำ</span>
+          <span id="hud-acc" class="stat-val">0 (0%)</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-open-setup" class="btn btn-primary" type="button">
+          <span class="kbd">F</span> ตั้งค่า &amp; เริ่มซ้อม
+        </button>
+        <button id="btn-stop-drill" class="btn btn-danger" type="button" style="display:none;">
+          <span class="kbd">X</span> หยุดซ้อม / เดินอิสระ
+        </button>
+        <button id="btn-sound" class="btn" type="button" title="เปิด/ปิดเสียง">
+          เสียง: เปิด
+        </button>
+        <button id="btn-help" class="btn" type="button" title="วิธีบังคับ">
+          <span class="kbd">H</span> วิธีเล่น
+        </button>
+      </div>
+    </header>
+
+    <!-- Safety / Feedback Notice -->
+    <div id="safety-notice" class="safety-notice">
+      เขตปลอดการยิง (SAFE ZONE) — ระบบนิรภัยล็อกไกปืน ก้าวข้ามเส้นเหลืองไปแนวยิงเพื่อยิงทดสอบ
+    </div>
+
+    <!-- Interactive 3D Console Prompt -->
+    <button id="console-prompt" class="center-prompt" type="button">
+      <span class="kbd">F</span> แผงควบคุมสนามยิงปืน — กดเพื่อตั้งค่าระยะ/เวลา และเริ่มซ้อม
+    </button>
+
+    <!-- Optional Touch Movement Pad -->
+    <div id="mobile-pad" class="mobile-pad">
+      <div></div>
+      <button class="pad-btn" data-move="KeyW" type="button">W</button>
+      <div></div>
+      <button class="pad-btn" data-move="KeyA" type="button">A</button>
+      <button class="pad-btn" data-move="KeyS" type="button">S</button>
+      <button class="pad-btn" data-move="KeyD" type="button">D</button>
+    </div>
+
+    <!-- Bottom Left: Floor Radar + Electronic Shot Monitor -->
+    <div class="hud-bottom-left">
+      <div class="mini-panel">
+        <div class="mini-panel-title">
+          <span>แผนผังห้องซ้อม</span>
+          <span id="pos-readout" style="color:#7dd3fc;">แนวยิง</span>
+        </div>
+        <canvas id="radar-canvas" width="128" height="148"></canvas>
+      </div>
+
+      <div id="shot-panel" class="mini-panel">
+        <div class="mini-panel-title">
+          <span>จอมอนิเตอร์เป้าล่าสุด</span>
+          <span id="last-hit-text" style="color:#fbbf24;">รอกระสุน</span>
+        </div>
+        <canvas id="shot-monitor-canvas" width="128" height="148"></canvas>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Weapon & Mode Selector -->
+    <div class="hud-bottom-right">
+      <div class="weapon-hud">
+        <div class="weapon-tabs">
+          <button id="tab-pistol" class="weapon-tab active" type="button">
+            <span>ปืนพก 9mm</span>
+            <span class="kbd">1</span>
+          </button>
+          <button id="tab-rifle" class="weapon-tab" type="button">
+            <span>ปืนยาว 5.56mm</span>
+            <span class="kbd">2</span>
+          </button>
+        </div>
+
+        <div class="weapon-main-row">
+          <div class="ammo-block">
+            <span id="hud-ammo" class="ammo-current">18</span>
+            <span id="hud-ammo-max" class="ammo-max">/ 18 • ∞</span>
+          </div>
+
+          <div id="mode-toggle" class="mode-selector" role="button" tabindex="0" title="กด B หรือคลิกเพื่อสลับโหมดการยิง">
+            <span id="pill-semi" class="mode-pill active-semi">ทีละนัด</span>
+            <span id="pill-auto" class="mode-pill">อัตโนมัติ</span>
+          </div>
+        </div>
+
+        <div class="weapon-sub-row">
+          <button id="btn-reload-hud" class="mini-action-link" type="button">
+            <span class="kbd">R</span> รีโหลดกระสุน
+          </button>
+          <button id="btn-mode-hud" class="mini-action-link" type="button">
+            <span class="kbd">B</span> โหมดยิง
+          </button>
+          <button id="btn-ads-hud" class="mini-action-link" type="button">
+            <span class="kbd">คลิกขวา / C</span> เล็งศูนย์
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Range Setup & Start Modal -->
+    <div id="setup-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="setup-title" class="modal-title">แผงควบคุมการซ้อมยิงปืน (Range Console)</h2>
+            <p class="modal-subtitle">กำหนดระยะเป้าหมาย โหมดเวลา และอาวุธก่อนเข้าประจำช่องยิง</p>
+          </div>
+          <button id="close-setup" class="close-btn" type="button" aria-label="ปิด">✕</button>
+        </div>
+
+        <!-- Target Distance -->
+        <div class="form-section">
+          <div class="form-label">
+            <span>ระยะเป้าหมายที่ยิง (เมตร)</span>
+            <span style="color:#38bdf8;font-size:12px;">ปรับได้ 5 – 50 เมตร</span>
+          </div>
+          <div class="range-input-row">
+            <input id="input-dist-range" type="range" min="5" max="50" step="1" value="15">
+            <div class="num-input-wrap">
+              <input id="input-dist-num" class="num-input" type="number" min="5" max="50" step="1" value="15">
+              <span class="unit-text">เมตร</span>
+            </div>
+          </div>
+          <div class="preset-row" id="dist-presets">
+            <button class="chip-btn" data-dist="7" type="button">7 ม.</button>
+            <button class="chip-btn" data-dist="10" type="button">10 ม.</button>
+            <button class="chip-btn active" data-dist="15" type="button">15 ม.</button>
+            <button class="chip-btn" data-dist="25" type="button">25 ม.</button>
+            <button class="chip-btn" data-dist="35" type="button">35 ม.</button>
+            <button class="chip-btn" data-dist="50" type="button">50 ม.</button>
+          </div>
+        </div>
+
+        <!-- Timer Mode -->
+        <div class="form-section">
+          <div class="form-label">
+            <span>โหมดเวลาการซ้อม</span>
+          </div>
+          <div class="segment-grid">
+            <button id="opt-timed" class="seg-option active" type="button">
+              <strong>จับเวลา (Timed Mode)</strong>
+              <span>ยิงทำคะแนนแข่งกับเวลาหน่วยวินาที</span>
+            </button>
+            <button id="opt-untimed" class="seg-option" type="button">
+              <strong>ไม่จับเวลา (Untimed)</strong>
+              <span>เป้าสุ่มต่อเนื่อง ซ้อมได้ไม่จำกัดเวลา</span>
+            </button>
+          </div>
+
+          <div id="timer-seconds-box" style="margin-top:12px;">
+            <div class="form-label" style="margin-bottom:6px;">
+              <span>กำหนดเวลาซ้อม (หน่วยวินาที)</span>
+              <span style="color:var(--muted);font-size:11px;">5 – 600 วินาที</span>
+            </div>
+            <div class="range-input-row">
+              <input id="input-time-range" type="range" min="10" max="180" step="5" value="30">
+              <div class="num-input-wrap">
+                <input id="input-time-num" class="num-input" type="number" min="5" max="600" step="1" value="30">
+                <span class="unit-text">วินาที</span>
+              </div>
+            </div>
+            <div class="preset-row" id="time-presets">
+              <button class="chip-btn" data-sec="15" type="button">15 วินาที</button>
+              <button class="chip-btn active" data-sec="30" type="button">30 วินาที</button>
+              <button class="chip-btn" data-sec="45" type="button">45 วินาที</button>
+              <button class="chip-btn" data-sec="60" type="button">60 วินาที</button>
+              <button class="chip-btn" data-sec="90" type="button">90 วินาที</button>
+              <button class="chip-btn" data-sec="120" type="button">120 วินาที</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weapon & Simultaneous Random Targets -->
+        <div class="form-section">
+          <div class="form-label">
+            <span>อาวุธเริ่มต้น &amp; จำนวนเป้าสุ่มพร้อมกัน</span>
+            <span style="color:var(--muted);font-size:11px;">สลับปืน/โหมดระหว่างซ้อมได้ตลอด</span>
+          </div>
+          <div class="segment-grid" style="margin-bottom:10px;">
+            <button id="opt-wpn-pistol" class="seg-option active" type="button">
+              <strong>ปืนพก 9mm (Tactical Pistol)</strong>
+              <span>คล่องตัวสูง รีโหลดไว บรรจุ 18 นัด</span>
+            </button>
+            <button id="opt-wpn-rifle" class="seg-option" type="button">
+              <strong>ปืนยาว 5.56mm (Carbine Rifle)</strong>
+              <span>ศูนย์เล็ง Red-Dot แม่นยำระยะไกล 30 นัด</span>
+            </button>
+          </div>
+          <div class="preset-row" id="count-presets">
+            <span style="font-size:12px;color:var(--muted);align-self:center;margin-right:4px;">จำนวนเป้าสุ่มขึ้นพร้อมกัน:</span>
+            <button class="chip-btn" data-cnt="1" type="button">1 เป้า</button>
+            <button class="chip-btn active" data-cnt="2" type="button">2 เป้า</button>
+            <button class="chip-btn" data-cnt="3" type="button">3 เป้า</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-cancel-setup" class="btn" type="button">เดินสำรวจต่อ</button>
+          <button id="btn-start-drill" class="btn btn-primary" type="button">เริ่มซ้อมยิงทันที (เข้าประจำช่องยิง)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End of Session Summary Modal -->
+    <div id="summary-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="summary-title" class="modal-title">สรุปผลการซ้อมยิงปืน</h2>
+            <p id="summary-sub" class="modal-subtitle">ระยะเป้าหมาย 15 เมตร • โหมดจับเวลา 30 วินาที</p>
+          </div>
+          <button id="close-summary" class="close-btn" type="button" aria-label="ปิด">✕</button>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-box">
+            <div id="sum-score" class="big">0</div>
+            <div class="lbl">คะแนนรวม</div>
+          </div>
+          <div class="summary-box">
+            <div id="sum-hits" class="big">0</div>
+            <div class="lbl">เป้าหมายที่ยิงโดน</div>
+          </div>
+          <div class="summary-box">
+            <div id="sum-acc" class="big">0%</div>
+            <div class="lbl">ความแม่นยำ (Accuracy)</div>
+          </div>
+          <div class="summary-box">
+            <div id="sum-bulls" class="big">0</div>
+            <div class="lbl">เข้ากลางเป้า (Bullseye 10 แต้ม)</div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-back-roam" class="btn" type="button">กลับสู่โหมดเดินอิสระ</button>
+          <button id="btn-edit-setup" class="btn" type="button">ปรับตั้งค่าใหม่</button>
+          <button id="btn-retry-drill" class="btn btn-primary" type="button">ซ้อมซ้ำอีกครั้ง</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Help / Controls Modal -->
+    <div id="help-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="help-title" class="modal-title">การควบคุมและกฎความปลอดภัยสนามยิงปืน</h2>
+            <p class="modal-subtitle">รองรับทั้งเมาส์ล็อกเป้าอัตโนมัติและการเล็งผ่านหน้าจอโดยตรง</p>
+          </div>
+          <button id="close-help" class="close-btn" type="button" aria-label="ปิด">✕</button>
+        </div>
+
+        <div class="controls-grid" style="margin-bottom:14px;">
+          <div class="ctrl-row"><span>เดินสำรวจ (ก่อนเริ่มซ้อม)</span><span class="kbd">W A S D</span></div>
+          <div class="ctrl-row"><span>หันมุมมองซ้าย/ขวาเพิ่มเติม</span><span class="kbd">เมาส์ / Q E / ลูกศร</span></div>
+          <div class="ctrl-row"><span>ยิงปืน (ค้างได้เมื่อโหมดอัตโนมัติ)</span><span class="kbd">คลิกซ้าย / Space</span></div>
+          <div class="ctrl-row"><span>เล็งศูนย์ปืน (ADS)</span><span class="kbd">คลิกขวา / C</span></div>
+          <div class="ctrl-row"><span>สลับ ปืนพก / ปืนยาว</span><span class="kbd">1 / 2</span></div>
+          <div class="ctrl-row"><span>สลับโหมด ทีละนัด / อัตโนมัติ</span><span class="kbd">B</span></div>
+          <div class="ctrl-row"><span>บรรจุกระสุนใหม่ (Reload)</span><span class="kbd">R</span></div>
+          <div class="ctrl-row"><span>ตั้งค่าสนาม / เริ่มซ้อมยิง</span><span class="kbd">F</span></div>
+          <div class="ctrl-row"><span>หยุดซ้อมกลับไปเดินอิสระ</span><span class="kbd">X</span></div>
+          <div class="ctrl-row"><span>ปลดล็อกเคอร์เซอร์เมาส์</span><span class="kbd">Esc</span></div>
+        </div>
+
+        <div class="form-section" style="margin-bottom:0;font-size:12.5px;color:#cbd5e1;">
+          <strong style="color:#38bdf8;display:block;margin-bottom:4px;">โซนภายในห้องซ้อมยิงปืน:</strong>
+          • <strong>พื้นที่ปลอดการยิง (Safe Zone - ด้านหลังเส้นเหลือง):</strong> สามารถเดินสำรวจโต๊ะคลังปืน เปลี่ยนปืน และเปลี่ยนโหมดยิงได้ แต่ระบบความปลอดภัยจะลดปืนลงและล็อกไกปืนห้ามยิง<br>
+          • <strong>พื้นที่ยิงปืน (Firing Zone - หน้าช่องยิง):</strong> สามารถยกปืนยิงเป้าทดสอบ เปลี่ยนปืน/โหมดยิง และกดที่แท่นควบคุม <span class="kbd">F</span> เพื่อเริ่มซ้อมจับเวลาหรือซ้อมแบบไม่จับเวลาได้ทันที
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-ok-help" class="btn btn-primary" type="button">เข้าใจแล้ว ลุยเลย</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. PROCEDURAL WEB AUDIO SYNTHESIZER
+      // ==========================================
+      class RangeAudio {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.noiseBuffer = null;
+        }
+
+        init() {
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            return;
+          }
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            const len = this.ctx.sampleRate * 0.6;
+            this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = this.noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.14));
+            }
+          } catch (e) {
+            this.ctx = null;
+          }
+        }
+
+        playShot(weaponId) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx || !this.noiseBuffer) return;
+
+          const now = this.ctx.currentTime;
+          const isRifle = weaponId === 'rifle';
+
+          // Noise burst (gunpowder blast + indoor reverb tail)
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(isRifle ? 1150 : 1450, now);
+          filter.Q.setValueAtTime(0.75, now);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(isRifle ? 0.52 : 0.38, now);
+          gain.gain.exponentialRampToValueAtTime(0.008, now + (isRifle ? 0.34 : 0.24));
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+          noise.stop(now + 0.38);
+
+          // Low punch thump
+          const osc = this.ctx.createOscillator();
+          const oscGain = this.ctx.createGain();
+          osc.type = isRifle ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(isRifle ? 155 : 210, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.09);
+          oscGain.gain.setValueAtTime(isRifle ? 0.45 : 0.34, now);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(oscGain);
+          oscGain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        }
+
+        playClick(pitch = 900) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(pitch, now);
+          osc.frequency.exponentialRampToValueAtTime(pitch * 0.45, now + 0.035);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        }
+
+        playReload() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          this.playClick(520);
+          setTimeout(() => this.playClick(680), 260);
+          setTimeout(() => this.playClick(980), 520);
+        }
+
+        playHit(isBullseye) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(isBullseye ? 1320 : 840, now);
+          if (isBullseye) {
+            osc.frequency.setValueAtTime(1760, now + 0.055);
+          }
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+
+        playBuzzer(freq = 780, dur = 0.28) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.002, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        playStep() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(95 + Math.random() * 20, now);
+          osc.frequency.exponentialRampToValueAtTime(35, now + 0.055);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        }
+      }
+
+      const audio = new RangeAudio();
+
+      // ==========================================
+      // 2. WEAPON DEFINITIONS & GAME STATE
+      // ==========================================
+      const WEAPONS = {
+        pistol: {
+          id: 'pistol',
+          name: 'ปืนพก 9mm',
+          magSize: 18,
+          ammo: 18,
+          mode: 'semi', // 'semi' | 'auto'
+          rpmSemi: 420,
+          rpmAuto: 760,
+          reloadTime: 0.95,
+          recoilPitch: 0.024,
+          recoilYaw: 0.010,
+          baseSpread: 0.0032,
+          adsSpread: 0.0009,
+          adsFovDeg: 52,
+          moveSpeedMul: 1.0
+        },
+        rifle: {
+          id: 'rifle',
+          name: 'ปืนยาว 5.56mm',
+          magSize: 30,
+          ammo: 30,
+          mode: 'auto', // 'semi' | 'auto'
+          rpmSemi: 460,
+          rpmAuto: 700,
+          reloadTime: 1.25,
+          recoilPitch: 0.019,
+          recoilYaw: 0.008,
+          baseSpread: 0.0022,
+          adsSpread: 0.0004,
+          adsFovDeg: 37,
+          moveSpeedMul: 0.92
+        }
+      };
+
+      const LANES_X = [-6.0, -3.0, 0.0, 3.0, 6.0];
+      const ROOM = {
+        minX: -9.0,
+        maxX: 9.0,
+        minZ: -10.0,
+        safeLineZ: -3.0,   // Z < -3.0 => Safe Zone (No Fire), Z >= -3.0 => Firing Zone
+        firingLineZ: 0.0,  // Booth counter at Z = 0.0 (Player max Z = -0.52)
+        maxZ: 55.0,
+        ceilY: 4.35
+      };
+
+      const state = {
+        mode: 'roam', // 'roam' | 'drill'
+        drillConfig: {
+          distanceM: 15,
+          timed: true,
+          durationSec: 30,
+          simultaneousTargets: 2
+        },
+        drillStats: {
+          timeRemaining: 30,
+          timeElapsed: 0,
+          score: 0,
+          hits: 0,
+          shots: 0,
+          bullseyes: 0
+        },
+        player: {
+          x: 0.0,
+          y: 1.68,
+          z: -1.85,      // Starts inside Firing Zone just ahead of Safe Line so player sees booths & console
+          yaw: 0.0,      // 0 = looking straight downrange (+Z)
+          pitch: -0.02,
+          bobPhase: 0,
+          stepTimer: 0
+        },
+        currentWeapon: 'pistol',
+        isADS: false,
+        adsAmount: 0,
+        isFiringHeld: false,
+        triggerReleased: true,
+        lastShotTime: 0,
+        reloadingUntil: 0,
+        weaponKick: 0,
+        recoilPitchOffset: 0,
+        recoilYawOffset: 0,
+        muzzleFlashTimer: 0,
+        dynamicSpread: 0,
+        safetyWarnTimer: 0,
+
+        // Targets, Tracers, Shells, Floating Popups
+        targets: [],
+        practiceTarget: null,
+        tracers: [],
+        sparks: [],
+        shells: [],
+        popups: [],
+        lastShotImpact: null // { u, v, pts, zoneName, distM, miss }
+      };
+
+      // ==========================================
+      // 3. DOM ELEMENTS & UI BINDINGS
+      // ==========================================
+      const canvas = document.getElementById('range-canvas');
+      const ctx = canvas.getContext('2d');
+      const radarCanvas = document.getElementById('radar-canvas');
+      const radarCtx = radarCanvas.getContext('2d');
+      const shotCanvas = document.getElementById('shot-monitor-canvas');
+      const shotCtx = shotCanvas.getContext('2d');
+
+      const ui = {
+        zoneBadge: document.getElementById('zone-badge'),
+        zoneText: document.getElementById('zone-text'),
+        hudTimer: document.getElementById('hud-timer'),
+        hudDistance: document.getElementById('hud-distance'),
+        hudScore: document.getElementById('hud-score'),
+        hudAcc: document.getElementById('hud-acc'),
+        btnOpenSetup: document.getElementById('btn-open-setup'),
+        btnStopDrill: document.getElementById('btn-stop-drill'),
+        btnSound: document.getElementById('btn-sound'),
+        btnHelp: document.getElementById('btn-help'),
+        safetyNotice: document.getElementById('safety-notice'),
+        consolePrompt: document.getElementById('console-prompt'),
+        posReadout: document.getElementById('pos-readout'),
+        lastHitText: document.getElementById('last-hit-text'),
+        tabPistol: document.getElementById('tab-pistol'),
+        tabRifle: document.getElementById('tab-rifle'),
+        hudAmmo: document.getElementById('hud-ammo'),
+        hudAmmoMax: document.getElementById('hud-ammo-max'),
+        modeToggle: document.getElementById('mode-toggle'),
+        pillSemi: document.getElementById('pill-semi'),
+        pillAuto: document.getElementById('pill-auto'),
+        btnReloadHud: document.getElementById('btn-reload-hud'),
+        btnModeHud: document.getElementById('btn-mode-hud'),
+        btnAdsHud: document.getElementById('btn-ads-hud'),
+
+        // Setup Modal
+        setupModal: document.getElementById('setup-modal'),
+        closeSetup: document.getElementById('close-setup'),
+        btnCancelSetup: document.getElementById('btn-cancel-setup'),
+        btnStartDrill: document.getElementById('btn-start-drill'),
+        inputDistRange: document.getElementById('input-dist-range'),
+        inputDistNum: document.getElementById('input-dist-num'),
+        distPresets: document.getElementById('dist-presets'),
+        optTimed: document.getElementById('opt-timed'),
+        optUntimed: document.getElementById('opt-untimed'),
+        timerSecondsBox: document.getElementById('timer-seconds-box'),
+        inputTimeRange: document.getElementById('input-time-range'),
+        inputTimeNum: document.getElementById('input-time-num'),
+        timePresets: document.getElementById('time-presets'),
+        optWpnPistol: document.getElementById('opt-wpn-pistol'),
+        optWpnRifle: document.getElementById('opt-wpn-rifle'),
+        countPresets: document.getElementById('count-presets'),
+
+        // Summary Modal
+        summaryModal: document.getElementById('summary-modal'),
+        closeSummary: document.getElementById('close-summary'),
+        summarySub: document.getElementById('summary-sub'),
+        sumScore: document.getElementById('sum-score'),
+        sumHits: document.getElementById('sum-hits'),
+        sumAcc: document.getElementById('sum-acc'),
+        sumBulls: document.getElementById('sum-bulls'),
+        btnBackRoam: document.getElementById('btn-back-roam'),
+        btnEditSetup: document.getElementById('btn-edit-setup'),
+        btnRetryDrill: document.getElementById('btn-retry-drill'),
+
+        // Help Modal
+        helpModal: document.getElementById('help-modal'),
+        closeHelp: document.getElementById('close-help'),
+        btnOkHelp: document.getElementById('btn-ok-help')
+      };
+
+      function isAnyModalOpen() {
+        return (
+          ui.setupModal.classList.contains('open') ||
+          ui.summaryModal.classList.contains('open') ||
+          ui.helpModal.classList.contains('open')
+        );
+      }
+
+      function exitPointerLockSafe() {
+        try {
+          if (document.pointerLockElement) {
+            document.exitPointerLock();
+          }
+        } catch (e) {}
+      }
+
+      function requestPointerLockSafe() {
+        if (isAnyModalOpen()) return;
+        try {
+          if (canvas.requestPointerLock) {
+            const p = canvas.requestPointerLock();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      // ==========================================
+      // 4. TARGET SPAWNING & MANAGEMENT
+      // ==========================================
+      function createPracticeTarget() {
+        state.practiceTarget = {
+          id: 'practice',
+          laneIdx: 2,
+          x: LANES_X[2],
+          z: state.drillConfig.distanceM,
+          popProgress: 1, // 0 = folded up/flat, 1 = upright ready
+          folding: false,
+          respawnAt: 0,
+          hitMark: null
+        };
+      }
+
+      function spawnRandomDrillTarget() {
+        const occupiedLanes = new Set(
+          state.targets.filter(t => !t.folding).map(t => t.laneIdx)
+        );
+        const available = [];
+        for (let i = 0; i < LANES_X.length; i++) {
+          if (!occupiedLanes.has(i)) available.push(i);
+        }
+        if (available.length === 0) return;
+        const laneIdx = available[Math.floor(Math.random() * available.length)];
+        // Small natural lateral jitter within lane (-0.38m to +0.38m)
+        const jitterX = (Math.random() - 0.5) * 0.76;
+        state.targets.push({
+          id: Math.random().toString(36).slice(2),
+          laneIdx,
+          x: LANES_X[laneIdx] + jitterX,
+          z: state.drillConfig.distanceM,
+          popProgress: 0.02,
+          folding: false,
+          hitMark: null
+        });
+        audio.playClick(620);
+      }
+
+      function syncTargetsCount() {
+        if (state.mode !== 'drill') return;
+        const activeCount = state.targets.filter(t => !t.folding).length;
+        const needed = state.drillConfig.simultaneousTargets - activeCount;
+        for (let i = 0; i < needed; i++) {
+          spawnRandomDrillTarget();
+        }
+      }
+
+      createPracticeTarget();
+
+      // ==========================================
+      // 5. WEAPON, MODE & DRILL ACTIONS
+      // ==========================================
+      function selectWeapon(id) {
+        if (!WEAPONS[id] || state.currentWeapon === id) {
+          updateWeaponUI();
+          return;
+        }
+        state.currentWeapon = id;
+        state.reloadingUntil = 0;
+        state.weaponKick = 0.35;
+        audio.playClick(740);
+        updateWeaponUI();
+      }
+
+      function toggleFireMode() {
+        const w = WEAPONS[state.currentWeapon];
+        w.mode = w.mode === 'semi' ? 'auto' : 'semi';
+        audio.playClick(w.mode === 'auto' ? 1080 : 820);
+        updateWeaponUI();
+      }
+
+      function triggerReload() {
+        const now = performance.now() / 1000;
+        const w = WEAPONS[state.currentWeapon];
+        if (now < state.reloadingUntil || w.ammo === w.magSize) return;
+        state.reloadingUntil = now + w.reloadTime;
+        state.isADS = false;
+        audio.playReload();
+        updateWeaponUI();
+      }
+
+      function updateWeaponUI() {
+        const w = WEAPONS[state.currentWeapon];
+        ui.tabPistol.classList.toggle('active', state.currentWeapon === 'pistol');
+        ui.tabRifle.classList.toggle('active', state.currentWeapon === 'rifle');
+        ui.optWpnPistol.classList.toggle('active', state.currentWeapon === 'pistol');
+        ui.optWpnRifle.classList.toggle('active', state.currentWeapon === 'rifle');
+
+        const now = performance.now() / 1000;
+        if (now < state.reloadingUntil) {
+          ui.hudAmmo.textContent = '...';
+          ui.hudAmmo.classList.remove('low');
+        } else {
+          ui.hudAmmo.textContent = String(w.ammo);
+          ui.hudAmmo.classList.toggle('low', w.ammo <= Math.ceil(w.magSize * 0.25));
+        }
+        ui.hudAmmoMax.textContent = `/ ${w.magSize} • ∞`;
+
+        ui.pillSemi.className = 'mode-pill' + (w.mode === 'semi' ? ' active-semi' : '');
+        ui.pillAuto.className = 'mode-pill' + (w.mode === 'auto' ? ' active-auto' : '');
+      }
+
+      function isPlayerInSafeZone() {
+        return state.mode === 'roam' && state.player.z < ROOM.safeLineZ;
+      }
+
+      function updateHUDStats() {
+        ui.hudDistance.textContent = `${state.drillConfig.distanceM} เมตร`;
+        ui.hudScore.textContent = String(state.drillStats.score);
+        const acc = state.drillStats.shots > 0
+          ? Math.round((state.drillStats.hits / state.drillStats.shots) * 100)
+          : 0;
+        ui.hudAcc.textContent = `${state.drillStats.hits} (${acc}%)`;
+
+        if (state.mode === 'drill') {
+          if (state.drillConfig.timed) {
+            const t = Math.max(0, state.drillStats.timeRemaining);
+            ui.hudTimer.textContent = `${t.toFixed(1)} วินาที`;
+            ui.hudTimer.className = 'stat-val ' + (t <= 5 ? 'timer-warn' : 'highlight');
+          } else {
+            const sec = Math.floor(state.drillStats.timeElapsed);
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            ui.hudTimer.textContent = `ไม่จับเวลา • ${m}:${s}`;
+            ui.hudTimer.className = 'stat-val highlight';
+          }
+        } else {
+          ui.hudTimer.textContent = 'เดินอิสระ';
+          ui.hudTimer.className = 'stat-val';
+        }
+
+        // Zone Indicator
+        if (state.mode === 'drill') {
+          ui.zoneBadge.className = 'zone-badge zone-active';
+          ui.zoneText.textContent = 'กำลังซ้อมยิง (ACTIVE DRILL)';
+          ui.safetyNotice.style.display = 'none';
+        } else if (isPlayerInSafeZone()) {
+          ui.zoneBadge.className = 'zone-badge zone-safe';
+          ui.zoneText.textContent = 'พื้นที่ปลอดการยิง (SAFE ZONE)';
+          ui.safetyNotice.style.display = 'block';
+          if (state.safetyWarnTimer > 0) {
+            ui.safetyNotice.classList.add('warn');
+            ui.safetyNotice.textContent = 'ห้ามยิงในเขตปลอดการยิง! ก้าวข้ามเส้นเหลืองไปพื้นที่ยิงปืนด้านหน้าเพื่อยิง';
+          } else {
+            ui.safetyNotice.classList.remove('warn');
+            ui.safetyNotice.textContent = 'เขตปลอดการยิง (SAFE ZONE) — ระบบนิรภัยลดปืนลง เดินสำรวจหรือเปลี่ยนปืนได้';
+          }
+        } else {
+          ui.zoneBadge.className = 'zone-badge zone-firing';
+          ui.zoneText.textContent = 'พื้นที่ยิงปืน (FIRING ZONE - ยิงทดสอบได้)';
+          ui.safetyNotice.style.display = 'none';
+        }
+      }
+
+      // Start & Stop Drill
+      function startDrill() {
+        ui.setupModal.classList.remove('open');
+        ui.summaryModal.classList.remove('open');
+        ui.helpModal.classList.remove('open');
+
+        // Refill both weapons ready for session
+        WEAPONS.pistol.ammo = WEAPONS.pistol.magSize;
+        WEAPONS.rifle.ammo = WEAPONS.rifle.magSize;
+        state.reloadingUntil = 0;
+
+        // Position player squarely at Central Firing Booth (#3) facing downrange
+        state.mode = 'drill';
+        state.player.x = 0.0;
+        state.player.z = -0.78;
+        state.player.yaw = 0.0;
+        state.player.pitch = -0.015;
+        state.isADS = false;
+        state.isFiringHeld = false;
+
+        state.drillStats.score = 0;
+        state.drillStats.hits = 0;
+        state.drillStats.shots = 0;
+        state.drillStats.bullseyes = 0;
+        state.drillStats.timeRemaining = state.drillConfig.durationSec;
+        state.drillStats.timeElapsed = 0;
+
+        state.targets = [];
+        syncTargetsCount();
+
+        ui.btnOpenSetup.style.display = 'none';
+        ui.btnStopDrill.style.display = 'inline-flex';
+        ui.consolePrompt.style.display = 'none';
+
+        audio.playBuzzer(880, 0.32);
+        updateWeaponUI();
+        updateHUDStats();
+        drawShotMonitor();
+        requestPointerLockSafe();
+      }
+
+      function finishDrill(showModal = true) {
+        if (state.mode !== 'drill') return;
+        state.mode = 'roam';
+        state.isFiringHeld = false;
+        state.isADS = false;
+        state.targets = [];
+        if (state.practiceTarget) {
+          state.practiceTarget.z = state.drillConfig.distanceM;
+          state.practiceTarget.folding = false;
+          state.practiceTarget.popProgress = 1;
+        }
+
+        ui.btnOpenSetup.style.display = 'inline-flex';
+        ui.btnStopDrill.style.display = 'none';
+        audio.playBuzzer(520, 0.42);
+        updateHUDStats();
+
+        if (showModal) {
+          exitPointerLockSafe();
+          const modeLabel = state.drillConfig.timed
+            ? `โหมดจับเวลา ${state.drillConfig.durationSec} วินาที`
+            : `โหมดไม่จับเวลา (${Math.round(state.drillStats.timeElapsed)} วินาที)`;
+          ui.summarySub.textContent = `ระยะเป้าหมาย ${state.drillConfig.distanceM} เมตร • ${modeLabel}`;
+          ui.sumScore.textContent = String(state.drillStats.score);
+          ui.sumHits.textContent = `${state.drillStats.hits} เป้า`;
+          const acc = state.drillStats.shots > 0
+            ? Math.round((state.drillStats.hits / state.drillStats.shots) * 100)
+            : 0;
+          ui.sumAcc.textContent = `${acc}%`;
+          ui.sumBulls.textContent = String(state.drillStats.bullseyes);
+          ui.summaryModal.classList.add('open');
+        }
+      }
+
+      // ==========================================
+      // 6. BALLISTICS & 3D TARGET HIT DETECTION
+      // ==========================================
+      // Target geometry constants (in meters, standing on carrier base)
+      const TARGET_GEOM = {
+        baseY: 0.88,
+        topY: 1.88,
+        halfW: 0.29,
+        chestCenterY: 1.32,
+        headCenterY: 1.73
+      };
+
+      function evaluateTargetHit(localX, hitY) {
+        // Check silhouette bounds: torso + head
+        const inTorso =
+          hitY >= TARGET_GEOM.baseY &&
+          hitY <= 1.56 &&
+          Math.abs(localX) <= TARGET_GEOM.halfW;
+        const inHead =
+          hitY > 1.56 &&
+          hitY <= TARGET_GEOM.topY &&
+          Math.abs(localX) <= 0.145;
+
+        if (!inTorso && !inHead) return null;
+
+        // Distance from head bullseye or chest bullseye
+        const dHead = Math.hypot(localX, hitY - TARGET_GEOM.headCenterY);
+        const dChest = Math.hypot(localX, hitY - TARGET_GEOM.chestCenterY);
+
+        if (dHead <= 0.068) {
+          return { pts: 10, bullseye: true, label: 'HEADSHOT +10' };
+        }
+        if (dChest <= 0.082) {
+          return { pts: 10, bullseye: true, label: 'BULLSEYE +10' };
+        }
+        if (dChest <= 0.165 || dHead <= 0.13) {
+          return { pts: 8, bullseye: false, label: 'วงใน +8' };
+        }
+        if (dChest <= 0.245) {
+          return { pts: 6, bullseye: false, label: 'วงกลาง +6' };
+        }
+        return { pts: 4, bullseye: false, label: 'ขอบเป้า +4' };
+      }
+
+      function attemptFire(nowSec) {
+        if (isAnyModalOpen()) return;
+
+        // Safe zone check
+        if (isPlayerInSafeZone()) {
+          state.safetyWarnTimer = 2.0;
+          audio.playClick(340);
+          state.triggerReleased = false;
+          updateHUDStats();
+          return;
+        }
+
+        if (nowSec < state.reloadingUntil) return;
+
+        const w = WEAPONS[state.currentWeapon];
+        if (w.mode === 'semi' && !state.triggerReleased) return;
+
+        const minInterval = 60 / (w.mode === 'auto' ? w.rpmAuto : w.rpmSemi);
+        if (nowSec - state.lastShotTime < minInterval) return;
+
+        if (w.ammo <= 0) {
+          audio.playClick(420);
+          state.triggerReleased = false;
+          triggerReload();
+          return;
+        }
+
+        // Fire round!
+        w.ammo -= 1;
+        state.lastShotTime = nowSec;
+        state.triggerReleased = false;
+        state.muzzleFlashTimer = 0.055;
+        state.weaponKick = 1.0;
+
+        if (state.mode === 'drill') {
+          state.drillStats.shots += 1;
+        } else {
+          state.drillStats.shots += 1;
+        }
+
+        audio.playShot(w.id);
+
+        // Eject brass shell casing in 2D screen space
+        state.shells.push({
+          x: canvas.width * (state.adsAmount > 0.5 ? 0.62 : 0.74),
+          y: canvas.height * (state.adsAmount > 0.5 ? 0.72 : 0.70),
+          vx: 180 + Math.random() * 140,
+          vy: -(220 + Math.random() * 110),
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() * 14 + 8),
+          life: 0.65
+        });
+
+        // Compute 3D Firing Ray with current spread + live recoil offset
+        const effYaw = state.player.yaw + state.recoilYawOffset;
+        const effPitch = clamp(state.player.pitch + state.recoilPitchOffset, -1.15, 1.15);
+        const spread = (state.isADS ? w.adsSpread : w.baseSpread) + state.dynamicSpread;
+        const shotYaw = effYaw + (Math.random() - 0.5) * 2 * spread;
+        const shotPitch = effPitch + (Math.random() - 0.5) * 2 * spread;
+
+        const cosP = Math.cos(shotPitch);
+        const sinP = Math.sin(shotPitch);
+        const sinY = Math.sin(shotYaw);
+        const cosY = Math.cos(shotYaw);
+
+        const dirX = sinY * cosP;
+        const dirY = sinP;
+        const dirZ = cosY * cosP;
+
+        const origX = state.player.x;
+        const origY = state.player.y;
+        const origZ = state.player.z;
+
+        // Check active targets sorted closest first
+        const candidateTargets = state.mode === 'drill'
+          ? state.targets.filter(t => !t.folding && t.popProgress > 0.6)
+          : (state.practiceTarget && !state.practiceTarget.folding ? [state.practiceTarget] : []);
+
+        candidateTargets.sort((a, b) => a.z - b.z);
+
+        let hitTarget = null;
+        let hitResult = null;
+        let hitPoint = null;
+        let hitLocalX = 0;
+        let hitLocalY = 0;
+
+        if (dirZ > 0.05) {
+          for (const tgt of candidateTargets) {
+            const tRay = (tgt.z - origZ) / dirZ;
+            if (tRay <= 0) continue;
+            const hx = origX + dirX * tRay;
+            const hy = origY + dirY * tRay;
+            const localX = hx - tgt.x;
+            const res = evaluateTargetHit(localX, hy);
+            if (res) {
+              hitTarget = tgt;
+              hitResult = res;
+              hitPoint = { x: hx, y: hy, z: tgt.z };
+              hitLocalX = localX;
+              hitLocalY = hy;
+              break;
+            }
+          }
+        }
+
+        // If missed targets, intersect with room walls/floor/ceiling/backstop
+        if (!hitPoint) {
+          let bestT = 120;
+          if (dirZ > 0.001) bestT = Math.min(bestT, (ROOM.maxZ - origZ) / dirZ);
+          if (dirZ < -0.001) bestT = Math.min(bestT, (ROOM.minZ - origZ) / dirZ);
+          if (dirX > 0.001) bestT = Math.min(bestT, (ROOM.maxX - origX) / dirX);
+          if (dirX < -0.001) bestT = Math.min(bestT, (ROOM.minX - origX) / dirX);
+          if (dirY > 0.001) bestT = Math.min(bestT, (ROOM.ceilY - origY) / dirY);
+          if (dirY < -0.001) bestT = Math.min(bestT, (0 - origY) / dirY);
+
+          hitPoint = {
+            x: origX + dirX * bestT,
+            y: origY + dirY * bestT,
+            z: origZ + dirZ * bestT
+          };
+        }
+
+        // Add tracer & impact sparks
+        state.tracers.push({
+          x1: origX + dirX * 0.6 + Math.cos(state.player.yaw) * (state.adsAmount > 0.5 ? 0.0 : 0.14),
+          y1: origY - 0.12 + dirY * 0.6,
+          z1: origZ + dirZ * 0.6,
+          x2: hitPoint.x,
+          y2: hitPoint.y,
+          z2: hitPoint.z,
+          life: 0.09
+        });
+
+        for (let i = 0; i < (hitTarget ? 9 : 5); i++) {
+          state.sparks.push({
+            x: hitPoint.x,
+            y: hitPoint.y,
+            z: hitPoint.z - 0.05,
+            vx: (Math.random() - 0.5) * 3.2,
+            vy: Math.random() * 2.6 + 0.4,
+            vz: -Math.random() * 2.2,
+            color: hitResult && hitResult.bullseye ? '#fbbf24' : (hitTarget ? '#38bdf8' : '#cbd5e1'),
+            life: 0.26 + Math.random() * 0.14
+          });
+        }
+
+        if (hitTarget && hitResult) {
+          audio.playHit(hitResult.bullseye);
+          state.drillStats.score += hitResult.pts;
+          state.drillStats.hits += 1;
+          if (hitResult.bullseye) state.drillStats.bullseyes += 1;
+
+          hitTarget.hitMark = { lx: hitLocalX, ly: hitLocalY };
+          hitTarget.folding = true;
+
+          if (hitTarget.id === 'practice') {
+            hitTarget.respawnAt = nowSec + 0.75;
+          } else {
+            // Spawn replacement target after tiny natural beat
+            setTimeout(() => {
+              if (state.mode === 'drill') syncTargetsCount();
+            }, 220);
+          }
+
+          state.popups.push({
+            x: hitPoint.x,
+            y: hitPoint.y + 0.22,
+            z: hitPoint.z,
+            text: hitResult.label,
+            bullseye: hitResult.bullseye,
+            life: 0.85
+          });
+
+          state.lastShotImpact = {
+            lx: hitLocalX,
+            ly: hitLocalY,
+            pts: hitResult.pts,
+            label: hitResult.label,
+            distM: Math.round(hitTarget.z),
+            miss: false
+          };
+          ui.lastHitText.textContent = `+${hitResult.pts} แต้ม (${Math.round(hitTarget.z)}ม.)`;
+          ui.lastHitText.style.color = hitResult.bullseye ? '#fbbf24' : '#38bdf8';
+        } else {
+          state.lastShotImpact = {
+            lx: 0,
+            ly: 0,
+            pts: 0,
+            label: 'พลาดเป้า',
+            distM: state.drillConfig.distanceM,
+            miss: true
+          };
+          ui.lastHitText.textContent = 'พลาดเป้า';
+          ui.lastHitText.style.color = '#f87171';
+        }
+
+        // Apply Recoil & Dynamic Spread
+        const adsRecoilMul = state.isADS ? 0.65 : 1.0;
+        state.recoilPitchOffset = Math.min(0.28, state.recoilPitchOffset + w.recoilPitch * adsRecoilMul);
+        state.recoilYawOffset = clamp(
+          state.recoilYawOffset + (Math.random() - 0.5) * 2 * w.recoilYaw * adsRecoilMul,
+          -0.16,
+          0.16
+        );
+        state.dynamicSpread = Math.min(0.022, state.dynamicSpread + (w.id === 'rifle' ? 0.0028 : 0.0036));
+
+        if (w.ammo === 0) {
+          setTimeout(() => triggerReload(), 220);
+        }
+
+        updateWeaponUI();
+        updateHUDStats();
+        drawShotMonitor();
+      }
+
+      // ==========================================
+      // 7. INPUT HANDLING (POINTER LOCK + SEAMLESS VIRTUAL FALLBACK)
+      // ==========================================
+      const keys = {};
+      let lastMouseX = null;
+      let lastMouseY = null;
+      let canvasHovered = false;
+      let mouseLookEngaged = false; // Active once user interacts with canvas
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+          return;
+        }
+        keys[e.code] = true;
+
+        if (e.code === 'Digit1') selectWeapon('pistol');
+        else if (e.code === 'Digit2') selectWeapon('rifle');
+        else if (e.code === 'KeyB') toggleFireMode();
+        else if (e.code === 'KeyR') triggerReload();
+        else if (e.code === 'KeyC') {
+          state.isADS = !state.isADS;
+        } else if (e.code === 'KeyF') {
+          e.preventDefault();
+          openSetupModal();
+        } else if (e.code === 'KeyX') {
+          if (state.mode === 'drill') finishDrill(true);
+        } else if (e.code === 'KeyH') {
+          toggleHelpModal();
+        } else if (e.code === 'Space') {
+          if (!isAnyModalOpen()) {
+            e.preventDefault();
+            state.isFiringHeld = true;
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+        if (e.code === 'Space') {
+          state.isFiringHeld = false;
+          state.triggerReleased = true;
+        }
+      });
+
+      canvas.addEventListener('mouseenter', () => { canvasHovered = true; });
+      canvas.addEventListener('mouseleave', () => {
+        canvasHovered = false;
+        lastMouseX = null;
+        lastMouseY = null;
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (isAnyModalOpen()) return;
+        audio.init();
+        mouseLookEngaged = true;
+        requestPointerLockSafe();
+
+        if (e.button === 0) {
+          // Check if clicking while looking directly at Weapon Rack in Safe Zone
+          if (isPlayerInSafeZone() && checkWeaponRackInteract()) {
+            return;
+          }
+          state.isFiringHeld = true;
+          attemptFire(performance.now() / 1000);
+        } else if (e.button === 2) {
+          state.isADS = !state.isADS;
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) {
+          state.isFiringHeld = false;
+          state.triggerReleased = true;
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (isAnyModalOpen()) return;
+        const sens = state.isADS ? 0.00145 : 0.0024;
+
+        if (document.pointerLockElement === canvas) {
+          state.player.yaw += e.movementX * sens;
+          state.player.pitch = clamp(state.player.pitch - e.movementY * sens, -1.15, 1.15);
+          return;
+        }
+
+        // Seamless fallback when Pointer Lock isn't active (e.g. sandboxed iframe)
+        if (!canvasHovered) return;
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.clientX - rect.left;
+        const cy = e.clientY - rect.top;
+
+        // Avoid spinning camera when hovering near top/bottom HUD bars
+        if (cy < 62 || (cy > rect.height - 135 && (cx < 290 || cx > rect.width - 320))) {
+          lastMouseX = cx;
+          lastMouseY = cy;
+          return;
+        }
+
+        if (state.mode === 'drill') {
+          // Direct responsive range mapping across all 5 lanes so cursor/gun never gets stuck at screen border
+          const normX = (cx / Math.max(1, rect.width)) * 2 - 1;  // -1 .. +1
+          const normY = (cy / Math.max(1, rect.height)) * 2 - 1; // -1 .. +1
+          const maxYaw = state.isADS ? 0.48 : 0.72;
+          const maxPitch = state.isADS ? 0.28 : 0.42;
+          state.player.yaw = normX * maxYaw;
+          state.player.pitch = clamp(-normY * maxPitch, -0.8, 0.8);
+        } else if (mouseLookEngaged || e.buttons === 1 || e.buttons === 2) {
+          if (lastMouseX !== null && lastMouseY !== null) {
+            const dx = cx - lastMouseX;
+            const dy = cy - lastMouseY;
+            state.player.yaw += dx * (sens * 1.45);
+            state.player.pitch = clamp(state.player.pitch - dy * (sens * 1.35), -1.1, 1.1);
+          }
+        }
+
+        lastMouseX = cx;
+        lastMouseY = cy;
+      });
+
+      function checkWeaponRackInteract() {
+        // Armory table is around X = -5.2, Z = -6.4
+        const dx = state.player.x - (-5.2);
+        const dz = state.player.z - (-6.4);
+        if (Math.hypot(dx, dz) < 2.8) {
+          selectWeapon(state.currentWeapon === 'pistol' ? 'rifle' : 'pistol');
+          return true;
+        }
+        return false;
+      }
+
+      // Touch pad bindings
+      document.querySelectorAll('.pad-btn').forEach((btn) => {
+        const code = btn.getAttribute('data-move');
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          keys[code] = true;
+        });
+        btn.addEventListener('pointerup', () => { keys[code] = false; });
+        btn.addEventListener('pointerleave', () => { keys[code] = false; });
+      });
+
+      // ==========================================
+      // 8. MODAL & HUD CONTROLS WIRING
+      // ==========================================
+      function openSetupModal() {
+        if (state.mode === 'drill') {
+          finishDrill(false);
+        }
+        exitPointerLockSafe();
+        ui.summaryModal.classList.remove('open');
+        ui.helpModal.classList.remove('open');
+        ui.setupModal.classList.add('open');
+      }
+
+      function toggleHelpModal() {
+        exitPointerLockSafe();
+        ui.setupModal.classList.remove('open');
+        ui.summaryModal.classList.remove('open');
+        ui.helpModal.classList.toggle('open');
+      }
+
+      ui.btnOpenSetup.addEventListener('click', openSetupModal);
+      ui.consolePrompt.addEventListener('click', openSetupModal);
+      ui.closeSetup.addEventListener('click', () => ui.setupModal.classList.remove('open'));
+      ui.btnCancelSetup.addEventListener('click', () => ui.setupModal.classList.remove('open'));
+      ui.btnStartDrill.addEventListener('click', startDrill);
+      ui.btnStopDrill.addEventListener('click', () => finishDrill(true));
+
+      ui.btnHelp.addEventListener('click', toggleHelpModal);
+      ui.closeHelp.addEventListener('click', () => ui.helpModal.classList.remove('open'));
+      ui.btnOkHelp.addEventListener('click', () => ui.helpModal.classList.remove('open'));
+
+      ui.closeSummary.addEventListener('click', () => ui.summaryModal.classList.remove('open'));
+      ui.btnBackRoam.addEventListener('click', () => ui.summaryModal.classList.remove('open'));
+      ui.btnEditSetup.addEventListener('click', openSetupModal);
+      ui.btnRetryDrill.addEventListener('click', startDrill);
+
+      ui.btnSound.addEventListener('click', () => {
+        audio.enabled = !audio.enabled;
+        ui.btnSound.textContent = audio.enabled ? 'เสียง: เปิด' : 'เสียง: ปิด';
+      });
+
+      ui.tabPistol.addEventListener('click', () => selectWeapon('pistol'));
+      ui.tabRifle.addEventListener('click', () => selectWeapon('rifle'));
+      ui.modeToggle.addEventListener('click', toggleFireMode);
+      ui.btnModeHud.addEventListener('click', toggleFireMode);
+      ui.btnReloadHud.addEventListener('click', triggerReload);
+      ui.btnAdsHud.addEventListener('click', () => { state.isADS = !state.isADS; });
+
+      // Setup Modal: Target Distance Sync
+      function setTargetDistance(val) {
+        const clean = clamp(Math.round(Number(val) || 15), 5, 50);
+        state.drillConfig.distanceM = clean;
+        ui.inputDistRange.value = String(clean);
+        ui.inputDistNum.value = String(clean);
+        if (state.practiceTarget) {
+          state.practiceTarget.z = clean;
+        }
+        ui.distPresets.querySelectorAll('.chip-btn').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.dist) === clean);
+        });
+        updateHUDStats();
+      }
+
+      ui.inputDistRange.addEventListener('input', (e) => setTargetDistance(e.target.value));
+      ui.inputDistNum.addEventListener('change', (e) => setTargetDistance(e.target.value));
+      ui.distPresets.querySelectorAll('.chip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setTargetDistance(btn.dataset.dist));
+      });
+
+      // Setup Modal: Timed vs Untimed & Seconds Sync
+      function setTimedMode(isTimed) {
+        state.drillConfig.timed = isTimed;
+        ui.optTimed.classList.toggle('active', isTimed);
+        ui.optUntimed.classList.toggle('active', !isTimed);
+        ui.timerSecondsBox.style.display = isTimed ? 'block' : 'none';
+      }
+
+      ui.optTimed.addEventListener('click', () => setTimedMode(true));
+      ui.optUntimed.addEventListener('click', () => setTimedMode(false));
+
+      function setDurationSeconds(val) {
+        const clean = clamp(Math.round(Number(val) || 30), 5, 600);
+        state.drillConfig.durationSec = clean;
+        ui.inputTimeRange.value = String(clamp(clean, 10, 180));
+        ui.inputTimeNum.value = String(clean);
+        ui.timePresets.querySelectorAll('.chip-btn').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.sec) === clean);
+        });
+      }
+
+      ui.inputTimeRange.addEventListener('input', (e) => setDurationSeconds(e.target.value));
+      ui.inputTimeNum.addEventListener('change', (e) => setDurationSeconds(e.target.value));
+      ui.timePresets.querySelectorAll('.chip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setDurationSeconds(btn.dataset.sec));
+      });
+
+      ui.optWpnPistol.addEventListener('click', () => selectWeapon('pistol'));
+      ui.optWpnRifle.addEventListener('click', () => selectWeapon('rifle'));
+
+      ui.countPresets.querySelectorAll('.chip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cnt = clamp(Number(btn.dataset.cnt) || 2, 1, 3);
+          state.drillConfig.simultaneousTargets = cnt;
+          ui.countPresets.querySelectorAll('.chip-btn').forEach((b) => {
+            b.classList.toggle('active', Number(b.dataset.cnt) === cnt);
+          });
+        });
+      });
+
+      // ==========================================
+      // 9. 3D GEOMETRY & PROJECTION ENGINE
+      // ==========================================
+      function clamp(v, lo, hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        c.beginPath();
+        if (typeof c.roundRect === 'function') {
+          c.roundRect(x, y, w, h, r);
+          return;
+        }
+        const rr = Math.min(r, w * 0.5, h * 0.5);
+        c.moveTo(x + rr, y);
+        c.arcTo(x + w, y, x + w, y + h, rr);
+        c.arcTo(x + w, y + h, x, y + h, rr);
+        c.arcTo(x, y + h, x, y, rr);
+        c.arcTo(x, y, x + w, y, rr);
+        c.closePath();
+      }
+
+      let camCosY = 1, camSinY = 0, camCosP = 1, camSinP = 0, focalLen = 500;
+
+      function updateCameraMatrix() {
+        const w = WEAPONS[state.currentWeapon];
+        const fovDeg = 66 + (w.adsFovDeg - 66) * state.adsAmount;
+        const fovRad = (fovDeg * Math.PI) / 180;
+        focalLen = (canvas.height * 0.5) / Math.tan(fovRad * 0.5);
+
+        const effYaw = state.player.yaw + state.recoilYawOffset;
+        const effPitch = clamp(state.player.pitch + state.recoilPitchOffset, -1.15, 1.15);
+
+        camCosY = Math.cos(effYaw);
+        camSinY = Math.sin(effYaw);
+        camCosP = Math.cos(effPitch);
+        camSinP = Math.sin(effPitch);
+      }
+
+      function worldToCam(wx, wy, wz) {
+        const dx = wx - state.player.x;
+        const dy = wy - state.player.y;
+        const dz = wz - state.player.z;
+
+        // Rotate around Y by -yaw (yaw=0 looks along +Z, +X is right)
+        const rx = dx * camCosY - dz * camSinY;
+        const rz = dx * camSinY + dz * camCosY;
+
+        // Rotate around X by -pitch (pitch>0 looks up +Y)
+        const cy = dy * camCosP - rz * camSinP;
+        const cz = dy * camSinP + rz * camCosP;
+
+        return { x: rx, y: cy, z: cz };
+      }
+
+      function clipNearPlane(camVerts, nearZ = 0.14) {
+        const out = [];
+        const n = camVerts.length;
+        for (let i = 0; i < n; i++) {
+          const a = camVerts[i];
+          const b = camVerts[(i + 1) % n];
+          const aIn = a.z >= nearZ;
+          const bIn = b.z >= nearZ;
+
+          if (aIn && bIn) {
+            out.push(b);
+          } else if (aIn && !bIn) {
+            const t = (nearZ - a.z) / (b.z - a.z);
+            out.push({
+              x: a.x + (b.x - a.x) * t,
+              y: a.y + (b.y - a.y) * t,
+              z: nearZ
+            });
+          } else if (!aIn && bIn) {
+            const t = (nearZ - a.z) / (b.z - a.z);
+            out.push({
+              x: a.x + (b.x - a.x) * t,
+              y: a.y + (b.y - a.y) * t,
+              z: nearZ
+            });
+            out.push(b);
+          }
+        }
+        return out;
+      }
+
+      function drawPoly3D(worldVerts, fillStyle, strokeStyle = null, lineWidth = 1) {
+        const camVerts = new Array(worldVerts.length);
+        let anyVisible = false;
+        for (let i = 0; i < worldVerts.length; i++) {
+          const v = worldVerts[i];
+          const c = worldToCam(v[0], v[1], v[2]);
+          if (c.z >= 0.14) anyVisible = true;
+          camVerts[i] = c;
+        }
+        if (!anyVisible) return false;
+
+        const clipped = clipNearPlane(camVerts, 0.14);
+        if (clipped.length < 3) return false;
+
+        const halfW = canvas.width * 0.5;
+        const halfH = canvas.height * 0.5;
+
+        ctx.beginPath();
+        for (let i = 0; i < clipped.length; i++) {
+          const p = clipped[i];
+          const sx = halfW + (p.x / p.z) * focalLen;
+          const sy = halfH - (p.y / p.z) * focalLen;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+
+        if (fillStyle) {
+          ctx.fillStyle = fillStyle;
+          ctx.fill();
+        }
+        if (strokeStyle) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = lineWidth;
+          ctx.stroke();
+        }
+        return true;
+      }
+
+      function projectPoint3D(wx, wy, wz) {
+        const c = worldToCam(wx, wy, wz);
+        if (c.z < 0.15) return null;
+        return {
+          sx: canvas.width * 0.5 + (c.x / c.z) * focalLen,
+          sy: canvas.height * 0.5 - (c.y / c.z) * focalLen,
+          cz: c.z,
+          scale: focalLen / c.z
+        };
+      }
+
+      function drawLine3D(x1, y1, z1, x2, y2, z2, color, width = 2) {
+        const a = worldToCam(x1, y1, z1);
+        const b = worldToCam(x2, y2, z2);
+        const near = 0.14;
+        if (a.z < near && b.z < near) return;
+
+        let p1 = a, p2 = b;
+        if (p1.z < near) {
+          const t = (near - a.z) / (b.z - a.z);
+          p1 = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: near };
+        } else if (p2.z < near) {
+          const t = (near - a.z) / (b.z - a.z);
+          p2 = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: near };
+        }
+
+        const halfW = canvas.width * 0.5;
+        const halfH = canvas.height * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(halfW + (p1.x / p1.z) * focalLen, halfH - (p1.y / p1.z) * focalLen);
+        ctx.lineTo(halfW + (p2.x / p2.z) * focalLen, halfH - (p2.y / p2.z) * focalLen);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+
+      // Build static outer room shell slabs once for crisp rendering
+      function renderRoomShell() {
+        // Background dark gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, '#0c121d');
+        grad.addColorStop(0.5, '#090e17');
+        grad.addColorStop(1, '#121926');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 1. Ceiling slabs + overhead LED light fixtures
+        for (let z = ROOM.minZ; z < ROOM.maxZ; z += 5) {
+          const z2 = Math.min(ROOM.maxZ, z + 5);
+          const shade = z < 0 ? '#182232' : (Math.floor(z / 5) % 2 === 0 ? '#131b29' : '#101723');
+          drawPoly3D(
+            [[ROOM.minX, ROOM.ceilY, z], [ROOM.maxX, ROOM.ceilY, z], [ROOM.maxX, ROOM.ceilY, z2], [ROOM.minX, ROOM.ceilY, z2]],
+            shade,
+            'rgba(148,163,184,0.07)'
+          );
+          // LED linear ceiling strip
+          const lz = z + 2.5;
+          if (lz <= ROOM.maxZ - 1) {
+            drawPoly3D(
+              [[-4.8, ROOM.ceilY - 0.02, lz - 0.18], [4.8, ROOM.ceilY - 0.02, lz - 0.18], [4.8, ROOM.ceilY - 0.02, lz + 0.18], [-4.8, ROOM.ceilY - 0.02, lz + 0.18]],
+              z < 0 ? '#e0f2fe' : '#bae6fd'
+            );
+          }
+        }
+
+        // 2. Floor Zones:
+        // Safe Zone Floor (Z = -10 .. -3): clean warm slate
+        drawPoly3D(
+          [[ROOM.minX, 0, ROOM.minZ], [ROOM.maxX, 0, ROOM.minZ], [ROOM.maxX, 0, ROOM.safeLineZ], [ROOM.minX, 0, ROOM.safeLineZ]],
+          '#1b2838',
+          'rgba(52,211,153,0.18)'
+        );
+        // Safe Zone green accent carpet runner
+        drawPoly3D(
+          [[-2.2, 0.005, -9.2], [2.2, 0.005, -9.2], [2.2, 0.005, -3.15], [-2.2, 0.005, -3.15]],
+          'rgba(16, 185, 129, 0.14)',
+          'rgba(16, 185, 129, 0.35)'
+        );
+
+        // Safety Hazard Line at Z = -3.0m (Yellow & Black stripes separating Safe Zone and Firing Zone)
+        for (let x = ROOM.minX; x < ROOM.maxX; x += 1.0) {
+          const isYellow = Math.floor(x + 9) % 2 === 0;
+          drawPoly3D(
+            [[x, 0.008, -3.15], [x + 1.0, 0.008, -3.15], [x + 1.0, 0.008, -2.85], [x, 0.008, -2.85]],
+            isYellow ? '#eab308' : '#111827'
+          );
+        }
+
+        // Firing Zone Floor (Z = -3.0 .. 0.0)
+        drawPoly3D(
+          [[ROOM.minX, 0, ROOM.safeLineZ], [ROOM.maxX, 0, ROOM.safeLineZ], [ROOM.maxX, 0, 0], [ROOM.minX, 0, 0]],
+          '#232d3f'
+        );
+        // Red Firing Line Stripe right before booths
+        drawPoly3D(
+          [[ROOM.minX, 0.008, -0.32], [ROOM.maxX, 0.008, -0.32], [ROOM.maxX, 0.008, 0], [ROOM.minX, 0.008, 0]],
+          '#b91c1c'
+        );
+
+        // Downrange Floor (Z = 0 .. 55m) in 5m bands + Lane Lines + Distance Markers
+        for (let z = 0; z < ROOM.maxZ; z += 5) {
+          const z2 = z + 5;
+          const even = (z / 5) % 2 === 0;
+          drawPoly3D(
+            [[ROOM.minX, 0, z], [ROOM.maxX, 0, z], [ROOM.maxX, 0, z2], [ROOM.minX, 0, z2]],
+            even ? '#141c29' : '#111824'
+          );
+
+          // Highlight active configured target distance line
+          const distM = state.drillConfig.distanceM;
+          if (z2 <= 50) {
+            drawLine3D(ROOM.minX + 0.5, 0.01, z2, ROOM.maxX - 0.5, 0.01, z2, 'rgba(148,163,184,0.25)', 1.5);
+            const lblP = projectPoint3D(-7.6, 0.05, z2);
+            if (lblP && lblP.cz < 48) {
+              ctx.fillStyle = 'rgba(203, 213, 225, 0.65)';
+              ctx.font = `700 ${clamp(Math.round(lblP.scale * 0.34), 10, 20)}px sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.fillText(`${z2}m`, lblP.sx, lblP.sy);
+            }
+          }
+          if (distM > z && distM <= z2) {
+            drawLine3D(ROOM.minX + 0.3, 0.015, distM, ROOM.maxX - 0.3, 0.015, distM, 'rgba(56, 189, 248, 0.7)', 2.2);
+          }
+        }
+
+        // Lane floor divider lines
+        for (let lx = -7.5; lx <= 7.5; lx += 3.0) {
+          drawLine3D(lx, 0.01, 0, lx, 0.01, ROOM.maxZ, 'rgba(148,163,184,0.16)', 1);
+        }
+
+        // 3. Outer Bounding Walls
+        // Backstop Bullet Trap Wall (Z = 55m)
+        drawPoly3D(
+          [[ROOM.minX, 0, ROOM.maxZ], [ROOM.maxX, 0, ROOM.maxZ], [ROOM.maxX, ROOM.ceilY, ROOM.maxZ], [ROOM.minX, ROOM.ceilY, ROOM.maxZ]],
+          '#0d131d',
+          'rgba(148,163,184,0.2)'
+        );
+        // Slanted rubber berm at Z = 55m
+        drawPoly3D(
+          [[ROOM.minX, 0, ROOM.maxZ - 1.8], [ROOM.maxX, 0, ROOM.maxZ - 1.8], [ROOM.maxX, 2.5, ROOM.maxZ], [ROOM.minX, 2.5, ROOM.maxZ]],
+          '#171f2e',
+          'rgba(56,189,248,0.15)'
+        );
+
+        // Rear Safe Zone Wall (Z = -10m)
+        drawPoly3D(
+          [[ROOM.maxX, 0, ROOM.minZ], [ROOM.minX, 0, ROOM.minZ], [ROOM.minX, ROOM.ceilY, ROOM.minZ], [ROOM.maxX, ROOM.ceilY, ROOM.minZ]],
+          '#1a2436',
+          'rgba(148,163,184,0.2)'
+        );
+        // Rear Safe Zone Green Sign Banner
+        drawPoly3D(
+          [[3.8, 2.5, ROOM.minZ + 0.03], [-3.8, 2.5, ROOM.minZ + 0.03], [-3.8, 3.35, ROOM.minZ + 0.03], [3.8, 3.35, ROOM.minZ + 0.03]],
+          '#064e3b',
+          '#10b981',
+          1.5
+        );
+        const rearSign = projectPoint3D(0, 2.92, ROOM.minZ + 0.05);
+        if (rearSign) {
+          ctx.fillStyle = '#a7f3d0';
+          ctx.font = `700 ${clamp(Math.round(rearSign.scale * 0.28), 10, 24)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('SAFE ZONE • พื้นที่ปลอดการยิงและคลังอาวุธ', rearSign.sx, rearSign.sy);
+        }
+
+        // Left & Right Walls in 5m acoustic baffle panels
+        for (let z = ROOM.minZ; z < ROOM.maxZ; z += 5) {
+          const z2 = Math.min(ROOM.maxZ, z + 5);
+          const wallCol = z < 0 ? '#1f2b3e' : (Math.floor(z / 5) % 2 === 0 ? '#162030' : '#131b29');
+          // Left wall
+          drawPoly3D(
+            [[ROOM.minX, 0, z], [ROOM.minX, 0, z2], [ROOM.minX, ROOM.ceilY, z2], [ROOM.minX, ROOM.ceilY, z]],
+            wallCol,
+            'rgba(148,163,184,0.12)'
+          );
+          // Right wall
+          drawPoly3D(
+            [[ROOM.maxX, 0, z2], [ROOM.maxX, 0, z], [ROOM.maxX, ROOM.ceilY, z], [ROOM.maxX, ROOM.ceilY, z2]],
+            wallCol,
+            'rgba(148,163,184,0.12)'
+          );
+        }
+      }
+
+      // Collect interior 3D quads so they sort cleanly back-to-front relative to camera!
+      function buildInteriorRenderList() {
+        const items = [];
+
+        function pushQuad(verts, fill, stroke = null, lw = 1, bias = 0) {
+          let cx = 0, cy = 0, cz = 0;
+          for (let i = 0; i < verts.length; i++) {
+            cx += verts[i][0];
+            cy += verts[i][1];
+            cz += verts[i][2];
+          }
+          cx /= verts.length;
+          cy /= verts.length;
+          cz /= verts.length;
+          const dx = cx - state.player.x;
+          const dy = cy - state.player.y;
+          const dz = cz - state.player.z;
+          items.push({
+            type: 'quad',
+            distSq: dx * dx + dy * dy + dz * dz + bias,
+            verts,
+            fill,
+            stroke,
+            lw
+          });
+        }
+
+        function pushBox(x1, y1, z1, x2, y2, z2, colTop, colSide, stroke) {
+          pushQuad([[x1, y2, z1], [x2, y2, z1], [x2, y2, z2], [x1, y2, z2]], colTop, stroke);
+          pushQuad([[x1, y1, z1], [x2, y1, z1], [x2, y2, z1], [x1, y2, z1]], colSide, stroke);
+          pushQuad([[x2, y1, z2], [x1, y1, z2], [x1, y2, z2], [x2, y2, z2]], colSide, stroke);
+          pushQuad([[x1, y1, z2], [x1, y1, z1], [x1, y2, z1], [x1, y2, z2]], colSide, stroke);
+          pushQuad([[x2, y1, z1], [x2, y1, z2], [x2, y2, z2], [x2, y2, z1]], colSide, stroke);
+        }
+
+        // A. Armory Table in Safe Zone (X: -6.8..-3.6, Z: -7.0..-5.8)
+        pushBox(-6.8, 0, -7.0, -3.6, 0.88, -5.8, '#29384d', '#1c2738', 'rgba(148,163,184,0.3)');
+        // Weapon display mat + gun silhouettes on table
+        pushQuad([[-6.4, 0.89, -6.7], [-5.3, 0.89, -6.7], [-5.3, 0.89, -6.1], [-6.4, 0.89, -6.1]], '#0f172a', '#38bdf8');
+        pushQuad([[-5.1, 0.89, -6.75], [-3.9, 0.89, -6.75], [-3.9, 0.89, -6.05], [-5.1, 0.89, -6.05]], '#0f172a', '#f59e0b');
+        // Lounge Bench on Right Side of Safe Zone (X: 3.8..6.8, Z: -7.0..-5.9)
+        pushBox(3.8, 0, -7.0, 6.8, 0.52, -5.9, '#334155', '#1e293b', 'rgba(148,163,184,0.25)');
+
+        // B. Safety Zone Partition Barrier at Z = -3.0m (Left & Right walls with central 4.4m wide walkway)
+        // Left partition base & glass
+        pushBox(-9.0, 0, -3.08, -2.2, 1.05, -2.92, '#334155', '#1e293b', '#eab308');
+        pushQuad([[-8.9, 1.05, -3.0], [-2.25, 1.05, -3.0], [-2.25, 2.35, -3.0], [-8.9, 2.35, -3.0]], 'rgba(16, 185, 129, 0.12)', 'rgba(52, 211, 153, 0.45)');
+        // Right partition base & glass
+        pushBox(2.2, 0, -3.08, 9.0, 1.05, -2.92, '#334155', '#1e293b', '#eab308');
+        pushQuad([[2.25, 1.05, -3.0], [8.9, 1.05, -3.0], [8.9, 2.35, -3.0], [2.25, 2.35, -3.0]], 'rgba(16, 185, 129, 0.12)', 'rgba(52, 211, 153, 0.45)');
+        // Overhead Safety Arch Header across walkway at Z = -3.0m
+        pushBox(-2.4, 2.65, -3.08, 2.4, 3.25, -2.92, '#1e293b', '#0f172a', '#eab308');
+
+        // C. Firing Line Booths along Z = 0.0m (Segmented into 3m chunks for exact depth sorting)
+        for (let i = 0; i < 6; i++) {
+          const bx1 = -9.0 + i * 3.0;
+          const bx2 = bx1 + 3.0;
+          // Waist-high firing bench counter preventing crossing downrange
+          pushBox(bx1, 0, -0.28, bx2, 1.02, 0.18, '#2b394e', '#1a2434', 'rgba(148,163,184,0.28)');
+        }
+        // Ballistic booth divider walls at X = -7.5, -4.5, -1.5, +1.5, +4.5, +7.5
+        for (let dx = -7.5; dx <= 7.5; dx += 3.0) {
+          pushBox(dx - 0.05, 0, -1.35, dx + 0.05, 1.05, 0.15, '#334155', '#1e293b', 'rgba(148,163,184,0.3)');
+          pushQuad([[dx, 1.05, -1.3], [dx, 1.05, 0.12], [dx, 2.28, 0.12], [dx, 2.28, -1.3]], 'rgba(56, 189, 248, 0.10)', 'rgba(125, 211, 252, 0.35)');
+        }
+
+        // D. Interactive Range Control Console at Central Booth right divider (X = 1.22, Z = -0.52)
+        pushBox(1.02, 0, -0.68, 1.42, 1.18, -0.38, '#1e293b', '#0f172a', '#38bdf8');
+        // Glowing Cyan Console Screen facing player
+        pushQuad([[1.05, 1.18, -0.69], [1.39, 1.18, -0.69], [1.39, 1.50, -0.56], [1.05, 1.50, -0.56]], '#0284c7', '#7dd3fc', 1.5, -0.05);
+
+        // E. Overhead Target Carrier Rail Bar at configured distanceM
+        const tDist = state.drillConfig.distanceM;
+        pushQuad([[-8.6, 2.48, tDist], [8.6, 2.48, tDist], [8.6, 2.58, tDist], [-8.6, 2.58, tDist]], '#334155', 'rgba(56,189,248,0.4)');
+
+        // F. Active Targets (Drill targets or Free-Roam Practice Target)
+        const activeList = state.mode === 'drill'
+          ? state.targets
+          : (state.practiceTarget ? [state.practiceTarget] : []);
+
+        for (const t of activeList) {
+          items.push({
+            type: 'target',
+            distSq: (t.x - state.player.x) ** 2 + (1.4 - state.player.y) ** 2 + (t.z - state.player.z) ** 2,
+            target: t
+          });
+        }
+
+        // Sort farthest to nearest
+        items.sort((a, b) => b.distSq - a.distSq);
+        return items;
+      }
+
+      function renderSingleTarget3D(t) {
+        const p = clamp(t.popProgress, 0.02, 1.0);
+        // Carrier drop rod from overhead rail (Y=2.50 down to top of target)
+        drawLine3D(t.x, 2.50, t.z, t.x, TARGET_GEOM.topY, t.z, '#64748b', 2.5);
+
+        // When folding/popping, target hinges from top Y=1.88 backward in Z
+        const angle = (1 - p) * (Math.PI * 0.47);
+        const sinA = Math.sin(angle);
+        const cosA = Math.cos(angle);
+
+        function mapTYZ(y) {
+          const dy = TARGET_GEOM.topY - y;
+          return [TARGET_GEOM.topY - dy * cosA, t.z + dy * sinA];
+        }
+
+        const [yTop, zTop] = mapTYZ(TARGET_GEOM.topY);
+        const [yNeck, zNeck] = mapTYZ(1.56);
+        const [yBot, zBot] = mapTYZ(TARGET_GEOM.baseY);
+        const hw = TARGET_GEOM.halfW;
+        const headW = 0.145;
+
+        // Torso Cardboard / Tactical Backing
+        drawPoly3D(
+          [[t.x - hw, yBot, zBot], [t.x + hw, yBot, zBot], [t.x + hw, yNeck, zNeck], [t.x - hw, yNeck, zNeck]],
+          '#d6b384',
+          '#1e293b',
+          1.5
+        );
+        // Inner dark tactical scoring silhouette
+        const ihw = hw * 0.82;
+        const [yIBot, zIBot] = mapTYZ(TARGET_GEOM.baseY + 0.07);
+        const [yINeck, zINeck] = mapTYZ(1.53);
+        drawPoly3D(
+          [[t.x - ihw, yIBot, zIBot], [t.x + ihw, yIBot, zIBot], [t.x + ihw, yINeck, zINeck], [t.x - ihw, yINeck, zINeck]],
+          '#1e293b',
+          '#94a3b8',
+          1
+        );
+
+        // Head Plate
+        drawPoly3D(
+          [[t.x - headW, yNeck, zNeck], [t.x + headW, yNeck, zNeck], [t.x + headW, yTop, zTop], [t.x - headW, yTop, zTop]],
+          '#1e293b',
+          '#d6b384',
+          1.5
+        );
+
+        // Project Bullseye Rings when nearly upright
+        if (p > 0.35) {
+          const [yc, zc] = mapTYZ(TARGET_GEOM.chestCenterY);
+          const cp = projectPoint3D(t.x, yc, zc - 0.005);
+          if (cp) {
+            // Outer 6-ring, 8-ring, red 10-ring
+            const r8 = Math.max(2, cp.scale * 0.165);
+            const r10 = Math.max(1.5, cp.scale * 0.082);
+            ctx.beginPath();
+            ctx.arc(cp.sx, cp.sy, r8, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(226,232,240,0.65)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cp.sx, cp.sy, r10, 0, Math.PI * 2);
+            ctx.fillStyle = '#ef4444';
+            ctx.fill();
+          }
+
+          const [yh, zh] = mapTYZ(TARGET_GEOM.headCenterY);
+          const hp = projectPoint3D(t.x, yh, zh - 0.005);
+          if (hp) {
+            ctx.beginPath();
+            ctx.arc(hp.sx, hp.sy, Math.max(1.5, hp.scale * 0.062), 0, Math.PI * 2);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fill();
+          }
+
+          // Bullet impact mark
+          if (t.hitMark) {
+            const [ym, zm] = mapTYZ(t.hitMark.ly);
+            const mp = projectPoint3D(t.x + t.hitMark.lx, ym, zm - 0.01);
+            if (mp) {
+              ctx.beginPath();
+              ctx.arc(mp.sx, mp.sy, Math.max(2.5, mp.scale * 0.025), 0, Math.PI * 2);
+              ctx.fillStyle = '#38bdf8';
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      function renderWorldLabelsAndEffects() {
+        // Floating 3D Signs inside room
+        const archFront = projectPoint3D(0, 2.95, -2.90);
+        if (archFront && state.player.z > -3.0 && archFront.cz < 16) {
+          ctx.fillStyle = '#fde047';
+          ctx.font = `700 ${clamp(Math.round(archFront.scale * 0.18), 10, 18)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('SAFE ZONE • เขตปลอดการยิง', archFront.sx, archFront.sy);
+        }
+        const archBack = projectPoint3D(0, 2.95, -3.10);
+        if (archBack && state.player.z < -3.0 && archBack.cz < 16) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = `700 ${clamp(Math.round(archBack.scale * 0.18), 10, 18)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('FIRING ZONE • พื้นที่ยิงปืนด้านหน้า', archBack.sx, archBack.sy);
+        }
+
+        // Armory Rack Label
+        const rackLbl = projectPoint3D(-5.2, 1.35, -6.4);
+        if (rackLbl && rackLbl.cz < 14) {
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = `700 ${clamp(Math.round(rackLbl.scale * 0.15), 10, 16)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('โต๊ะคลังอาวุธ [1] ปืนพก  [2] ปืนยาว', rackLbl.sx, rackLbl.sy);
+        }
+
+        // Console Label
+        const conLbl = projectPoint3D(1.22, 1.72, -0.58);
+        if (conLbl && conLbl.cz < 12 && state.mode === 'roam') {
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = `700 ${clamp(Math.round(conLbl.scale * 0.13), 10, 15)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('[F] จุดเริ่มจับเวลา / ตั้งค่า', conLbl.sx, conLbl.sy);
+        }
+
+        // Bullet Tracers
+        for (const tr of state.tracers) {
+          drawLine3D(tr.x1, tr.y1, tr.z1, tr.x2, tr.y2, tr.z2, 'rgba(253, 224, 71, 0.72)', 2.0);
+        }
+
+        // 3D Sparks
+        for (const sp of state.sparks) {
+          const p = projectPoint3D(sp.x, sp.y, sp.z);
+          if (p) {
+            ctx.fillStyle = sp.color;
+            const sz = clamp(p.scale * 0.03, 2, 5);
+            ctx.fillRect(p.sx - sz * 0.5, p.sy - sz * 0.5, sz, sz);
+          }
+        }
+
+        // Floating Hit Score Popups
+        for (const pop of state.popups) {
+          const p = projectPoint3D(pop.x, pop.y, pop.z);
+          if (p) {
+            ctx.save();
+            ctx.globalAlpha = clamp(pop.life / 0.85, 0, 1);
+            ctx.fillStyle = pop.bullseye ? '#fde047' : '#38bdf8';
+            ctx.font = `800 ${clamp(Math.round(p.scale * 0.22), 12, 22)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(pop.text, p.sx, p.sy);
+            ctx.restore();
+          }
+        }
+      }
+
+      // ==========================================
+      // 10. 1ST-PERSON WEAPON, SIGHTS & CROSSHAIR
+      // ==========================================
+      function renderFirstPersonWeapon(nowSec) {
+        const w = WEAPONS[state.currentWeapon];
+        const W = canvas.width;
+        const H = canvas.height;
+        const ads = state.adsAmount;
+        const inSafe = isPlayerInSafeZone();
+
+        // Reload dip & Safe-Zone lowered stance
+        let reloadDip = 0;
+        if (nowSec < state.reloadingUntil) {
+          const rem = (state.reloadingUntil - nowSec) / w.reloadTime;
+          reloadDip = Math.sin(rem * Math.PI) * 145;
+        }
+        const safeDip = inSafe ? 95 : 0;
+
+        // Walking bob
+        const bobX = Math.cos(state.player.bobPhase) * 6 * (1 - ads * 0.8);
+        const bobY = Math.abs(Math.sin(state.player.bobPhase)) * 6 * (1 - ads * 0.8);
+
+        // Recoil kick
+        const kickY = state.weaponKick * (ads > 0.5 ? 14 : 24);
+        const kickRot = -state.weaponKick * (ads > 0.5 ? 0.04 : 0.09);
+
+        // Ejected Brass Shells
+        for (const sh of state.shells) {
+          ctx.save();
+          ctx.translate(sh.x, sh.y);
+          ctx.rotate(sh.rot);
+          ctx.fillStyle = '#eab308';
+          ctx.strokeStyle = '#854d0e';
+          ctx.lineWidth = 1;
+          ctx.fillRect(-5, -2.2, 10, 4.4);
+          ctx.strokeRect(-5, -2.2, 10, 4.4);
+          ctx.restore();
+        }
+
+        // Crosshair (fades smoothly into Iron/Red-Dot Sights when ADS active)
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        if (!inSafe && ads < 0.85) {
+          const gap = 7 + state.dynamicSpread * 900 + (state.isADS ? 0 : 4);
+          const len = 9;
+          ctx.save();
+          ctx.globalAlpha = 1 - ads;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - gap - len, cy); ctx.lineTo(cx - gap, cy);
+          ctx.moveTo(cx + gap, cy); ctx.lineTo(cx + gap + len, cy);
+          ctx.moveTo(cx, cy - gap - len); ctx.lineTo(cx, cy - gap);
+          ctx.moveTo(cx, cy + gap); ctx.lineTo(cx, cy + gap + len);
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Interpolate Gun Anchor between Hip-Ready (right) and Center-ADS
+        const hipX = W * 0.5 + Math.min(260, W * 0.22);
+        const hipY = H - 30;
+        const adsX = W * 0.5;
+        const adsY = H * 0.5 + (w.id === 'rifle' ? 142 : 138);
+
+        const gx = hipX + (adsX - hipX) * ads + bobX;
+        const gy = hipY + (adsY - hipY) * ads + bobY + kickY + reloadDip + safeDip;
+
+        // Muzzle Flash
+        if (state.muzzleFlashTimer > 0 && !inSafe) {
+          const fx = gx;
+          const fy = ads > 0.7 ? cy : gy - (w.id === 'rifle' ? 204 : 142);
+          ctx.save();
+          const rad = w.id === 'rifle' ? 54 : 38;
+          const g = ctx.createRadialGradient(fx, fy, 2, fx, fy, rad);
+          g.addColorStop(0, '#ffffff');
+          g.addColorStop(0.35, 'rgba(253, 224, 71, 0.92)');
+          g.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(fx, fy, rad, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(kickRot + (inSafe ? -0.22 : 0));
+
+        if (w.id === 'pistol') {
+          // 9mm Tactical Pistol Model
+          const slideBack = (w.ammo === 0 ? 14 : state.weaponKick * 16);
+
+          // Grip / Lower Receiver
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-26, 20);
+          ctx.lineTo(28, 20);
+          ctx.lineTo(22, -88);
+          ctx.lineTo(-24, -88);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Barrel hood
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-13, -138, 26, 55);
+
+          // Reciprocating Top Slide
+          ctx.save();
+          ctx.translate(0, slideBack);
+          const slideGrad = ctx.createLinearGradient(-22, -130, 22, -85);
+          slideGrad.addColorStop(0, '#334155');
+          slideGrad.addColorStop(0.5, '#475569');
+          slideGrad.addColorStop(1, '#1e293b');
+          ctx.fillStyle = slideGrad;
+          ctx.strokeStyle = '#64748b';
+          roundRectPath(ctx, -22, -132, 44, 52, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          // Fire Mode Selector Switch on Slide (SEMI vs AUTO)
+          ctx.fillStyle = w.mode === 'auto' ? '#f59e0b' : '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(16, -104, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glowing 3-Dot Tritium Iron Sights (aligned with center crosshair at ADS=1!)
+          // Rear notch left & right posts
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-16, -142, 10, 11);
+          ctx.fillRect(6, -142, 10, 11);
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          ctx.arc(-11, -136.5, 2.2, 0, Math.PI * 2);
+          ctx.arc(11, -136.5, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Front post right in center
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-3, -143, 6, 12);
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(0, -138, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          // 5.56mm Carbine Rifle Model with Holographic Red-Dot Sight
+          // Buttstock & Receiver Body
+          const bodyGrad = ctx.createLinearGradient(-34, -150, 34, 20);
+          bodyGrad.addColorStop(0, '#1e293b');
+          bodyGrad.addColorStop(0.5, '#334155');
+          bodyGrad.addColorStop(1, '#0f172a');
+          ctx.fillStyle = bodyGrad;
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2;
+
+          // Handguard & Barrel extending forward
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-8, -210, 16, 80);
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#475569';
+          roundRectPath(ctx, -20, -182, 40, 68, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Upper Receiver
+          ctx.fillStyle = bodyGrad;
+          roundRectPath(ctx, -28, -124, 56, 155, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          // Picatinny Top Rail grooves
+          ctx.fillStyle = '#0f172a';
+          for (let ry = -175; ry < -60; ry += 12) {
+            ctx.fillRect(-12, ry, 24, 5);
+          }
+
+          // Fire Selector Indicator on Left Side
+          ctx.fillStyle = w.mode === 'auto' ? '#f59e0b' : '#38bdf8';
+          ctx.fillRect(-26, -72, 6, 16);
+
+          // Holographic Red-Dot Optic Housing (aligned so window center sits at cy when ADS=1!)
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 3;
+          roundRectPath(ctx, -28, -168, 56, 48, 7);
+          ctx.stroke();
+
+          // Optic Tint Glass
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.09)';
+          ctx.fillRect(-25, -165, 50, 42);
+
+          // Crisp Red-Dot Holographic Reticle inside sight window
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(0, -142, 13, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(0, -142, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 11. MINI RADAR & ELECTRONIC SHOT MONITOR
+      // ==========================================
+      function drawRadar() {
+        const w = radarCanvas.width;
+        const h = radarCanvas.height;
+        radarCtx.clearRect(0, 0, w, h);
+
+        // Map X: -9..+9 -> 10..w-10
+        // Map Z: +32 (top downrange) .. -10 (bottom safe zone)
+        const mapX = (x) => 10 + ((x - ROOM.minX) / (ROOM.maxX - ROOM.minX)) * (w - 20);
+        const mapZ = (z) => h - 10 - ((clamp(z, -10, 32) - (-10)) / 42) * (h - 20);
+
+        // Downrange zone
+        radarCtx.fillStyle = '#0f172a';
+        radarCtx.fillRect(mapX(-9), mapZ(32), mapX(9) - mapX(-9), mapZ(0) - mapZ(32));
+
+        // Firing zone (-3 .. 0)
+        radarCtx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+        radarCtx.fillRect(mapX(-9), mapZ(0), mapX(9) - mapX(-9), mapZ(-3) - mapZ(0));
+
+        // Safe zone (-10 .. -3)
+        radarCtx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        radarCtx.fillRect(mapX(-9), mapZ(-3), mapX(9) - mapX(-9), mapZ(-10) - mapZ(-3));
+
+        // Safety Line & Firing Line
+        radarCtx.strokeStyle = '#eab308';
+        radarCtx.lineWidth = 1.5;
+        radarCtx.beginPath();
+        radarCtx.moveTo(mapX(-9), mapZ(-3));
+        radarCtx.lineTo(mapX(9), mapZ(-3));
+        radarCtx.stroke();
+
+        radarCtx.strokeStyle = '#ef4444';
+        radarCtx.beginPath();
+        radarCtx.moveTo(mapX(-9), mapZ(0));
+        radarCtx.lineTo(mapX(9), mapZ(0));
+        radarCtx.stroke();
+
+        // Armory rack & Control Console icons
+        radarCtx.fillStyle = '#38bdf8';
+        radarCtx.fillRect(mapX(-6.5), mapZ(-6.0), 10, 5);
+        radarCtx.fillStyle = '#22d3ee';
+        radarCtx.beginPath();
+        radarCtx.arc(mapX(1.22), mapZ(-0.55), 3, 0, Math.PI * 2);
+        radarCtx.fill();
+
+        // Active Targets on Radar
+        const tgts = state.mode === 'drill' ? state.targets : (state.practiceTarget ? [state.practiceTarget] : []);
+        for (const t of tgts) {
+          if (t.folding) continue;
+          radarCtx.fillStyle = '#f87171';
+          radarCtx.beginPath();
+          radarCtx.arc(mapX(t.x), mapZ(t.z), 3, 0, Math.PI * 2);
+          radarCtx.fill();
+        }
+
+        // Player Dot & View Cone
+        const px = mapX(state.player.x);
+        const pz = mapZ(state.player.z);
+        const dirX = Math.sin(state.player.yaw);
+        const dirZ = Math.cos(state.player.yaw);
+
+        radarCtx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        radarCtx.beginPath();
+        radarCtx.moveTo(px, pz);
+        radarCtx.lineTo(px + (dirX * 0.85 - dirZ * 0.45) * 18, pz - (dirZ * 0.85 + dirX * 0.45) * 18);
+        radarCtx.lineTo(px + (dirX * 0.85 + dirZ * 0.45) * 18, pz - (dirZ * 0.85 - dirX * 0.45) * 18);
+        radarCtx.closePath();
+        radarCtx.fill();
+
+        radarCtx.fillStyle = '#f8fafc';
+        radarCtx.beginPath();
+        radarCtx.arc(px, pz, 3.8, 0, Math.PI * 2);
+        radarCtx.fill();
+
+        ui.posReadout.textContent = isPlayerInSafeZone() ? 'ปลอดการยิง' : 'พื้นที่ยิงปืน';
+        ui.posReadout.style.color = isPlayerInSafeZone() ? '#34d399' : '#fbbf24';
+      }
+
+      function drawShotMonitor() {
+        const w = shotCanvas.width;
+        const h = shotCanvas.height;
+        shotCtx.clearRect(0, 0, w, h);
+
+        // Draw miniature silhouette (scale: 1m = 115px)
+        const scale = 115;
+        const cx = w * 0.5;
+        const mapY = (wy) => h - 14 - (wy - TARGET_GEOM.baseY) * scale;
+
+        // Torso
+        const tw = TARGET_GEOM.halfW * 2 * scale;
+        const th = (1.56 - TARGET_GEOM.baseY) * scale;
+        shotCtx.fillStyle = '#1e293b';
+        shotCtx.strokeStyle = '#94a3b8';
+        shotCtx.lineWidth = 1.5;
+        shotCtx.fillRect(cx - tw * 0.5, mapY(1.56), tw, th);
+        shotCtx.strokeRect(cx - tw * 0.5, mapY(1.56), tw, th);
+
+        // Head
+        const hw = 0.29 * scale;
+        const hh = (TARGET_GEOM.topY - 1.56) * scale;
+        shotCtx.fillRect(cx - hw * 0.5, mapY(TARGET_GEOM.topY), hw, hh);
+        shotCtx.strokeRect(cx - hw * 0.5, mapY(TARGET_GEOM.topY), hw, hh);
+
+        // Chest rings
+        const chestY = mapY(TARGET_GEOM.chestCenterY);
+        [0.245, 0.165].forEach((r) => {
+          shotCtx.beginPath();
+          shotCtx.arc(cx, chestY, r * scale, 0, Math.PI * 2);
+          shotCtx.strokeStyle = 'rgba(148,163,184,0.4)';
+          shotCtx.lineWidth = 1;
+          shotCtx.stroke();
+        });
+        shotCtx.beginPath();
+        shotCtx.arc(cx, chestY, 0.082 * scale, 0, Math.PI * 2);
+        shotCtx.fillStyle = 'rgba(239, 68, 68, 0.75)';
+        shotCtx.fill();
+
+        // Head bullseye
+        shotCtx.beginPath();
+        shotCtx.arc(cx, mapY(TARGET_GEOM.headCenterY), 0.068 * scale, 0, Math.PI * 2);
+        shotCtx.fillStyle = 'rgba(245, 158, 11, 0.8)';
+        shotCtx.fill();
+
+        // Last Bullet Impact Dot
+        if (state.lastShotImpact && !state.lastShotImpact.miss) {
+          const ix = cx + state.lastShotImpact.lx * scale;
+          const iy = mapY(state.lastShotImpact.ly);
+          shotCtx.beginPath();
+          shotCtx.arc(ix, iy, 4.5, 0, Math.PI * 2);
+          shotCtx.fillStyle = '#38bdf8';
+          shotCtx.fill();
+          shotCtx.strokeStyle = '#ffffff';
+          shotCtx.lineWidth = 1.5;
+          shotCtx.stroke();
+        }
+      }
+
+      // ==========================================
+      // 12. GAME UPDATE & PHYSICS LOOP
+      // ==========================================
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function resolveObstacleBox(px, pz, minX, maxX, minZ, maxZ, radius = 0.42) {
+        const cx = clamp(px, minX, maxX);
+        const cz = clamp(pz, minZ, maxZ);
+        const dx = px - cx;
+        const dz = pz - cz;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < radius * radius && dSq > 1e-8) {
+          const d = Math.sqrt(dSq);
+          return {
+            x: cx + (dx / d) * radius,
+            z: cz + (dz / d) * radius
+          };
+        }
+        return { x: px, z: pz };
+      }
+
+      let prevTime = performance.now() / 1000;
+
+      function tick() {
+        const nowSec = performance.now() / 1000;
+        const dt = Math.min(0.05, Math.max(0.001, nowSec - prevTime));
+        prevTime = nowSec;
+
+        const w = WEAPONS[state.currentWeapon];
+
+        // Complete Reload if timer finished
+        if (state.reloadingUntil > 0 && nowSec >= state.reloadingUntil) {
+          w.ammo = w.magSize;
+          state.reloadingUntil = 0;
+          updateWeaponUI();
+        }
+
+        // Keyboard Camera Look (Q/E & Arrow keys)
+        if (!isAnyModalOpen()) {
+          const turnSpeed = 1.85;
+          if (keys['KeyQ'] || keys['ArrowLeft']) state.player.yaw -= turnSpeed * dt;
+          if (keys['KeyE'] || keys['ArrowRight']) state.player.yaw += turnSpeed * dt;
+          if (keys['ArrowUp']) state.player.pitch = clamp(state.player.pitch + 1.2 * dt, -1.1, 1.1);
+          if (keys['ArrowDown']) state.player.pitch = clamp(state.player.pitch - 1.2 * dt, -1.1, 1.1);
+
+          // Gentle edge turn in Free Roam when Pointer Lock is unavailable
+          if (
+            state.mode === 'roam' &&
+            mouseLookEngaged &&
+            canvasHovered &&
+            document.pointerLockElement !== canvas &&
+            lastMouseX !== null &&
+            lastMouseY !== null &&
+            lastMouseY > 70 &&
+            lastMouseY < canvas.height - 140
+          ) {
+            if (lastMouseX < canvas.width * 0.08) state.player.yaw -= 1.35 * dt;
+            else if (lastMouseX > canvas.width * 0.92) state.player.yaw += 1.35 * dt;
+          }
+        }
+
+        // Player Movement (Free Roam walks anywhere in Safe Zone & Firing Zone; Drill allows subtle booth step)
+        if (!isAnyModalOpen()) {
+          let moveForward = 0;
+          let moveStrafe = 0;
+          if (keys['KeyW']) moveForward += 1;
+          if (keys['KeyS']) moveForward -= 1;
+          if (keys['KeyD']) moveStrafe += 1;
+          if (keys['KeyA']) moveStrafe -= 1;
+
+          if (moveForward !== 0 || moveStrafe !== 0) {
+            const len = Math.hypot(moveForward, moveStrafe);
+            moveForward /= len;
+            moveStrafe /= len;
+
+            const speed = (state.mode === 'drill' ? 1.8 : 4.2) * w.moveSpeedMul * (state.isADS ? 0.65 : 1.0);
+            const sinY = Math.sin(state.player.yaw);
+            const cosY = Math.cos(state.player.yaw);
+
+            let nx = state.player.x + (sinY * moveForward + cosY * moveStrafe) * speed * dt;
+            let nz = state.player.z + (cosY * moveForward - sinY * moveStrafe) * speed * dt;
+
+            if (state.mode === 'drill') {
+              // Keep inside Central Firing Booth (#3) during active drill
+              nx = clamp(nx, -1.05, 0.85);
+              nz = clamp(nz, -1.35, -0.58);
+            } else {
+              // Room outer walls & Firing Line Barrier (cannot cross Z = -0.55 downrange!)
+              nx = clamp(nx, ROOM.minX + 0.65, ROOM.maxX - 0.65);
+              nz = clamp(nz, ROOM.minZ + 0.65, -0.55);
+
+              // Collide with Safety Partition Walls at Z = -3.0m (central opening X in [-2.2, +2.2])
+              let p = resolveObstacleBox(nx, nz, -9.0, -2.2, -3.12, -2.88, 0.42);
+              p = resolveObstacleBox(p.x, p.z, 2.2, 9.0, -3.12, -2.88, 0.42);
+              // Armory Table & Lounge Bench
+              p = resolveObstacleBox(p.x, p.z, -6.8, -3.6, -7.0, -5.8, 0.42);
+              p = resolveObstacleBox(p.x, p.z, 3.8, 6.8, -7.0, -5.9, 0.42);
+              // Booth Dividers along Z in [-1.35, 0]
+              for (let dx = -7.5; dx <= 7.5; dx += 3.0) {
+                p = resolveObstacleBox(p.x, p.z, dx - 0.08, dx + 0.08, -1.35, 0.1, 0.34);
+              }
+              nx = p.x;
+              nz = p.z;
+            }
+
+            state.player.x = nx;
+            state.player.z = nz;
+            state.player.bobPhase += dt * (state.mode === 'drill' ? 6 : 10);
+            state.player.stepTimer -= dt;
+            if (state.player.stepTimer <= 0) {
+              audio.playStep();
+              state.player.stepTimer = 0.42;
+            }
+          }
+        }
+
+        // Check proximity to Control Console in Free Roam
+        if (state.mode === 'roam' && !isAnyModalOpen()) {
+          const distConsole = Math.hypot(state.player.x - 1.22, state.player.z - (-0.65));
+          ui.consolePrompt.style.display = distConsole < 2.9 ? 'inline-flex' : 'none';
+        } else {
+          ui.consolePrompt.style.display = 'none';
+        }
+
+        // Continuous firing when trigger held (Full-Auto or initial click)
+        if (state.isFiringHeld && !isAnyModalOpen()) {
+          attemptFire(nowSec);
+        }
+
+        // Smooth animations & decay
+        const targetAds = (state.isADS && !isPlayerInSafeZone() && nowSec >= state.reloadingUntil) ? 1 : 0;
+        state.adsAmount += (targetAds - state.adsAmount) * Math.min(1, dt * 14);
+        state.weaponKick = Math.max(0, state.weaponKick - dt * 7.5);
+        const recRecover = Math.min(1, dt * (state.isFiringHeld ? 4.5 : 10.5));
+        state.recoilPitchOffset *= (1 - recRecover);
+        state.recoilYawOffset *= (1 - recRecover);
+        if (Math.abs(state.recoilPitchOffset) < 0.0002) state.recoilPitchOffset = 0;
+        if (Math.abs(state.recoilYawOffset) < 0.0002) state.recoilYawOffset = 0;
+        state.dynamicSpread = Math.max(0, state.dynamicSpread - dt * 0.025);
+        state.muzzleFlashTimer = Math.max(0, state.muzzleFlashTimer - dt);
+        if (state.safetyWarnTimer > 0) state.safetyWarnTimer = Math.max(0, state.safetyWarnTimer - dt);
+
+        // Animate Targets (Pop-up & Fold)
+        if (state.mode === 'drill') {
+          for (let i = state.targets.length - 1; i >= 0; i--) {
+            const t = state.targets[i];
+            if (t.folding) {
+              t.popProgress -= dt * 5.2;
+              if (t.popProgress <= 0) {
+                state.targets.splice(i, 1);
+              }
+            } else if (t.popProgress < 1) {
+              t.popProgress = Math.min(1, t.popProgress + dt * 5.5);
+            }
+          }
+
+          // Update Drill Timer
+          state.drillStats.timeElapsed += dt;
+          if (state.drillConfig.timed) {
+            state.drillStats.timeRemaining -= dt;
+            if (state.drillStats.timeRemaining <= 0) {
+              state.drillStats.timeRemaining = 0;
+              finishDrill(true);
+            }
+          }
+        } else if (state.practiceTarget) {
+          const pt = state.practiceTarget;
+          if (pt.folding) {
+            pt.popProgress = Math.max(0.02, pt.popProgress - dt * 5.0);
+            if (nowSec >= pt.respawnAt) {
+              pt.folding = false;
+              pt.hitMark = null;
+            }
+          } else if (pt.popProgress < 1) {
+            pt.popProgress = Math.min(1, pt.popProgress + dt * 5.0);
+          }
+        }
+
+        // Update particles, tracers, brass shells & popups
+        for (let i = state.tracers.length - 1; i >= 0; i--) {
+          state.tracers[i].life -= dt;
+          if (state.tracers[i].life <= 0) state.tracers.splice(i, 1);
+        }
+        for (let i = state.sparks.length - 1; i >= 0; i--) {
+          const s = state.sparks[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.z += s.vz * dt;
+          s.vy -= 9.8 * dt;
+          s.life -= dt;
+          if (s.life <= 0) state.sparks.splice(i, 1);
+        }
+        for (let i = state.shells.length - 1; i >= 0; i--) {
+          const sh = state.shells[i];
+          sh.x += sh.vx * dt;
+          sh.y += sh.vy * dt;
+          sh.vy += 920 * dt;
+          sh.rot += sh.vrot * dt;
+          sh.life -= dt;
+          if (sh.life <= 0) state.shells.splice(i, 1);
+        }
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.y += 0.55 * dt;
+          pop.life -= dt;
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+
+        // Render Scene
+        updateCameraMatrix();
+        renderRoomShell();
+        const interiorList = buildInteriorRenderList();
+        for (let i = 0; i < interiorList.length; i++) {
+          const item = interiorList[i];
+          if (item.type === 'quad') {
+            drawPoly3D(item.verts, item.fill, item.stroke, item.lw);
+          } else if (item.type === 'target') {
+            renderSingleTarget3D(item.target);
+          }
+        }
+        renderWorldLabelsAndEffects();
+        renderFirstPersonWeapon(nowSec);
+        drawRadar();
+        updateHUDStats();
+
+        requestAnimationFrame(tick);
+      }
+
+      // Initialize UI and start loop
+      updateWeaponUI();
+      updateHUDStats();
+      drawShotMonitor();
+      drawRadar();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
