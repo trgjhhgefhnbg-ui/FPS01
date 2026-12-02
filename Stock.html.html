@@ -1,0 +1,2612 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InvestSmart Academy — คู่มือและเครื่องมือเรียนรู้การลงทุนฉบับสมบูรณ์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --surface-tint: #eff6ff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --muted: #64748b;
+      --brand: #0f4c81;
+      --brand-hover: #0c3b66;
+      --brand-soft: #e0f2fe;
+      --accent: #059669;
+      --accent-soft: #d1fae5;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --radius-sm: 8px;
+      --radius: 14px;
+      --radius-lg: 18px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --font: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.65;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .menu-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    @media (min-width: 980px) {
+      .menu-toggle-btn {
+        display: none;
+      }
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--brand), #0284c7);
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(15, 76, 129, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .topbar-tools {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 220px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 320px;
+    }
+
+    .search-box input {
+      width: 100%;
+      font: inherit;
+      font-size: 13.5px;
+      padding: 8px 12px 8px 34px;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--ink);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--brand);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .progress-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .progress-bar-mini {
+      width: 64px;
+      height: 7px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--brand), var(--accent));
+      transition: width 0.25s ease;
+    }
+
+    /* Main Shell Layout */
+    .app-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: var(--space-5);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-6);
+      align-items: start;
+    }
+
+    @media (min-width: 980px) {
+      .app-shell {
+        grid-template-columns: 278px minmax(0, 1fr);
+      }
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: var(--space-4);
+      position: sticky;
+      top: 76px;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+    }
+
+    @media (max-width: 979px) {
+      .sidebar {
+        display: none;
+        position: fixed;
+        top: 64px;
+        left: 12px;
+        right: 12px;
+        z-index: 50;
+        max-height: calc(100vh - 80px);
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+      }
+      .sidebar.open {
+        display: block;
+      }
+    }
+
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 8px 10px 4px;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 11px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    .nav-btn.active {
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-weight: 700;
+    }
+
+    .nav-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .nav-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--muted);
+    }
+
+    .nav-btn.active .nav-num {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    .nav-check {
+      font-size: 13px;
+      color: var(--accent);
+      opacity: 0;
+      flex-shrink: 0;
+    }
+
+    .nav-btn.completed .nav-check {
+      opacity: 1;
+    }
+
+    /* Main Content Area */
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+      min-width: 0;
+    }
+
+    .hero-banner {
+      background: linear-gradient(130deg, #0f2942 0%, #0f4c81 60%, #0d6e6e 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      width: fit-content;
+    }
+
+    .hero-banner h1 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 29px);
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .hero-banner p {
+      margin: 0;
+      color: rgba(241, 245, 249, 0.9);
+      font-size: 14.5px;
+      max-width: 820px;
+    }
+
+    .hero-quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .btn-light {
+      background: #ffffff;
+      color: var(--brand);
+    }
+    .btn-light:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-ghost-light {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+    .btn-ghost-light:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--brand-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-accent:hover {
+      filter: brightness(0.95);
+    }
+
+    /* Module Cards & Sections */
+    .module-section {
+      display: none;
+      flex-direction: column;
+      gap: var(--space-5);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .module-section.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: var(--space-6);
+    }
+
+    .module-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+    }
+
+    .module-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand);
+      background: var(--brand-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+
+    .module-title {
+      margin: 0;
+      font-size: clamp(20px, 2.4vw, 24px);
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .module-lead {
+      margin: 6px 0 0;
+      color: var(--ink-secondary);
+      font-size: 14.5px;
+    }
+
+    h3.sec-title {
+      margin: 0 0 12px;
+      font-size: 17.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h4.sub-title {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--ink-secondary);
+    }
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+    }
+
+    .info-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .info-box.highlight {
+      background: var(--surface-tint);
+      border-color: #bfdbfe;
+    }
+
+    .info-box.good {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .info-box.warn {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    .info-box.danger {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .formula-banner {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 14.5px;
+      font-weight: 600;
+      margin: 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .formula-banner code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #38bdf8;
+      font-size: 14px;
+    }
+
+    .bullet-list {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--ink-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bullet-list li strong {
+      color: var(--ink);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .badge-low { background: var(--accent-soft); color: #065f46; }
+    .badge-med { background: var(--warn-soft); color: #92400e; }
+    .badge-high { background: var(--danger-soft); color: #991b1b; }
+    .badge-sample { background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe; }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: var(--surface);
+    }
+
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Interactive Balance Sheet Visual Block */
+    .bs-visualizer {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 680px) {
+      .bs-visualizer {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .bs-col {
+      border: 2px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--surface-alt);
+    }
+
+    .bs-block {
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: #fff;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .bs-assets-curr { background: #0284c7; }
+    .bs-assets-non { background: #0f4c81; }
+    .bs-liab { background: #d97706; }
+    .bs-liab.high-risk { background: #dc2626; }
+    .bs-equity { background: #059669; }
+
+    /* Interactive Calculators & Forms */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .field input, .field select {
+      font: inherit;
+      font-size: 14px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kpi-val {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Bar Chart for Compound Interest */
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 190px;
+      padding: 16px 10px 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 14px;
+      overflow-x: auto;
+    }
+
+    .bar-col {
+      flex: 1;
+      min-width: 24px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bar-stack {
+      width: 100%;
+      max-width: 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      border-radius: 5px 5px 0 0;
+      overflow: hidden;
+    }
+
+    .bar-gain { background: var(--accent); width: 100%; }
+    .bar-prin { background: var(--brand); width: 100%; }
+    .bar-lbl { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* Interactive Checklist */
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .check-item:hover {
+      background: #f1f5f9;
+    }
+
+    .check-item input[type="checkbox"] {
+      margin-top: 4px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .module-footer-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+    }
+
+    /* Search Results Panel */
+    .search-results-panel {
+      display: none;
+      background: var(--surface);
+      border: 2px solid var(--brand);
+      border-radius: var(--radius);
+      padding: var(--space-5);
+      box-shadow: var(--shadow);
+    }
+
+    .search-results-panel.visible {
+      display: block;
+    }
+
+    .disclaimer-footer {
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+      padding: 18px 12px 8px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <button class="menu-toggle-btn" id="btn-mobile-nav" aria-label="เปิดสารบัญบทเรียน">☰</button>
+        <div class="brand-logo">IS</div>
+        <div>
+          <div class="brand-title">InvestSmart Academy</div>
+          <div class="brand-sub">คู่มือเรียนรู้การลงทุนฉบับปฏิบัติจริง • พื้นฐานสู่นักลงทุนอิสระ</div>
+        </div>
+      </div>
+
+      <div class="topbar-tools">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="search" id="global-search" placeholder="ค้นหาหัวข้อ เช่น งบดุล, P/E, ภาษีปันผล, Stop Loss..." aria-label="ค้นหาเนื้อหาการลงทุน">
+        </div>
+        <div class="progress-pill" title="ความคืบหน้าการเรียนรู้ของคุณ">
+          <span id="progress-text">เรียนแล้ว 0/10 บท</span>
+          <div class="progress-bar-mini">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Left Curriculum Navigation -->
+    <aside class="sidebar" id="sidebar-nav" aria-label="สารบัญบทเรียน">
+      <div class="nav-group-label">หลักสูตรแกนหลัก (Step-by-Step)</div>
+      <ul class="nav-list" id="nav-list">
+        <li>
+          <button class="nav-btn active" data-target="mod-1">
+            <span class="nav-btn-left"><span class="nav-num">1</span><span>พื้นฐานการลงทุน & เตรียมตัว</span></span>
+            <span class="nav-check">✓</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-target="mod-2">
+            <span class="nav-btn-left"><span class="nav-num">2</span><span>ประเภทของการลงทุน</span></span>
+            <span class="nav-check">✓</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-target="mod-3">
+            <span class="nav-btn-left"><span class="nav-num">3</span><span>เจาะลึกเรื่องหุ้น & กลไกตลาด</span></span>
+            <span class="nav-check">✓</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-target="mod-4">
+            <span class="nav-btn-left"><span class="nav-num">4</span><span>งบบริษัท & การอ่านงบดุล</span></span>
+            <span class="nav-check">✓</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-target="mod-5">
+            <span class="nav-btn-left"><span class="nav-num">5</span><span>วิธีการเลือกหุ้นที่ดี & อัตราส่วน</span></span>
+            <span class="nav-check">✓</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-target="mod-6">
+            <span class="nav-btn-left"><span class="nav-num">6</span><span>การควบคุมความเสี่ยง & หน้าตัก</span></span>
+            <span class="nav-check">✓</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-target="mod-7">
+            <span class="nav-btn-left"><span class="nav-num">7</span><span>ภาษีและการวางแผนภาษีลงทุน</span></span>
+            <span class="nav-check">✓</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-target="mod-8">
+            <span class="nav-btn-left"><span class="nav-num">8</span><span>การเปรียบเทียบ & การตัดสินใจ</span></span>
+            <span class="nav-check">✓</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-target="mod-9">
+            <span class="nav-btn-left"><span class="nav-num">9</span><span>เครื่องมือ & แหล่งข้อมูลนักลงทุน</span></span>
+            <span class="nav-check">✓</span>
+          </button>
+        </li>
+      </ul>
+
+      <div class="nav-group-label" style="margin-top: 10px;">ห้องปฏิบัติการจำลอง</div>
+      <ul class="nav-list">
+        <li>
+          <button class="nav-btn" data-target="mod-10">
+            <span class="nav-btn-left"><span class="nav-num">⚡</span><span>เครื่องมือคำนวณ & เปรียบเทียบ</span></span>
+            <span class="nav-check">✓</span>
+          </button>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Right Content Area -->
+    <main class="main-area">
+
+      <!-- Search Results Box -->
+      <div class="search-results-panel" id="search-results-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 class="sec-title" style="margin:0;" id="search-results-title">ผลการค้นหา</h3>
+          <button class="btn btn-secondary" id="btn-clear-search" style="padding:5px 12px; font-size:12.5px;">ล้างคำค้นหา ✕</button>
+        </div>
+        <div id="search-results-list" class="grid-2"></div>
+      </div>
+
+      <!-- Hero Introduction -->
+      <section class="hero-banner">
+        <span class="hero-kicker">📚 หลักสูตรครบวงจร 10 หมวด • กระชับ แม่นยำ ใช้ลงทุนจริงได้ด้วยตัวเอง</span>
+        <h1>เริ่มต้นจากศูนย์ สู่การวิเคราะห์และบริหารพอร์ตลงทุนอย่างเป็นระบบ</h1>
+        <p>สรุปแก่นสำคัญตั้งแต่การวางรากฐานการเงิน ประเภทสินทรัพย์ กลไกหุ้น การแกะงบดุล-งบกำไรขาดทุน-กระแสเงินสด สูตรคัดกรองหุ้นดี การคุมความเสี่ยงไม่ให้พอร์ตพัง กฎเกณฑ์ภาษีการลงทุน ไปจนถึงเครื่องมือคำนวณจำลองการตัดสินใจ</p>
+        <div class="hero-quick-actions">
+          <button class="btn btn-light" data-goto="mod-1">เริ่มเรียนบทที่ 1: พื้นฐาน ▶</button>
+          <button class="btn btn-ghost-light" data-goto="mod-4">ข้ามไปดูวิธีอ่านงบดุล</button>
+          <button class="btn btn-ghost-light" data-goto="mod-6">การควบคุมความเสี่ยง</button>
+          <button class="btn btn-ghost-light" data-goto="mod-10">⚡ เปิดโปรแกรมคำนวณลงทุน</button>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           MODULE 1: พื้นฐานการลงทุน & เตรียมความพร้อม
+           =================================================================== -->
+      <article class="module-section active" id="mod-1" data-title="บทที่ 1: พื้นฐานการลงทุน & เตรียมความพร้อม">
+        <div class="card">
+          <div class="module-header">
+            <div>
+              <span class="module-tag">บทที่ 1 / 10 • Investment Foundations</span>
+              <h2 class="module-title">พื้นฐานการลงทุน & การวางรากฐานทางการเงิน</h2>
+              <p class="module-lead">เข้าใจเหตุผลที่ต้องลงทุน พลังของดอกเบี้ยทบต้น และการเตรียม "เงินเย็น" ให้พร้อมก่อนเข้าตลาด</p>
+            </div>
+            <button class="btn btn-secondary btn-mark-done" data-mod="mod-1">✓ บันทึกว่าเรียนจบแล้ว</button>
+          </div>
+
+          <h3 class="sec-title">1. ทำไมการออมเงินสดอย่างเดียวจึงไม่เพียงพอ?</h3>
+          <div class="grid-2">
+            <div class="info-box warn">
+              <h4 class="sub-title">📉 ศัตรูเงียบที่ชื่อว่า "เงินเฟ้อ (Inflation)"</h4>
+              <p>เงินเฟ้อคือการที่ราคาสินค้าและบริการปรับตัวสูงขึ้นตามกาลเวลา ส่งผลให้ <strong>"อำนาจซื้อ (Purchasing Power)"</strong> ของเงินลดลง หากเงินเฟ้อเฉลี่ยอยู่ที่ 3% ต่อปี แต่นำเงินฝากออมทรัพย์ได้ดอกเบี้ย 0.5% ต่อปี เท่ากับมูลค่าที่แท้จริงของเงินกำลังหดตัวลงปีละ ~2.5%</p>
+            </div>
+            <div class="info-box good">
+              <h4 class="sub-title">📈 พลังของดอกเบี้ยทบต้น (Compound Interest)</h4>
+              <p>เมื่อนำผลตอบแทนที่ได้ (ดอกเบี้ยหรือเงินปันผล) กลับไปลงทุนซ้ำ ดอกผลในปีถัดไปจะเติบโตแบบทวีคูณ ใช้ <strong>กฎ 72 (Rule of 72)</strong> คำนวณคร่าวๆ ได้ว่าเงินจะโตเป็น 2 เท่าในกี่ปี:</p>
+              <div class="formula-banner" style="margin:8px 0 0;">
+                <span>เวลาที่เงินโตเป็น 2 เท่า (ปี)</span>
+                <code>72 ÷ อัตราผลตอบแทนต่อปี (%)</code>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">2. สามเหลี่ยมการลงทุน (Investment Triangle)</h3>
+          <p>ไม่มีสินทรัพย์ใดในโลกที่ให้ <strong>"ผลตอบแทนสูง + ความเสี่ยงต่ำ + สภาพคล่องสูง"</strong> พร้อมกันทั้ง 3 ข้อ (หากมีใครชวนลงทุนการันตีผลตอบแทนสูงลิ่วโดยไม่มีความเสี่ยง ให้ระวังว่าเป็นแชร์ลูกโซ่หรือมิจฉาชีพทันที)</p>
+          <div class="grid-3" style="margin-top:10px;">
+            <div class="info-box">
+              <h4 class="sub-title">1) ผลตอบแทนคาดหวัง (Return)</h4>
+              <p>ได้มาจาก 3 ทางหลัก: <strong>ส่วนต่างราคา (Capital Gain)</strong>, <strong>เงินปันผล (Dividend)</strong>, และ <strong>ดอกเบี้ย/ค่าเช่า (Interest/Yield)</strong></p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">2) ความเสี่ยง (Risk)</h4>
+              <p>โอกาสที่ผลตอบแทนจริงจะเบี่ยงเบนไปจากที่คาดหวัง หรือโอกาสสูญเสียเงินต้น ความผันผวนสูงมักแลกมากับโอกาสรับผลตอบแทนระยะยาวที่สูงขึ้น</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">3) สภาพคล่อง (Liquidity)</h4>
+              <p>ความเร็วในการเปลี่ยนสินทรัพย์กลับมาเป็นเงินสดโดยไม่ถูกกดราคา เช่น หุ้นใหญ่เปลี่ยนเป็นเงินสดได้ในไม่กี่วัน ขณะที่ที่ดินอาจใช้เวลาหลายเดือน</p>
+            </div>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">3. พีระมิดการเงิน 4 ขั้น: เช็กความพร้อมก่อนลงสนามจริง</h3>
+          <div class="grid-4">
+            <div class="info-box highlight">
+              <span class="badge badge-low">ขั้นที่ 1: ฐานราก</span>
+              <h4 class="sub-title" style="margin-top:6px;">เงินสำรองฉุกเฉิน</h4>
+              <p>เตรียมเงินสดสภาพคล่องสูง <strong>3–6 เท่าของค่าใช้จ่ายรายเดือน</strong> (แยกบัญชีต่างหาก) เพื่อไม่ต้องถูกบังคับขายหุ้นตอนตลาดตกหนักเมื่อเกิดเหตุฉุกเฉิน</p>
+            </div>
+            <div class="info-box highlight">
+              <span class="badge badge-low">ขั้นที่ 2: เกราะคุ้มกัน</span>
+              <h4 class="sub-title" style="margin-top:6px;">เคลียร์หนี้ดอกเบี้ยสูง</h4>
+              <p>ปิดหนี้บัตรเครดิตหรือสินเชื่อส่วนบุคคลที่ดอกเบี้ย 16%–25% ต่อปีก่อนเสมอ เพราะการปลดหนี้ 20% คือการได้ผลตอบแทน 20% แบบไร้ความเสี่ยง</p>
+            </div>
+            <div class="info-box highlight">
+              <span class="badge badge-med">ขั้นที่ 3: เป้าหมายชัดเจน</span>
+              <h4 class="sub-title" style="margin-top:6px;">แยกพอร์ตตามระยะเวลา</h4>
+              <p>เงินต้องใช้ใน 1 ปี → ตลาดเงิน/เงินฝาก • เงินใช้ใน 3–5 ปี → ตราสารหนี้/พอร์ตผสม • เงินเย็น 5 ปีขึ้นไป → หุ้น/กองทุนดัชนี</p>
+            </div>
+            <div class="info-box highlight">
+              <span class="badge badge-med">ขั้นที่ 4: ความรู้ & วินัย</span>
+              <h4 class="sub-title" style="margin-top:6px;">เข้าใจสิ่งที่ซื้อทุกครั้ง</h4>
+              <p>ลงทุนเฉพาะกิจการหรือเครื่องมือที่คุณอธิบายที่มาของรายได้และความเสี่ยงได้ชัดเจน พร้อมแผนรับมือหากคิดผิด</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-footer-nav">
+          <span></span>
+          <button class="btn btn-primary" data-goto="mod-2">บทถัดไป: ประเภทของการลงทุน ▶</button>
+        </div>
+      </article>
+
+      <!-- ===================================================================
+           MODULE 2: ประเภทของการลงทุน
+           =================================================================== -->
+      <article class="module-section" id="mod-2" data-title="บทที่ 2: ประเภทของการลงทุน & สินทรัพย์ทางการเงิน">
+        <div class="card">
+          <div class="module-header">
+            <div>
+              <span class="module-tag">บทที่ 2 / 10 • Asset Classes</span>
+              <h2 class="module-title">ประเภทของการลงทุน & การจัดสรรสินทรัพย์ (Asset Allocation)</h2>
+              <p class="module-lead">เปรียบเทียบคุณลักษณะ ความเสี่ยง ผลตอบแทน และบทบาทของแต่ละสินทรัพย์ในพอร์ตการลงทุน</p>
+            </div>
+            <button class="btn btn-secondary btn-mark-done" data-mod="mod-2">✓ บันทึกว่าเรียนจบแล้ว</button>
+          </div>
+
+          <h3 class="sec-title">1. ตารางเปรียบเทียบสินทรัพย์หลัก 6 ประเภท</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ประเภทสินทรัพย์</th>
+                  <th>สถานะผู้ลงทุน</th>
+                  <th>แหล่งผลตอบแทน</th>
+                  <th>ระดับความเสี่ยง</th>
+                  <th>สภาพคล่อง</th>
+                  <th>เหมาะสำหรับ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. เงินฝาก / กองทุนตลาดเงิน</strong></td>
+                  <td>ผู้ฝากเงิน / เจ้าหนี้ระยะสั้น</td>
+                  <td>ดอกเบี้ย / ผลตอบแทนหน้าตั๋ว</td>
+                  <td><span class="badge badge-low">ต่ำมาก</span></td>
+                  <td>สูงมาก (T+0 / T+1)</td>
+                  <td>เงินสำรองฉุกเฉิน พักเงินรอจังหวะลงทุน</td>
+                </tr>
+                <tr>
+                  <td><strong>2. พันธบัตรรัฐบาล & หุ้นกู้เอกชน</strong></td>
+                  <td>เจ้าหนี้ (Lender)</td>
+                  <td>ดอกเบี้ยคงที่ (Coupon) ตามงวด</td>
+                  <td><span class="badge badge-low">ต่ำ – ปานกลาง</span></td>
+                  <td>ปานกลาง</td>
+                  <td>ผู้ต้องการกระแสเงินสดสม่ำเสมอ ลดความผันผวนพอร์ต</td>
+                </tr>
+                <tr>
+                  <td><strong>3. กองทรัสต์อสังหาฯ (REITs)</strong></td>
+                  <td>ผู้ถือหน่วยทรัสต์</td>
+                  <td>เงินปันผลจากค่าเช่าอาคาร/คลังสินค้า/ห้าง</td>
+                  <td><span class="badge badge-med">ปานกลาง – ค่อนข้างสูง</span></td>
+                  <td>สูง (ซื้อขายบนกระดานหุ้น)</td>
+                  <td>สร้างกระแสเงินสด (Yield) โดยไม่ต้องบริหารผู้เช่าเอง</td>
+                </tr>
+                <tr>
+                  <td><strong>4. กองทุนรวม & ETF ดัชนี</strong></td>
+                  <td>ผู้ถือหน่วยลงทุน</td>
+                  <td>มูลค่าหน่วยลงทุนเพิ่ม (NAV) / ปันผล</td>
+                  <td><span class="badge badge-med">ตามนโยบายกองทุน</span></td>
+                  <td>สูง (T+1 ถึง T+4)</td>
+                  <td>มือใหม่หัดกระจายความเสี่ยง หรือลงทุนตลาดต่างประเทศง่ายๆ</td>
+                </tr>
+                <tr>
+                  <td><strong>5. หุ้นสามัญ (Stocks)</strong></td>
+                  <td>เจ้าของกิจการร่วม (Shareholder)</td>
+                  <td>ส่วนต่างราคา (Capital Gain) + เงินปันผล</td>
+                  <td><span class="badge badge-high">สูง</span></td>
+                  <td>สูง (ตลาดหุ้น T+2)</td>
+                  <td>ปั้นพอร์ตเติบโตระยะยาว ชนะเงินเฟ้ออย่างมีนัยสำคัญ</td>
+                </tr>
+                <tr>
+                  <td><strong>6. ทองคำ (Gold)</strong></td>
+                  <td>ผู้ถือครองสินทรัพย์โภคภัณฑ์</td>
+                  <td>ส่วนต่างราคา (ไม่มีเงินปันผล/ดอกเบี้ย)</td>
+                  <td><span class="badge badge-med">ปานกลาง – สูง</span></td>
+                  <td>สูง</td>
+                  <td>ป้องกันเงินเฟ้อและกระจายความเสี่ยงยามเกิดวิกฤต (5%–10% ของพอร์ต)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">2. ข้อควรรู้เฉพาะตัวของ "ตราสารหนี้/หุ้นกู้" และ "ETF"</h3>
+          <div class="grid-2">
+            <div class="info-box">
+              <h4 class="sub-title">🛡️ วิธีเช็กคุณภาพหุ้นกู้เอกชน (Credit Rating)</h4>
+              <ul class="bullet-list">
+                <li><strong>Investment Grade (ระดับลงทุนได้):</strong> อันดับเครดิตตั้งแต่ <strong>AAA, AA, A ลงมาถึง BBB-</strong> มีความสามารถในการชำระหนี้ดีถึงปานกลาง</li>
+                <li><strong>High Yield / Non-Investment Grade:</strong> ต่ำกว่า BBB- (เช่น BB+, B หรือไม่มีเรตติ้ง) ให้ดอกเบี้ยสูงเพื่อชดเชยความเสี่ยงผิดนัดชำระหนี้ (Default Risk) มือใหม่ควรหลีกเลี่ยงการทุ่มเงินก้อนใหญ่</li>
+                <li><strong>ความเสี่ยงอัตราดอกเบี้ย:</strong> เมื่อดอกเบี้ยนโยบายปรับขึ้น ราคาตราสารหนี้เดิมในตลาดรองมักปรับลดลง</li>
+              </ul>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">🌐 Active Fund vs Passive Index ETF</h4>
+              <ul class="bullet-list">
+                <li><strong>Active Fund:</strong> มีผู้จัดการกองทุนคัดหุ้นหวังชนะตลาด ค่าธรรมเนียมบริหาร (Expense Ratio) มักอยู่ที่ ~1.0%–2.0% ต่อปี</li>
+                <li><strong>Passive Index Fund / ETF:</strong> ลงทุนเลียนแบบดัชนีตลาด (เช่น SET50, S&P 500, Nasdaq-100, MSCI World) ค่าธรรมเนียมต่ำมาก (~0.03%–0.50% ต่อปี) เหมาะอย่างยิ่งกับการสะสมระยะยาวแบบ DCA</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">3. แนวทางจัดสัดส่วนพอร์ต (Asset Allocation) ตามระดับความเสี่ยง</h3>
+          <div class="grid-3">
+            <div class="info-box">
+              <span class="badge badge-low">พอร์ตระมัดระวัง (Conservative)</span>
+              <h4 class="sub-title" style="margin-top:8px;">เน้นรักษาเงินต้น</h4>
+              <p>ตราสารหนี้/เงินฝาก <strong>70%</strong> • หุ้น/ETF <strong>20%</strong> • REITs/ทองคำ <strong>10%</strong> (เหมาะกับวัยใกล้เกษียณ หรือรับการแกว่งของพอร์ตได้น้อย)</p>
+            </div>
+            <div class="info-box">
+              <span class="badge badge-med">พอร์ตสมดุล (Moderate)</span>
+              <h4 class="sub-title" style="margin-top:8px;">เติบโตควบคู่ความมั่นคง</h4>
+              <p>หุ้น/ETF <strong>50%</strong> • ตราสารหนี้ <strong>35%</strong> • REITs/ทองคำ <strong>15%</strong> (เหมาะกับคนวัยทำงานที่มีระยะเวลาลงทุน 5–10 ปี)</p>
+            </div>
+            <div class="info-box">
+              <span class="badge badge-high">พอร์ตเชิงรุก (Growth)</span>
+              <h4 class="sub-title" style="margin-top:8px;">มุ่งสร้างความมั่งคั่งระยะยาว</h4>
+              <p>หุ้น/ETF <strong>75%–80%</strong> • ตราสารหนี้/เงินสดสำรองจังหวะ <strong>10%–15%</strong> • ทองคำ/REITs <strong>10%</strong> (เหมาะกับผู้มีเวลาลงทุน 10 ปีขึ้นไป)</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-footer-nav">
+          <button class="btn btn-secondary" data-goto="mod-1">◀ บทก่อนหน้า</button>
+          <button class="btn btn-primary" data-goto="mod-3">บทถัดไป: เจาะลึกเรื่องหุ้น ▶</button>
+        </div>
+      </article>
+
+      <!-- ===================================================================
+           MODULE 3: เจาะลึกเรื่องหุ้น & กลไกตลาด
+           =================================================================== -->
+      <article class="module-section" id="mod-3" data-title="บทที่ 3: เจาะลึกเรื่องหุ้น & กลไกตลาดหลักทรัพย์">
+        <div class="card">
+          <div class="module-header">
+            <div>
+              <span class="module-tag">บทที่ 3 / 10 • Stock Market Mechanics</span>
+              <h2 class="module-title">เจาะลึกเรื่อง "หุ้น" สิทธิผู้ถือหุ้น และประเภทหุ้น 6 สไตล์</h2>
+              <p class="module-lead">การซื้อหุ้นไม่ใช่การแทงตั๋วราคาขึ้น-ลง แต่คือการเข้าเป็นหุ้นส่วนทางธุรกิจของบริษัทจดทะเบียน</p>
+            </div>
+            <button class="btn btn-secondary btn-mark-done" data-mod="mod-3">✓ บันทึกว่าเรียนจบแล้ว</button>
+          </div>
+
+          <h3 class="sec-title">1. หุ้นสามัญคืออะไร และผู้ถือหุ้นมีสิทธิอะไรบ้าง?</h3>
+          <p>เมื่อบริษัทมหาชนต้องการระดมทุนไปขยายกิจการ จึงแบ่งทุนออกเป็นหน่วยย่อยเรียกว่า <strong>"หุ้น (Shares)"</strong> และนำเข้าจดทะเบียนในตลาดหลักทรัพย์ (ตลาดแรก = IPO, ตลาดรอง = กระดานซื้อขายรายวัน เช่น SET สำหรับบริษัทขนาดใหญ่-กลาง และ mai สำหรับธุรกิจขนาดกลาง-เล็กที่มีศักยภาพเติบโต)</p>
+          <div class="grid-2" style="margin-top:12px;">
+            <div class="info-box">
+              <h4 class="sub-title">🔑 เครื่องหมายสำคัญท้ายชื่อหุ้นที่ต้องดูทุกครั้ง</h4>
+              <ul class="bullet-list">
+                <li><strong>XD (Excluding Dividend):</strong> ซื้อหุ้นในวันที่ขึ้นเครื่องหมาย XD จะ <em>ไม่มีสิทธิ</em> ได้รับเงินปันผลงวดนั้น (ต้องซื้อก่อนวันขึ้น XD อย่างน้อย 1 วันทำการ)</li>
+                <li><strong>XR (Excluding Right):</strong> ผู้ซื้อไม่มีสิทธิจองซื้อหุ้นเพิ่มทุน</li>
+                <li><strong>XM (Excluding Meetings):</strong> ผู้ซื้อไม่มีสิทธิเข้าประชุมผู้ถือหุ้นรอบนั้น</li>
+                <li><strong>SP / H (Suspension / Halt):</strong> ตลาดสั่งพักการซื้อขายชั่วคราวเนื่องจากมีข้อมูลสำคัญที่บริษัทยังไม่ชี้แจง</li>
+                <li><strong>C / CB / CS (Caution):</strong> เครื่องหมายเตือนว่าบริษัทมีประเด็นความเสี่ยงด้านฐานะการเงินหรืองบการเงิน ต้องซื้อด้วยบัญชี Cash Balance เท่านั้น</li>
+              </ul>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">🏦 ประเภทบัญชีหุ้นสำหรับมือใหม่</h4>
+              <ul class="bullet-list">
+                <li><strong>1) Cash Balance (แนะนำที่สุดสำหรับมือใหม่):</strong> โอนเงินสดเข้าพอร์ตเท่าไหร่ ซื้อหุ้นได้ไม่เกินจำนวนเงินที่ฝากไว้ ปลอดภัย 100% จากการเผลอซื้อเกินตัว</li>
+                <li><strong>2) Cash Account:</strong> วางหลักประกันบางส่วนและชำระค่าหุ้นเต็มจำนวนในอีก 2 วันทำการ (T+2)</li>
+                <li><strong>3) Credit Balance (Margin):</strong> กู้เงินโบรกเกอร์มาซื้อหุ้นเพิ่ม มีดอกเบี้ยและเสี่ยงถูกบังคับขาย (Force Sell) เมื่อหุ้นตกแรง มือใหม่ไม่ควรใช้</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">2. จำแนกหุ้น 6 ประเภท (ตามกรอบคิดของ Peter Lynch)</h3>
+          <p>ก่อนซื้อหุ้นทุกตัว ต้องตอบให้ได้ว่าหุ้นตัวนั้นอยู่กลุ่มไหน เพราะแต่ละกลุ่มใช้วิธีประเมินมูลค่าและจุดขายต่างกันสิ้นเชิง:</p>
+          <div class="grid-3" style="margin-top:10px;">
+            <div class="info-box">
+              <h4 class="sub-title">1. หุ้นแข็งแกร่ง (Stalwarts)</h4>
+              <p>บริษัทขนาดใหญ่ เจ้าตลาด รายได้มั่นคง โตปีละ ~5%–10% ทนทานต่อวิกฤตเศรษฐกิจ เหมาะเป็นแกนหลัก (Core Port) ของพอร์ต</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">2. หุ้นเติบโตเร็ว (Fast Growers)</h4>
+              <p>ขยายสาขา/ตลาดใหม่ กำไรโตปีละ 15%–25%+ ค่า P/E มักสูง ต้องคอยติดตามว่าการเติบโตยังทำได้จริงตามคาดหรือไม่</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">3. หุ้นปันผล / โตช้า (Dividend)</h4>
+              <p>ธุรกิจอิ่มตัวแล้ว ไม่ต้องลงทุนหนัก จึงนำกำไรมาจ่ายเงินปันผลสูงสม่ำเสมอ (เช่น 4%–7% ต่อปี) ต้องเช็กว่ากำไรปกติไม่ลดลงเรื่อยๆ</p>
+            </div>
+            <div class="info-box warn">
+              <h4 class="sub-title">4. หุ้นวัฏจักร (Cyclicals) ⚠️</h4>
+              <p>เช่น ปิโตรเคมี เดินเรือ เหล็ก ยาง น้ำมัน กำไรขึ้นลงตามราคาสินค้าโลก <strong>ข้อระวังสำคัญ:</strong> มักดูเหมือน P/E ต่ำมากตอนกำไรพีคสุดของรอบ (ซึ่งคือจังหวะที่ใกล้ขาลง!)</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">5. หุ้นฟื้นตัว (Turnarounds)</h4>
+              <p>ธุรกิจที่เคยขาดทุนหนักหรือเจอวิกฤต แต่กำลังปรับโครงสร้างหนี้/เปลี่ยนแผนธุรกิจจนพลิกกลับมามีกำไร ความเสี่ยงสูงแต่ผลตอบแทนสูงหากฟื้นจริง</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">6. หุ้นสินทรัพย์มาก (Asset Plays)</h4>
+              <p>บริษัทที่ถือครองที่ดิน เงินสด หรือหุ้นบริษัทลูกที่มีมูลค่าซ่อนอยู่สูงกว่าราคาตลาดรวมของบริษัท (Market Cap) ทั้งบริษัท</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-footer-nav">
+          <button class="btn btn-secondary" data-goto="mod-2">◀ บทก่อนหน้า</button>
+          <button class="btn btn-primary" data-goto="mod-4">บทถัดไป: งบบริษัท & งบดุล ▶</button>
+        </div>
+      </article>
+
+      <!-- ===================================================================
+           MODULE 4: งบบริษัท & การอ่านงบดุล
+           =================================================================== -->
+      <article class="module-section" id="mod-4" data-title="บทที่ 4: งบบริษัท & การอ่านงบดุลอย่างทะลุปรุโปร่ง">
+        <div class="card">
+          <div class="module-header">
+            <div>
+              <span class="module-tag">บทที่ 4 / 10 • Financial Statements & Balance Sheet</span>
+              <h2 class="module-title">เจาะลึกงบบริษัท 3 งบหลัก & วิธีอ่าน "งบดุล" ให้ขาด</h2>
+              <p class="module-lead">งบการเงินคือภาษาของธุรกิจ ช่วยคัดแยก "บริษัทที่รวยจริงและปลอดภัย" ออกจาก "บริษัทที่ดูเหมือนรวยแต่ซ่อนหนี้"</p>
+            </div>
+            <button class="btn btn-secondary btn-mark-done" data-mod="mod-4">✓ บันทึกว่าเรียนจบแล้ว</button>
+          </div>
+
+          <h3 class="sec-title">1. งบแสดงฐานะการเงิน หรือ "งบดุล (Balance Sheet)"</h3>
+          <p>งบดุลเปรียบเสมือน <strong>ภาพถ่ายเอ็กซเรย์ ณ วันสิ้นงวด</strong> ว่าบริษัทครอบครองทรัพย์สินอะไรบ้าง (ฝั่งซ้าย) และเอาเงินมาจากแหล่งไหนเพื่อซื้อทรัพย์สินเหล่านั้น (ฝั่งขวา: กู้เจ้าหนี้มา หรือใช้เงินทุนของเจ้าของเอง)</p>
+
+          <div class="formula-banner">
+            <span>สมการหลักของงบดุล (ต้องสมดุลเท่ากันเสมอ):</span>
+            <code>สินทรัพย์รวม (Assets) = หนี้สินรวม (Liabilities) + ส่วนของผู้ถือหุ้น (Equity)</code>
+          </div>
+
+          <!-- Interactive Balance Sheet Structure Explorer -->
+          <div class="info-box highlight" style="margin-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>
+                <span class="badge badge-sample">แผนภาพจำลองเพื่อการศึกษา (Sample Data)</span>
+                <h4 class="sub-title" style="margin-top:6px;">สำรวจโครงสร้างงบดุลเปรียบเทียบ 2 ลักษณะบริษัท</h4>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-primary" id="btn-bs-strong" style="padding:7px 13px; font-size:12.5px;">🏢 บริษัทฐานะการเงินแข็งแกร่ง (D/E 0.5x)</button>
+                <button class="btn btn-secondary" id="btn-bs-risky" style="padding:7px 13px; font-size:12.5px;">⚠️ บริษัทก่อหนี้สูงเสี่ยงสภาพคล่อง (D/E 3.0x)</button>
+              </div>
+            </div>
+
+            <div class="bs-visualizer" id="bs-visualizer">
+              <div class="bs-col">
+                <div style="font-weight:800; font-size:13.5px; color:var(--ink);">ฝั่งซ้าย: สินทรัพย์รวม = 1,000 ล้านบาท (บริษัทมีอะไรอยู่)</div>
+                <div class="bs-block bs-assets-curr" id="bs-box-ac" style="min-height:92px;">
+                  <strong>สินทรัพย์หมุนเวียน (400 ลบ. • 40%)</strong>
+                  <span style="font-size:12.5px; opacity:0.92;">เงินสด 220 ลบ. + ลูกหนี้การค้าคุณภาพดี 100 ลบ. + สินค้าคงเหลือหมุนเร็ว 80 ลบ.</span>
+                </div>
+                <div class="bs-block bs-assets-non" id="bs-box-anc" style="min-height:132px;">
+                  <strong>สินทรัพย์ไม่หมุนเวียน (600 ลบ. • 60%)</strong>
+                  <span style="font-size:12.5px; opacity:0.92;">ที่ดิน อาคาร โรงงาน เครื่องจักรผลิตเงินสด 550 ลบ. + ซอฟต์แวร์/อื่นๆ 50 ลบ.</span>
+                </div>
+              </div>
+
+              <div class="bs-col">
+                <div style="font-weight:800; font-size:13.5px; color:var(--ink);">ฝั่งขวา: หนี้สิน + ส่วนของผู้ถือหุ้น = 1,000 ล้านบาท (แหล่งที่มาของเงิน)</div>
+                <div class="bs-block bs-liab" id="bs-box-liab" style="min-height:78px;">
+                  <strong>หนี้สินรวม (333 ลบ. • 33%)</strong>
+                  <span style="font-size:12.5px; opacity:0.92;">เจ้าหนี้การค้า (ไร้ดอกเบี้ย) 233 ลบ. + เงินกู้ระยะยาวดอกเบี้ยต่ำ 100 ลบ.</span>
+                </div>
+                <div class="bs-block bs-equity" id="bs-box-eq" style="min-height:146px;">
+                  <strong>ส่วนของผู้ถือหุ้น (667 ลบ. • 67%)</strong>
+                  <span style="font-size:12.5px; opacity:0.92;">ทุนชำระแล้ว 200 ลบ. + <strong>กำไรสะสม (Retained Earnings) เติบโตต่อเนื่อง 467 ลบ.!</strong></span>
+                </div>
+              </div>
+            </div>
+            <p id="bs-caption" style="margin-top:10px; font-size:13px; font-weight:600; color:var(--brand);">
+              💡 วิเคราะห์: สินทรัพย์หมุนเวียน (400 ลบ.) มากกว่าหนี้สินรวมทั้งก้อนเสียอีก มีเงินสดสูง หนี้ที่มีภาระดอกเบี้ยต่ำมาก และมีกำไรสะสมพอกพูน — ทนทานต่อวิกฤตสูงมาก
+            </p>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">2. จุดที่ต้องส่องขยายใน "งบดุล" ก่อนตัดสินใจลงทุน</h3>
+          <div class="grid-3">
+            <div class="info-box">
+              <h4 class="sub-title">🔍 สินทรัพย์: ระวังสินทรัพย์เทียม</h4>
+              <ul class="bullet-list">
+                <li><strong>ลูกหนี้การค้า:</strong> ถ้ารายได้โต 10% แต่ลูกหนี้ค้างชำระบวมขึ้น 60% อาจเก็บเงินไม่ได้จริง (เสี่ยงตั้งสำรองหนี้สูญ)</li>
+                <li><strong>สินค้าคงเหลือ:</strong> สินค้าไอที/แฟชั่นที่ค้างสต็อกนานจะเสื่อมมูลค่าเร็ว</li>
+                <li><strong>ค่าความนิยม (Goodwill):</strong> เกิดจากซื้อกิจการอื่นแพงกว่ามูลค่าบัญชี หากบริษัทที่ซื้อมาทำกำไรไม่ได้ จะถูกตั้งด้อยค่ากระทบกำไรทันที</li>
+              </ul>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">⚖️ หนี้สิน: แยกหนี้ดี vs หนี้มีดอกเบี้ย</h4>
+              <ul class="bullet-list">
+                <li><strong>หนี้ไม่มีดอกเบี้ย (เจ้าหนี้การค้า):</strong> เช่น ค้าปลีกใหญ่ขายของรับเงินสดจากลูกค้าก่อน แล้วค่อยจ่ายค่าของให้ซัพพลายเออร์ในอีก 60 วัน แบบนี้ยิ่งมีมากยิ่งบริหารเงินสดเก่ง</li>
+                <li><strong>หนี้ที่มีภาระดอกเบี้ย (IBD):</strong> เงินกู้ยืมธนาคาร OD และหุ้นกู้ ต้องดูว่าดอกเบี้ยจ่ายกินกำไรไปมากแค่ไหน</li>
+              </ul>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">💎 ส่วนของผู้ถือหุ้น: ดูที่ "กำไรสะสม"</h4>
+              <ul class="bullet-list">
+                <li><strong>กำไรสะสม (Retained Earnings):</strong> เป็นบวกและเติบโตขึ้นทุกปี สะท้อนว่ากิจการสร้างความมั่งคั่งจริง</li>
+                <li><strong>ขาดทุนสะสม:</strong> บริษัทที่มีขาดทุนสะสมจะ <em>ไม่สามารถจ่ายเงินปันผลได้</em> ตามกฎหมายจนกว่าจะล้างขาดทุนสะสมหมด</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">3. งบกำไรขาดทุน & งบกระแสเงินสด (อีก 2 งบที่ต้องดูคู่กับงบดุลเสมอ)</h3>
+          <div class="grid-2">
+            <div class="info-box">
+              <h4 class="sub-title">📊 งบกำไรขาดทุน (Income Statement)</h4>
+              <p>บอกผลการดำเนินงานในรอบ 3 เดือน (รายไตรมาส) หรือ 1 ปี:</p>
+              <ul class="bullet-list">
+                <li><strong>รายได้จากการขาย/บริการ (Revenue):</strong> เติบโตสม่ำเสมอหรือไม่</li>
+                <li><strong>กำไรขั้นต้น (Gross Profit = รายได้ - ต้นทุนขาย):</strong> หากอัตรากำไรขั้นต้น (%GPM) สูงและนิ่ง แปลว่าสินค้ามีแบรนด์ ไม่ต้องตัดราคาแข่ง</li>
+                <li><strong>ค่าใช้จ่ายขายและบริหาร (SG&A):</strong> เมื่อยอดขายโต สัดส่วน SG&A ต่อรายได้ควรลดลง (เกิด Economies of Scale)</li>
+                <li><strong>กำไรสุทธิ (Net Profit):</strong> ต้องเช็กว่าเป็น <em>กำไรจากการดำเนินงานปกติ</em> ไม่ใช่กำไรพิเศษครั้งเดียวจากการขายที่ดิน!</li>
+              </ul>
+            </div>
+            <div class="info-box good">
+              <h4 class="sub-title">💵 งบกระแสเงินสด (Cash Flow Statement)</h4>
+              <p><strong>"กำไรทางบัญชีตกแต่งได้ง่ายกว่าเงินสดในธนาคาร"</strong> แบ่งเป็น 3 กิจกรรม:</p>
+              <ul class="bullet-list">
+                <li><strong>CFO (เงินสดจากดำเนินงาน):</strong> <em>ต้องเป็นบวก (+)</em> และใกล้เคียงหรือสูงกว่ากำไรสุทธิต่อเนื่อง</li>
+                <li><strong>CFI (เงินสดจากลงทุน):</strong> มักเป็นลบ (-) จากการลงทุนซื้อเครื่องจักรหรือขยายสาขาเพื่ออนาคต</li>
+                <li><strong>CFF (เงินสดจากจัดหาเงิน):</strong> เป็นลบ (-) เมื่อบริษัทนำเงินสดไปจ่ายคืนหนี้และจ่ายเงินปันผลให้ผู้ถือหุ้น</li>
+                <li><strong>สูตรบริษัทในฝัน:</strong> <code>CFO (+)  |  CFI (-)  |  CFF (-)</code></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-footer-nav">
+          <button class="btn btn-secondary" data-goto="mod-3">◀ บทก่อนหน้า</button>
+          <button class="btn btn-primary" data-goto="mod-5">บทถัดไป: วิธีการเลือกหุ้นที่ดี ▶</button>
+        </div>
+      </article>
+
+      <!-- ===================================================================
+           MODULE 5: วิธีการเลือกหุ้นที่ดี & อัตราส่วนทางการเงิน
+           =================================================================== -->
+      <article class="module-section" id="mod-5" data-title="บทที่ 5: วิธีการเลือกหุ้นที่ดี & อัตราส่วนทางการเงิน">
+        <div class="card">
+          <div class="module-header">
+            <div>
+              <span class="module-tag">บทที่ 5 / 10 • Stock Selection & Valuation</span>
+              <h2 class="module-title">วิธีการเลือกหุ้นที่ดี: เจาะลึกป้อมปราการธุรกิจ & อัตราส่วนสำคัญ</h2>
+              <p class="module-lead">"บริษัทที่ดีเยี่ยม หากซื้อในราคาที่แพงเกินจริง ก็อาจเป็นการลงทุนที่แย่ได้" — ต้องดูทั้งคุณภาพธุรกิจและราคาที่เหมาะสม</p>
+            </div>
+            <button class="btn btn-secondary btn-mark-done" data-mod="mod-5">✓ บันทึกว่าเรียนจบแล้ว</button>
+          </div>
+
+          <h3 class="sec-title">1. คัดคุณภาพเชิงคุณภาพ: มองหา "คูเมืองทางธุรกิจ (Economic Moat)"</h3>
+          <div class="grid-4">
+            <div class="info-box">
+              <h4 class="sub-title">🏷️ 1. Brand Power</h4>
+              <p>ลูกค้าเจาะจงเลือกแม้ขึ้นราคาสินค้าตามเงินเฟ้อได้โดยยอดขายไม่ตก</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">🔒 2. Switching Cost สูง</h4>
+              <p>ลูกค้าเปลี่ยนไปใช้คู่แข่งได้ยากหรือมีต้นทุนการย้ายระบบสูง (เช่น ระบบซอฟต์แวร์องค์กร โรงพยาบาลเฉพาะทาง)</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">🕸️ 3. Network Effect</h4>
+              <p>ยิ่งมีผู้ใช้มาก คุณค่าของแพลตฟอร์มหรือเครือข่ายยิ่งสูงขึ้นจนคู่แข่งรายใหม่ตามไม่ทัน</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">⚙️ 4. Cost Advantage</h4>
+              <p>มีขนาดการผลิตใหญ่ ทำเลดีกว่า หรือสัมปทานทำให้ต้นทุนต่อหน่วยต่ำกว่าคู่แข่งในอุตสาหกรรม</p>
+            </div>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">2. คัมภีร์อัตราส่วนทางการเงิน (Financial Ratios) ที่ใช้คัดหุ้นจริง</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>อัตราส่วน</th>
+                  <th>สูตรคำนวณ</th>
+                  <th>ความหมายแบบเข้าใจง่าย</th>
+                  <th>เกณฑ์พิจารณาเบื้องต้น (เทียบในกลุ่มเดียวกัน)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>ROE (%)</strong><br><span style="color:var(--muted); font-size:12px;">Return on Equity</span></td>
+                  <td><code>กำไรสุทธิ ÷ ส่วนของผู้ถือหุ้น</code></td>
+                  <td>บริษัทนำเงินทุนของผู้ถือหุ้นไปสร้างผลตอบแทนได้กี่ % ต่อปี</td>
+                  <td>โดยทั่วไป <strong>&gt; 12%–15%</strong> ต่อเนื่องถือว่าโดดเด่น (แต่ต้องเช็กว่า D/E ไม่สูงเกินไป)</td>
+                </tr>
+                <tr>
+                  <td><strong>NPM (%)</strong><br><span style="color:var(--muted); font-size:12px;">Net Profit Margin</span></td>
+                  <td><code>กำไรสุทธิ ÷ รายได้รวม</code></td>
+                  <td>ขายของ 100 บาท หักทุกอย่างแล้วเหลือกำไรเข้ากระเป๋ากี่บาท</td>
+                  <td>ยิ่งสูงและสม่ำเสมอยิ่งดี (ค้าปลีกอาจ 3–6% แต่บริการ/ซอฟต์แวร์อาจ 15–25%+)</td>
+                </tr>
+                <tr>
+                  <td><strong>IBD/E (เท่า)</strong><br><span style="color:var(--muted); font-size:12px;">หนี้มีดอกเบี้ยต่อทุน</span></td>
+                  <td><code>หนี้ที่มีดอกเบี้ย ÷ ส่วนของผู้ถือหุ้น</code></td>
+                  <td>ภาระหนี้เงินกู้เทียบกับเงินทุนตัวเอง</td>
+                  <td>ควร <strong>&lt; 1.0 – 1.5 เท่า</strong> เพื่อความปลอดภัยยามดอกเบี้ยขาขึ้น (ยกเว้นกลุ่มธนาคาร/ลีสซิ่ง)</td>
+                </tr>
+                <tr>
+                  <td><strong>P/E Ratio (เท่า)</strong><br><span style="color:var(--muted); font-size:12px;">Price to Earnings</span></td>
+                  <td><code>ราคาหุ้น ÷ กำไรต่อหุ้น (EPS)</code></td>
+                  <td>ซื้อหุ้นราคานี้ หากกำไรเท่าเดิมทุกปี จะใช้เวลากี่ปีคืนทุน</td>
+                  <td>เทียบกับค่าเฉลี่ยย้อนหลังของตัวเองและคู่แข่ง หุ้นเติบโต P/E 20x อาจถูกกว่าหุ้นไม่โตที่ P/E 12x</td>
+                </tr>
+                <tr>
+                  <td><strong>PEG Ratio (เท่า)</strong><br><span style="color:var(--muted); font-size:12px;">P/E to Growth</span></td>
+                  <td><code>P/E ÷ อัตราการเติบโตกำไร (%)</code></td>
+                  <td>เทียบความแพงของ P/E กับความเร็วในการเติบโตของกำไร</td>
+                  <td><strong>PEG &lt; 1.0</strong> มักสะท้อนว่าราคาหุ้นยังไม่แพงเมื่อเทียบกับการเติบโตคาดการณ์</td>
+                </tr>
+                <tr>
+                  <td><strong>P/BV (เท่า)</strong><br><span style="color:var(--muted); font-size:12px;">Price to Book Value</span></td>
+                  <td><code>ราคาหุ้น ÷ มูลค่าบัญชีต่อหุ้น</code></td>
+                  <td>ราคาตลาดเป็นกี่เท่าของสินทรัพย์สุทธิทางบัญชีของเจ้าของ</td>
+                  <td>ใช้ดีมากกับกลุ่มธนาคาร ประกัน อสังหาฯ (หาก P/BV &lt; 1 แต่ ROE สูง น่าสนใจเจาะลึก)</td>
+                </tr>
+                <tr>
+                  <td><strong>Dividend Yield (%)</strong></td>
+                  <td><code>(เงินปันผลต่อหุ้น ÷ ราคาหุ้น) × 100</code></td>
+                  <td>อัตราเงินปันผลตอบแทนต่อปีเทียบกับราคาต้นทุนที่เราซื้อ</td>
+                  <td>หุ้นปันผลดีมักให้ <strong>4%–7% ต่อปี</strong> โดยอัตราจ่ายปันผลต่อกำไร (Payout Ratio) ไม่เกิน 70–85%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="info-box warn" style="margin-top:16px;">
+            <h4 class="sub-title">💡 เผื่อส่วนเผื่อเพื่อความปลอดภัย (Margin of Safety — แนวคิด Benjamin Graham)</h4>
+            <p>แม้จะประเมินมูลค่าที่เหมาะสมของหุ้นได้ เช่น ประเมินว่าควรมีมูลค่า 100 บาท อย่าเพิ่งรีบซื้อที่ 98 บาท เพราะการคาดการณ์อนาคตอาจคลาดเคลื่อนได้เสมอ นักลงทุนสายพื้นฐานจะรอซื้อเมื่อราคาตลาดมีส่วนลด (Discount) เช่น ต่ำกว่ามูลค่าประเมิน 20%–30% เพื่อเป็นเกราะป้องกันความผิดพลาด</p>
+          </div>
+        </div>
+
+        <div class="module-footer-nav">
+          <button class="btn btn-secondary" data-goto="mod-4">◀ บทก่อนหน้า</button>
+          <button class="btn btn-primary" data-goto="mod-6">บทถัดไป: การควบคุมความเสี่ยง ▶</button>
+        </div>
+      </article>
+
+      <!-- ===================================================================
+           MODULE 6: การควบคุมความเสี่ยง & การบริหารหน้าตัก
+           =================================================================== -->
+      <article class="module-section" id="mod-6" data-title="บทที่ 6: การควบคุมความเสี่ยง & การบริหารหน้าตัก">
+        <div class="card">
+          <div class="module-header">
+            <div>
+              <span class="module-tag">บทที่ 6 / 10 • Risk Management & Position Sizing</span>
+              <h2 class="module-title">การควบคุมความเสี่ยง: หัวใจอันดับ 1 ของการอยู่รอดในตลาด</h2>
+              <p class="module-lead">มือสมัครเล่นโฟกัสแต่ว่า "จะได้กำไรกี่บาท" ส่วนมืออาชีพคำนวณก่อนเสมอว่า "ถ้าผิดทาง จะเสียสูงสุดได้ไม่เกินกี่บาท"</p>
+            </div>
+            <button class="btn btn-secondary btn-mark-done" data-mod="mod-6">✓ บันทึกว่าเรียนจบแล้ว</button>
+          </div>
+
+          <h3 class="sec-title">1. ความไม่สมมาตรของการขาดทุน (ทำไมห้ามปล่อยพอร์ตติดลบหนักเด็ดขาด)</h3>
+          <p>คณิตศาสตร์ของการขาดทุนโหดร้ายกว่าที่คิด ยิ่งปล่อยให้ขาดทุนลึกเท่าไร เปอร์เซ็นต์กำไรที่ต้องทำเพื่อ "แค่กลับไปเท่าทุนเดิม" จะพุ่งสูงแบบก้าวกระโดด:</p>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>เปอร์เซ็นต์ที่พอร์ตขาดทุน (Drawdown)</th>
+                  <th class="num">เงินคงเหลือ (จาก 100,000 บาท)</th>
+                  <th class="num">ต้องทำกำไรกี่ % เพื่อกลับไปเท่าทุน 100,000 บาท</th>
+                  <th>ความยากในการกู้พอร์ตคืน</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>ขาดทุน <strong>-10%</strong></td>
+                  <td class="num">90,000 บาท</td>
+                  <td class="num"><strong>+11.11%</strong></td>
+                  <td><span class="badge badge-low">แก้ไขได้ง่ายตามปกติ</span></td>
+                </tr>
+                <tr>
+                  <td>ขาดทุน <strong>-20%</strong></td>
+                  <td class="num">80,000 บาท</td>
+                  <td class="num"><strong>+25.00%</strong></td>
+                  <td><span class="badge badge-med">เริ่มต้องใช้เวลาและวินัยสูง</span></td>
+                </tr>
+                <tr>
+                  <td>ขาดทุน <strong>-50%</strong></td>
+                  <td class="num">50,000 บาท</td>
+                  <td class="num"><strong>+100.00% (1 เด้ง)</strong></td>
+                  <td><span class="badge badge-high">ยากมาก อาจใช้เวลาหลายปี</span></td>
+                </tr>
+                <tr>
+                  <td>ขาดทุน <strong>-80%</strong></td>
+                  <td class="num">20,000 บาท</td>
+                  <td class="num"><strong>+400.00% (4 เด้ง)</strong></td>
+                  <td><span class="badge badge-high">แทบหมดโอกาสฟื้นตัวในเร็ววัน</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">2. สูตรคำนวณขนาดไม้ (Position Sizing) ตามความเสี่ยงที่รับได้</h3>
+          <p>หลักสากลของเทรดเดอร์และนักลงทุนระบบ: <strong>จำกัดความเสียหายสูงสุดต่อ 1 ดีล ไม่ให้เกิน 1% – 2% ของเงินพอร์ตรวม</strong> ต่อให้คัดขาดทุน (Stop Loss) ติดกัน 5 ครั้ง พอร์ตรวมก็ลดลงเพียง ~5%–10% ยังมีสติและเงินทุนพร้อมทำกำไรคืนได้สบาย</p>
+          <div class="formula-banner">
+            <span>สูตรหาจำนวนหุ้นที่ซื้อได้สูงสุด:</span>
+            <code>จำนวนหุ้น = (มูลค่าพอร์ตรวม × %ความเสี่ยงต่อไม้) ÷ (ราคาซื้อ - ราคา Stop Loss)</code>
+          </div>
+          <div class="info-box highlight">
+            <p><strong>ตัวอย่างคำนวณจริง:</strong> พอร์ต 200,000 บาท ตั้งใจยอมเสี่ยงไม่เกิน <strong>1% ต่อไม้ (= 2,000 บาท)</strong> ต้องการซื้อหุ้นราคา 50 บาท โดยวางจุดตัดขาดทุนหากหลุดแนวรับหรือผิดแผนที่ 46 บาท (ส่วนต่างความเสี่ยง = 4 บาท/หุ้น)<br>
+            → จำนวนหุ้นที่ซื้อได้ = <code>2,000 ÷ (50 - 46) = 500 หุ้น</code> (ใช้เงินซื้อ 25,000 บาท หรือ 12.5% ของพอร์ต หากผิดทางขายที่ 46 บาท จะเสียเงินเพียง 2,000 บาทเป๊ะตามแผน!) <em>ทดลองคำนวณเองได้ในบทที่ 10</em></p>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">3. 4 เสาหลักควบคุมความเสี่ยงทั้งสายพื้นฐาน (VI) และสายเทคนิค</h3>
+          <div class="grid-2">
+            <div class="info-box">
+              <h4 class="sub-title">1) การกระจายความเสี่ยงอย่างมีประสิทธิภาพ (Diversification)</h4>
+              <p>ไม่ทุ่มเงิน 100% ในหุ้นตัวเดียว (All-in) ควรถือหุ้นประมาณ <strong>5–12 บริษัทในอุตสาหกรรมที่ต่างกัน</strong> (เช่น การแพทย์ ค้าปลีก เทคโนโลยี พลังงาน ธนาคาร) เพราะหากถือหุ้นธนาคาร 5 ตัวพร้อมกัน เวลาดอกเบี้ยเปลี่ยนทั้ง 5 ตัวจะลงพร้อมกัน ไม่นับเป็นการกระจายความเสี่ยง</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">2) Risk-to-Reward Ratio (R:R) ต้องคุ้มค่า</h4>
+              <p>เข้าลงทุนเฉพาะจังหวะที่โอกาสได้กำไร (Upside) สูงกว่าความเสี่ยงขาดทุน (Downside) อย่างน้อย <strong>2 เท่าขึ้นไป (R:R ≥ 1 : 2)</strong> เช่น เสี่ยงเสีย 4 บาท เพื่อลุ้นกำไร 10 บาท แม้ทายถูกเพียง 45% พอร์ตก็ยังเติบโตสุทธิเป็นบวก</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">3) แผนตัดขาดทุนชัดเจน (Stop Loss: Price vs Fundamental)</h4>
+              <p><strong>สายกราฟ/เก็งกำไร:</strong> ตั้งจุด Stop Loss ตามแนวรับหรือ ATR ล่วงหน้า ถึงจุดต้องคัดทันทีห้ามต่อรอง<br><strong>สายลงทุนระยะยาว:</strong> ขายตัดขาดทุนทันทีเมื่อ <em>"เหตุผลพื้นฐานตอนซื้อเปลี่ยนไปในทางแย่ลงอย่างถาวร"</em> ห้ามถัวเฉลี่ยขาลงในธุรกิจที่กำลังล่มสลาย</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">4) ปรับสมดุลพอร์ตประจำปี (Portfolio Rebalancing)</h4>
+              <p>เช่น ตั้งเป้าถือหุ้น 60% : ตราสารหนี้ 40% เมื่อตลาดหุ้นพุ่งแรงจนสัดส่วนหุ้นกลายเป็น 75% ให้ทยอยขายทำกำไรส่วนเกินกลับเข้าตราสารหนี้ให้เป็น 60:40 ตามเดิม เป็นการบังคับตัวเองให้ "ขายแพง-ซื้อถูก" อัตโนมัติ</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-footer-nav">
+          <button class="btn btn-secondary" data-goto="mod-5">◀ บทก่อนหน้า</button>
+          <button class="btn btn-primary" data-goto="mod-7">บทถัดไป: ภาษีและการเสียภาษี ▶</button>
+        </div>
+      </article>
+
+      <!-- ===================================================================
+           MODULE 7: ภาษีและการวางแผนภาษีจากการลงทุน
+           =================================================================== -->
+      <article class="module-section" id="mod-7" data-title="บทที่ 7: ภาษีและการวางแผนเสียภาษีจากการลงทุน">
+        <div class="card">
+          <div class="module-header">
+            <div>
+              <span class="module-tag">บทที่ 7 / 10 • Investment Taxation (เกณฑ์ไทย)</span>
+              <h2 class="module-title">ภาษีการลงทุน & การใช้สิทธิเครดิตภาษีเงินปันผล / ลดหย่อนภาษี</h2>
+              <p class="module-lead">สรุปหลักเกณฑ์ภาษีเงินได้บุคคลธรรมดาจากการลงทุนในประเทศไทยและต่างประเทศอย่างถูกต้อง เพื่อให้เสียภาษีครบถ้วนและประหยัดที่สุดตามกฎหมาย</p>
+            </div>
+            <button class="btn btn-secondary btn-mark-done" data-mod="mod-7">✓ บันทึกว่าเรียนจบแล้ว</button>
+          </div>
+
+          <h3 class="sec-title">1. สรุปภาระภาษีตามประเภทสินทรัพย์ (สำหรับบุคคลธรรมดา)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>รายการรายได้จากการลงทุน</th>
+                  <th>กำไรส่วนต่างราคา (Capital Gain)</th>
+                  <th>เงินปันผล / ดอกเบี้ยรับ</th>
+                  <th>ทางเลือกในการยื่นภาษีประจำปี (ภ.ง.ด.90)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>หุ้นไทยในตลาดหลักทรัพย์ฯ (SET / mai)</strong></td>
+                  <td><span class="badge badge-low">ยกเว้นภาษี</span><br><span style="font-size:12px; color:var(--muted);">กฎกระทรวง ฉบับที่ 126 (เฉพาะขายบนกระดานตลาดหลักทรัพย์ฯ)</span></td>
+                  <td>หักภาษี ณ ที่จ่าย <strong>10%</strong><br><span style="font-size:12px; color:var(--muted);">(ยกเว้นปันผลส่วนที่ได้สิทธิ BOI ไม่เสียภาษี)</span></td>
+                  <td><strong>เลือกได้ 2 ทาง:</strong><br>1) ปล่อยหัก 10% จบเลย (Final Tax)<br>2) ยื่นรวมคำนวณภาษีเพื่อขอ <strong>เครดิตภาษีเงินปันผล (ม.47 ทวิ)</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>หุ้นบริษัทจำกัด (นอกตลาดหลักทรัพย์ฯ)</strong></td>
+                  <td><span class="badge badge-high">เสียภาษี</span><br><span style="font-size:12px; color:var(--muted);">กำไรส่วนเกินต้นทุนเป็นเงินได้ ม.40(4)(ช)</span></td>
+                  <td>หักภาษี ณ ที่จ่าย <strong>10%</strong></td>
+                  <td>กำไรขายหุ้นนอกตลาดต้องนำมารวมคำนวณภาษีตามอัตราก้าวหน้า</td>
+                </tr>
+                <tr>
+                  <td><strong>DR (ตราสารแสดงสิทธิในหลักทรัพย์ต่างประเทศบน SET)</strong></td>
+                  <td><span class="badge badge-low">ยกเว้นภาษี</span><br><span style="font-size:12px; color:var(--muted);">จดทะเบียนซื้อขายบนกระดาน SET เหมือนหุ้นไทย</span></td>
+                  <td>เงินปันผลหลังหักค่าธรรมเนียม/ภาษีต่างประเทศ หัก ณ ที่จ่ายตามเกณฑ์ผู้จ่าย</td>
+                  <td>เป็นทางเลือกยอดนิยมสำหรับคนอยากลงทุนหุ้นสหรัฐฯ/จีน/เวียดนามโดยไม่ต้องกังวลภาษี Capital Gain</td>
+                </tr>
+                <tr>
+                  <td><strong>กองทุนรวมไทย (Mutual Funds)</strong></td>
+                  <td><span class="badge badge-low">ยกเว้นภาษี</span></td>
+                  <td>เงินปันผลกองทุน หัก ณ ที่จ่าย <strong>10%</strong> (เลือกให้หักหรือไม่หักตอนเปิดบัญชีกองทุน)</td>
+                  <td>เลือกหัก 10% จบ (Final Tax) หรือนำมารวมคำนวณปลายปีหากฐานภาษีต่ำกว่า 10% (ไม่มีเครดิตภาษี ม.47 ทวิ)</td>
+                </tr>
+                <tr>
+                  <td><strong>พันธบัตรรัฐบาล / หุ้นกู้เอกชน</strong></td>
+                  <td>กำไรขายตราสารหนี้หัก ณ ที่จ่าย <strong>15%</strong></td>
+                  <td>ดอกเบี้ยรับ หักภาษี ณ ที่จ่าย <strong>15%</strong></td>
+                  <td>เลือกปล่อยหัก 15% จบ (Final Tax) หรือยื่นรวมปลายปีเพื่อขอคืนหากฐานภาษีสุทธิต่ำกว่า 15%</td>
+                </tr>
+                <tr>
+                  <td><strong>หุ้นต่างประเทศ (เปิดพอร์ตลงทุนตรงต่างประเทศ)</strong></td>
+                  <td><strong>เกณฑ์ ม.41 วรรคสอง (ป.161/2566):</strong> เสียภาษีเมื่อเข้าครบ 2 เงื่อนไข</td>
+                  <td>มักถูกประเทศต้นทางหัก ณ ที่จ่ายก่อน (เช่น หุ้นสหรัฐฯ หัก 15% ตาม W-8BEN)</td>
+                  <td>หากอยู่ในไทย <strong>≥ 180 วัน</strong> ในปีที่เกิดกำไรจริง (ตั้งแต่ 1 ม.ค. 2567) <strong>และโอนเงินได้นั้นกลับเข้าไทย</strong> ต้องนำเฉพาะส่วนกำไรยื่นรวมคำนวณภาษีในปีที่นำเงินเข้าไทย</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">2. เจาะลึก "เครดิตภาษีเงินปันผล (มาตรา 47 ทวิ)" — สิทธิขอเงินคืนที่คนมักลืม!</h3>
+          <div class="info-box good">
+            <p>ก่อนบริษัทจดทะเบียนไทยจะจ่ายเงินปันผลให้เรา บริษัทได้เสีย <strong>ภาษีเงินได้นิติบุคคล (เช่น 20%)</strong> ไปแล้วรอบหนึ่ง พอจ่ายปันผลให้เรายังถูกหัก ณ ที่จ่ายอีก <strong>10%</strong> (เกิดภาษีซ้ำซ้อน) กฎหมายจึงเปิดโอกาสให้ผู้มีภูมิลำเนาในไทยเลือกนำเงินปันผลมายื่นรวมคำนวณภาษีเพื่อรับ <strong>"เครดิตภาษีเงินปันผล"</strong> ได้:</p>
+            <div class="formula-banner">
+              <span>สูตรเครดิตภาษีเงินปันผล:</span>
+              <code>เครดิตภาษี = เงินปันผลที่ได้รับ × [ อัตราภาษีนิติบุคคล ÷ (100 - อัตราภาษีนิติบุคคล) ]</code>
+            </div>
+            <ul class="bullet-list">
+              <li><strong>ตัวอย่าง:</strong> ได้รับเงินปันผล 10,000 บาท จากบริษัทที่เสียภาษีนิติบุคคลอัตรา 20% (ถูกหัก ณ ที่จ่ายไว้ 1,000 บาท รับสุทธิเข้าบัญชี 9,000 บาท) → เครดิตภาษี = <code>10,000 × (20 / 80) = 2,500 บาท</code></li>
+              <li>ระบบสรรพากรจะบวกเงินได้เป็น <code>10,000 + 2,500 = 12,500 บาท</code> ไปคำนวณตามฐานภาษีของคุณ แล้วนำภาษีที่ถูกหักไปแล้วรวม <code>1,000 + 2,500 = 3,500 บาท</code> มาหักกลบให้!</li>
+              <li><strong>ใครควรยื่นขอเครดิตภาษี?</strong> ผู้ที่มีฐานภาษีเงินได้บุคคลธรรมดาสูงสุด <strong>ต่ำกว่า 20%–25%</strong> มักได้เงินภาษีคืน! ส่วนผู้ที่ฐานภาษีสูง 30%–35% ควรเลือกไม่นำมารวม (ปล่อยหัก 10% Final Tax คุ้มกว่า) <em>*หมายเหตุ: หากเลือกยื่นรวม ต้องนำเงินปันผลหุ้นไทยทุกก้อนที่ได้รับในปีภาษีนั้นมายื่นรวมทั้งหมด ห้ามเลือกเฉพาะบางตัว*</em></li>
+            </ul>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">3. กองทุนลดหย่อนภาษีหลัก (RMF และ ThaiESG)</h3>
+          <div class="grid-2">
+            <div class="info-box">
+              <h4 class="sub-title">🌱 กองทุนรวมไทยเพื่อความยั่งยืน (ThaiESG)</h4>
+              <ul class="bullet-list">
+                <li><strong>นโยบาย:</strong> ลงทุนในหุ้นไทยและตราสารหนี้ไทยที่โดดเด่นด้านความยั่งยืน (ESG)</li>
+                <li><strong>สิทธิลดหย่อน:</strong> ไม่เกิน 30% ของเงินได้พึงประเมิน <strong>วงเงินแยกต่างหาก</strong> ไม่นับรวมกับกลุ่มเกษียณ 500,000 บาท (ตามมาตรการปี 2567–2569 สูงสุดไม่เกิน 300,000 บาท และถือครองไม่น้อยกว่า 5 ปีนับแบบวันชนวัน)</li>
+                <li><strong>ความยืดหยุ่น:</strong> ไม่บังคับซื้อต่อเนื่องทุกปี ซื้อปีไหนลดหย่อนปีนั้น</li>
+              </ul>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">🏖️ กองทุนรวมเพื่อการเลี้ยงชีพ (RMF)</h4>
+              <ul class="bullet-list">
+                <li><strong>นโยบาย:</strong> มีให้เลือกครบทั้งตราสารหนี้ หุ้นไทย หุ้นต่างประเทศ เทคโนโลยี และทองคำ</li>
+                <li><strong>สิทธิลดหย่อน:</strong> ไม่เกิน 30% ของเงินได้พึงประเมิน และเมื่อรวมกับกลุ่มเกษียณอื่น (PVD, กบข., ประกันบำนาญ, กอช.) ต้องไม่เกิน <strong>500,000 บาท</strong></li>
+                <li><strong>เงื่อนไขสำคัญ:</strong> ถือครองไม่น้อยกว่า 5 ปีนับจากวันซื้อครั้งแรก <strong>และต้องอายุครบ 55 ปีบริบูรณ์จึงขายคืนได้</strong> โดยต้องซื้อต่อเนื่องทุกปี (เว้นได้ไม่เกิน 1 ปี) และอย่าลืมกดแจ้งความประสงค์ใช้สิทธิกับ บลจ.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-footer-nav">
+          <button class="btn btn-secondary" data-goto="mod-6">◀ บทก่อนหน้า</button>
+          <button class="btn btn-primary" data-goto="mod-8">บทถัดไป: การเปรียบเทียบ & การตัดสินใจ ▶</button>
+        </div>
+      </article>
+
+      <!-- ===================================================================
+           MODULE 8: การเปรียบเทียบ & กระบวนการตัดสินใจลงทุน
+           =================================================================== -->
+      <article class="module-section" id="mod-8" data-title="บทที่ 8: การเปรียบเทียบหุ้น & กระบวนการตัดสินใจ">
+        <div class="card">
+          <div class="module-header">
+            <div>
+              <span class="module-tag">บทที่ 8 / 10 • Comparison & Decision Making</span>
+              <h2 class="module-title">วิธีเปรียบเทียบหุ้นอย่างถูกหลัก & กรอบการตัดสินใจ ซื้อ-ถือ-ขาย</h2>
+              <p class="module-lead">เปลี่ยนการตัดสินใจตามอารมณ์ข่าวรายวัน ให้เป็นกระบวนการเปรียบเทียบที่มีเกณฑ์วัดผลชัดเจน</p>
+            </div>
+            <button class="btn btn-secondary btn-mark-done" data-mod="mod-8">✓ บันทึกว่าเรียนจบแล้ว</button>
+          </div>
+
+          <h3 class="sec-title">1. กฎเหล็กของการเปรียบเทียบ: ต้องเทียบในอุตสาหกรรมเดียวกัน (Apples-to-Apples)</h3>
+          <p>ห้ามนำ P/E หรือ D/E ของหุ้นคนละประเภทธุรกิจมาเทียบกันตรงๆ เพราะโครงสร้างงบการเงินต่างกันโดยสิ้นเชิง ตัวอย่างตัวชี้วัดเฉพาะกลุ่ม:</p>
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="info-box">
+              <h4 class="sub-title">🛒 กลุ่มค้าปลีก & อาหารเครื่องดื่ม</h4>
+              <p>โฟกัสที่ <strong>SSSG (% การเติบโตยอดขายสาขาเดิม)</strong>, แผนการเปิดสาขาใหม่, อัตรากำไรขั้นต้น (GPM), วงจรเงินสด (Cash Cycle), และ P/E เทียบการเติบโต</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">🏦 กลุ่มธนาคารพาณิชย์ & การเงิน</h4>
+              <p><strong>ไม่ดู D/E ทั่วไป</strong> (เพราะเงินฝากลูกค้าเป็นหนี้สินของธนาคาร จึงมี D/E สูง 6–9 เท่าเป็นปกติ) ให้ดูที่ <strong>NIM (ส่วนต่างอัตราดอกเบี้ยสุทธิ)</strong>, <strong>%NPL (หนี้เสีย)</strong>, Coverage Ratio, ROE และ <strong>P/BV</strong></p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">🏥 กลุ่มโรงพยาบาล & บริการ</h4>
+              <p>ดูอัตราการครองเตียง (Occupancy Rate), รายได้เฉลี่ยต่อบิลคนไข้, สัดส่วนผู้ป่วยต่างชาติ/โรคซับซ้อนที่มาร์จิ้นสูง และกระแสเงินสด CFO</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">🏘️ กลุ่มพัฒนาอสังหาริมทรัพย์</h4>
+              <p>ดูยอดขายรอโอน (<strong>Backlog</strong>), ยอด Presale, สต็อกบ้าน/คอนโดคงค้าง, IBD/E และความสม่ำเสมอของเงินปันผล</p>
+            </div>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">2. เช็กลิสต์ตรวจสอบตัวเองก่อนกดปุ่ม "ซื้อ" (Interactive Pre-Buy Checklist)</h3>
+          <p>ลองติ๊กตรวจสอบหุ้นที่คุณกำลังสนใจ หากผ่านไม่ถึง 6 ข้อ ควรศึกษาข้อมูลเพิ่มก่อนลงเงินจริง:</p>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;" id="decision-checklist">
+            <label class="check-item"><input type="checkbox" class="prebuy-chk"> <span><strong>1. เข้าใจโมเดลรายได้ชัดเจน:</strong> ตอบได้ใน 2 ประโยคว่าบริษัทขายอะไร ใครคือลูกค้า และทำไมลูกค้าจึงเลือกบริษัทนี้แทนคู่แข่ง</span></label>
+            <label class="check-item"><input type="checkbox" class="prebuy-chk"> <span><strong>2. รายได้และกำไรปกติเติบโตหรือมั่นคง:</strong> กำไรไม่ได้เกิดจากรายการพิเศษครั้งเดียว และกระแสเงินสดจากการดำเนินงาน (CFO) เป็นบวก</span></label>
+            <label class="check-item"><input type="checkbox" class="prebuy-chk"> <span><strong>3. งบดุลปลอดภัย:</strong> หนี้สินที่มีภาระดอกเบี้ยต่อทุน (IBD/E) อยู่ในระดับต่ำ-ปานกลาง ไม่มีความเสี่ยงเพิ่มทุนฉุกเฉิน</span></label>
+            <label class="check-item"><input type="checkbox" class="prebuy-chk"> <span><strong>4. เปรียบเทียบกับคู่แข่งในกลุ่มแล้ว:</strong> มี ROE อัตรากำไร หรือความคุ้มค่าของราคา (P/E, P/BV) เหนือกว่าคู่แข่งในอุตสาหกรรมเดียวกัน</span></label>
+            <label class="check-item"><input type="checkbox" class="prebuy-chk"> <span><strong>5. ราคาซื้อมี Margin of Safety:</strong> ไม่ได้ไล่ซื้อตามข่าวลือตอนราคาพุ่งแรงจนเกินมูลค่าพื้นฐานไปไกล</span></label>
+            <label class="check-item"><input type="checkbox" class="prebuy-chk"> <span><strong>6. กำหนดขนาดไม้และจุดหนี (Exit Plan) ไว้แล้ว:</strong> รู้จำนวนเงินที่จะซื้อโดยไม่กระทบเงินฉุกเฉิน และรู้เงื่อนไขชัดเจนว่าเมื่อไหร่จะขาย</span></label>
+          </div>
+          <div class="info-box highlight" style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span id="checklist-score-text" style="font-weight:700; color:var(--brand);">คะแนนความพร้อมก่อนตัดสินใจ: 0 / 6 ข้อ</span>
+            <button class="btn btn-secondary" id="btn-reset-checklist" style="padding:5px 12px; font-size:12px;">ล้างตัวเลือก</button>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">3. เมื่อไหร่ที่ควรตัดสินใจ "ขายหุ้น"? (4 เงื่อนไขชัดเจน)</h3>
+          <div class="grid-4">
+            <div class="info-box danger">
+              <h4 class="sub-title">1. พื้นฐานเปลี่ยนถาวร</h4>
+              <p>สูญเสียความสามารถในการแข่งขัน เทคโนโลยีดิสรัปต์ หรือผู้บริหารขาดธรรมาภิบาล → ขายทันทีไม่ต้องรอให้กลับมาเท่าทุน</p>
+            </div>
+            <div class="info-box warn">
+              <h4 class="sub-title">2. ราคาแพงเกินพื้นฐานมาก</h4>
+              <p>ตลาดให้ค่าความคาดหวังสูงเกินจริงไปหลายปีข้างหน้า จน Upside เหลือน้อยและ Downside เปิดกว้าง</p>
+            </div>
+            <div class="info-box good">
+              <h4 class="sub-title">3. เจอหุ้นอื่นที่ดีและคุ้มกว่า</h4>
+              <p>สลับต้นทุน (Switching) จากหุ้นที่เต็มมูลค่าแล้ว ไปยังหุ้นคุณภาพสูงอีกตัวที่มีโอกาสเติบโตสูงกว่าชัดเจน</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">4. ถึงจุดคุมความเสี่ยงตามแผน</h4>
+              <p>สำหรับการเก็งกำไรตามกราฟ เมื่อราคาหลุดจุด Stop Loss ที่คำนวณไว้ ต้องตัดขาดทุนตามวินัย 100%</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-footer-nav">
+          <button class="btn btn-secondary" data-goto="mod-7">◀ บทก่อนหน้า</button>
+          <button class="btn btn-primary" data-goto="mod-9">บทถัดไป: เครื่องมือนักลงทุน ▶</button>
+        </div>
+      </article>
+
+      <!-- ===================================================================
+           MODULE 9: เครื่องมือ & แหล่งข้อมูลนักลงทุน
+           =================================================================== -->
+      <article class="module-section" id="mod-9" data-title="บทที่ 9: เครื่องมือ & แหล่งข้อมูลสำหรับนักลงทุน">
+        <div class="card">
+          <div class="module-header">
+            <div>
+              <span class="module-tag">บทที่ 9 / 10 • Essential Investor Tools</span>
+              <h2 class="module-title">เครื่องมือ เอกสารสำคัญ และแหล่งข้อมูลที่นักลงทุนใช้จริง</h2>
+              <p class="module-lead">รู้จักแหล่งข้อมูลทางการ เครื่องมือคัดกรองหุ้น และวิธีป้องกันตัวจากมิจฉาชีพแอบอ้างการลงทุน</p>
+            </div>
+            <button class="btn btn-secondary btn-mark-done" data-mod="mod-9">✓ บันทึกว่าเรียนจบแล้ว</button>
+          </div>
+
+          <h3 class="sec-title">1. เอกสารสำคัญ 3 ชิ้นที่ทำให้นักลงทุนรายย่อยรู้ลึกไม่แพ้มืออาชีพ</h3>
+          <div class="grid-3">
+            <div class="info-box">
+              <h4 class="sub-title">📄 1) แบบ 56-1 One Report</h4>
+              <p>รายงานประจำปีฉบับสมบูรณ์ของบริษัทจดทะเบียน บอกสัดส่วนรายได้แต่ละสายธุรกิจ โครงสร้างผู้ถือหุ้นใหญ่ คู่แข่ง และปัจจัยความเสี่ยงที่บริษัทประเมินเอง</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">📝 2) คำอธิบายของฝ่ายจัดการ (MD&A)</h4>
+              <p>ออกพร้อมงบการเงินทุกไตรมาส อธิบายสาเหตุที่แท้จริงว่าทำไมรายได้ กำไรขั้นต้น หรือค่าใช้จ่ายในไตรมาสนี้จึงเพิ่มขึ้นหรือลดลง (อ่านง่ายและกระชับมาก!)</p>
+            </div>
+            <div class="info-box">
+              <h4 class="sub-title">🎙️ 3) Opportunity Day (OppDay)</h4>
+              <p>รายการที่ผู้บริหารบริษัทมาแถลงผลประกอบการและแผนธุรกิจไตรมาสหน้า พร้อมตอบคำถามนักลงทุนสดๆ ช่วยให้เห็นวิสัยทัศน์และความโปร่งใสของผู้บริหาร</p>
+            </div>
+          </div>
+
+          <h3 class="sec-title" style="margin-top:22px;">2. เครื่องมือปฏิบัติการ (Execution, Charting & Screening Tools)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>หมวดหมู่เครื่องมือ</th>
+                  <th>ชื่อเครื่องมือมาตรฐานที่นิยมใช้</th>
+                  <th>หน้าที่และการนำไปใช้งานจริง</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>ตรวจสอบใบอนุญาต (ป้องกันถูกหลอก)</strong></td>
+                  <td>แอป/ระบบ <strong>SEC Check First</strong> (สำนักงาน ก.ล.ต.)</td>
+                  <td>พิมพ์ชื่อบริษัท บุคคล หรือแอปที่ชวนลงทุน เพื่อตรวจสอบว่าได้รับอนุญาตจาก ก.ล.ต. จริงหรือไม่ ก่อนโอนเงินทุกครั้ง</td>
+                </tr>
+                <tr>
+                  <td><strong>ส่งคำสั่งซื้อขายหุ้นไทย/อนุพันธ์</strong></td>
+                  <td><strong>Settrade Streaming</strong></td>
+                  <td>ดู Bid/Offer แบบเรียลไทม์ ส่งคำสั่งซื้อขาย เช็กพอร์ต และตั้ง Conditional Order (เช่น Auto Stop Loss)</td>
+                </tr>
+                <tr>
+                  <td><strong>ข้อมูลพื้นฐาน & งบการเงินทางการ</strong></td>
+                  <td>เว็บไซต์ <strong>SET / SETInvestNow</strong></td>
+                  <td>ดูสรุปข้อสนเทศบริษัทจดทะเบียน งบการเงินย้อนหลัง อัตราส่วน P/E, P/BV, วันขึ้นเครื่องหมาย XD และปฏิทินหลักทรัพย์</td>
+                </tr>
+                <tr>
+                  <td><strong>กราฟเทคนิค & Stock Screener</strong></td>
+                  <td><strong>TradingView</strong> / โปรแกรมโบรกเกอร์ (เช่น efin / Aspen)</td>
+                  <td>ตั้งเงื่อนไขกรองหุ้นทั้งตลาดในไม่กี่วินาที (เช่น กรองเฉพาะหุ้นที่ ROE &gt; 15%, D/E &lt; 1, P/E &lt; 18, ปันผล &gt; 4%) และดูแนวโน้มราคา</td>
+                </tr>
+                <tr>
+                  <td><strong>เปรียบเทียบกองทุนรวม</strong></td>
+                  <td>ข้อมูล บลจ. / <strong>Fund Fact Sheet</strong> (หนังสือชี้ชวนส่วนสรุป)</td>
+                  <td>เช็กนโยบายกองทุน หุ้น 5 อันดับแรกที่กองทุนถือ ค่าธรรมเนียมรวมต่อปี (Total Expense Ratio) และผลขาดทุนสูงสุดในอดีต (Max Drawdown)</td>
+                </tr>
+                <tr>
+                  <td><strong>สมุดบันทึกการลงทุน (Trading/Investment Journal)</strong></td>
+                  <td>Spreadsheet / ตารางบันทึกของตัวเอง</td>
+                  <td>จดบันทึกทุกครั้งก่อนซื้อว่า "ซื้อเพราะเหตุผลอะไร เป้าหมายเท่าไร จุดยอมแพ้เท่าไร" เพื่อวัดผลและอุดจุดอ่อนของตัวเอง</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="module-footer-nav">
+          <button class="btn btn-secondary" data-goto="mod-8">◀ บทก่อนหน้า</button>
+          <button class="btn btn-accent" data-goto="mod-10">ไปที่ห้องปฏิบัติการ: เครื่องมือคำนวณ & เปรียบเทียบ ▶</button>
+        </div>
+      </article>
+
+      <!-- ===================================================================
+           MODULE 10: ห้องปฏิบัติการเครื่องมือคำนวณ & เปรียบเทียบแบบโต้ตอบ
+           =================================================================== -->
+      <article class="module-section" id="mod-10" data-title="บทที่ 10: ห้องปฏิบัติการเครื่องมือคำนวณ & เปรียบเทียบ">
+        <div class="card">
+          <div class="module-header">
+            <div>
+              <span class="module-tag">บทที่ 10 / 10 • Interactive Investor Toolkit</span>
+              <h2 class="module-title">⚡ เครื่องมือคำนวณ ควบคุมความเสี่ยง เปรียบเทียบหุ้น และวางแผนภาษี</h2>
+              <p class="module-lead">ทดลองปรับตัวเลขจริงของคุณเพื่อฝึกวางแผนขนาดไม้ จำลองเงินทบต้น เปรียบเทียบอัตราส่วนหุ้น และคำนวณเครดิตภาษีเงินปันผล</p>
+            </div>
+            <button class="btn btn-secondary btn-mark-done" data-mod="mod-10">✓ บันทึกว่าเรียนจบแล้ว</button>
+          </div>
+
+          <!-- TOOL 1: Position Sizing & Risk Control Calculator -->
+          <h3 class="sec-title">เครื่องมือที่ 1: คำนวณขนาดไม้ & ควบคุมความเสี่ยง (Position Sizing & R:R)</h3>
+          <div class="info-box">
+            <div class="calc-grid">
+              <div class="field">
+                <label for="ps-capital">เงินพอร์ตรวม (บาท)</label>
+                <input type="number" id="ps-capital" value="200000" min="1000" step="5000">
+              </div>
+              <div class="field">
+                <label for="ps-risk-pct">ความเสี่ยงที่ยอมรับได้ต่อไม้ (%)</label>
+                <input type="number" id="ps-risk-pct" value="1.5" min="0.1" max="20" step="0.1">
+              </div>
+              <div class="field">
+                <label for="ps-entry">ราคาเข้าซื้อต่อหุ้น (บาท)</label>
+                <input type="number" id="ps-entry" value="40" min="0.01" step="0.25">
+              </div>
+              <div class="field">
+                <label for="ps-stop">ราคาตัดขาดทุน Stop Loss (บาท)</label>
+                <input type="number" id="ps-stop" value="37" min="0.01" step="0.25">
+              </div>
+              <div class="field">
+                <label for="ps-target">ราคาเป้าหมายทำกำไร (บาท)</label>
+                <input type="number" id="ps-target" value="49" min="0.01" step="0.25">
+              </div>
+            </div>
+
+            <div class="kpi-strip">
+              <div class="kpi-card">
+                <div class="kpi-label">จำนวนหุ้นที่ควรซื้อสูงสุด</div>
+                <div class="kpi-val" id="ps-out-shares">1,000 หุ้น</div>
+                <div class="kpi-sub" id="ps-out-invest">ใช้เงินลงทุน 40,000 บาท (20.0% ของพอร์ต)</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">ขาดทุนสูงสุดหากชน Stop Loss</div>
+                <div class="kpi-val" style="color:var(--danger);" id="ps-out-maxloss">-3,000 บาท</div>
+                <div class="kpi-sub">จำกัดความเสียหายตามเพดานที่ตั้งไว้</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">กำไรคาดหวังหากถึงเป้าหมาย</div>
+                <div class="kpi-val" style="color:var(--accent);" id="ps-out-profit">+9,000 บาท</div>
+                <div class="kpi-sub" id="ps-out-rr">Risk : Reward = 1 : 3.00</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">ประเมินความคุ้มค่าของแผน</div>
+                <div class="kpi-val" style="font-size:16px;" id="ps-out-verdict">คุ้มค่าดีเยี่ยม (R:R ≥ 1:2)</div>
+                <div class="kpi-sub" id="ps-out-breakeven">จุดคุ้มทุน Win Rate ขั้นต่ำ: 25.0%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOOL 2: Side-by-Side Stock Comparison Tool -->
+          <h3 class="sec-title" style="margin-top:26px;">เครื่องมือที่ 2: เปรียบเทียบหุ้น 2 บริษัท (Stock Fundamentals Comparator)</h3>
+          <div class="info-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <span class="badge badge-sample">ค่าเริ่มต้นเป็นข้อมูลจำลองเพื่อการศึกษา (Sample Data) — แก้ไขตัวเลขตามงบหุ้นจริงที่ต้องการเทียบได้เลย</span>
+              <button class="btn btn-secondary" id="btn-reset-stocks" style="padding:6px 12px; font-size:12.5px;">↺ คืนค่าตัวอย่างจำลอง</button>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:16px;">
+              <!-- Stock A Input -->
+              <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px;">
+                <h4 class="sub-title" style="color:var(--brand);">🅰️ ข้อมูลบริษัท A (สมมติ: หุ้นค้าปลีกแข็งแกร่ง)</h4>
+                <div class="calc-grid" style="margin-bottom:0; grid-template-columns: 1fr 1fr;">
+                  <div class="field"><label>ราคาตลาด/หุ้น (บาท)</label><input type="number" id="sa-price" value="54" step="0.5"></div>
+                  <div class="field"><label>กำไรต่อหุ้น EPS (บาท)</label><input type="number" id="sa-eps" value="3.20" step="0.1"></div>
+                  <div class="field"><label>มูลค่าบัญชี BVPS (บาท)</label><input type="number" id="sa-bvps" value="18.00" step="0.5"></div>
+                  <div class="field"><label>ปันผลต่อหุ้น DPS (บาท)</label><input type="number" id="sa-dps" value="1.90" step="0.1"></div>
+                  <div class="field"><label>หนี้สินรวม (ล้านบาท)</label><input type="number" id="sa-debt" value="4200" step="100"></div>
+                  <div class="field"><label>ส่วนผู้ถือหุ้น (ล้านบาท)</label><input type="number" id="sa-eq" value="6000" step="100"></div>
+                </div>
+              </div>
+
+              <!-- Stock B Input -->
+              <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px;">
+                <h4 class="sub-title" style="color:#0d6e6e;">🅱️ ข้อมูลบริษัท B (สมมติ: คู่แข่งในอุตสาหกรรมเดียวกัน)</h4>
+                <div class="calc-grid" style="margin-bottom:0; grid-template-columns: 1fr 1fr;">
+                  <div class="field"><label>ราคาตลาด/หุ้น (บาท)</label><input type="number" id="sb-price" value="38" step="0.5"></div>
+                  <div class="field"><label>กำไรต่อหุ้น EPS (บาท)</label><input type="number" id="sb-eps" value="1.60" step="0.1"></div>
+                  <div class="field"><label>มูลค่าบัญชี BVPS (บาท)</label><input type="number" id="sb-bvps" value="16.00" step="0.5"></div>
+                  <div class="field"><label>ปันผลต่อหุ้น DPS (บาท)</label><input type="number" id="sb-dps" value="0.95" step="0.1"></div>
+                  <div class="field"><label>หนี้สินรวม (ล้านบาท)</label><input type="number" id="sb-debt" value="9600" step="100"></div>
+                  <div class="field"><label>ส่วนผู้ถือหุ้น (ล้านบาท)</label><input type="number" id="sb-eq" value="4000" step="100"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>อัตราส่วนเปรียบเทียบ</th>
+                    <th class="num">บริษัท A</th>
+                    <th class="num">บริษัท B</th>
+                    <th>การแปลผลเชิงเปรียบเทียบ</th>
+                  </tr>
+                </thead>
+                <tbody id="stock-compare-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TOOL 3: Compound Interest & DCA Simulator -->
+          <h3 class="sec-title" style="margin-top:26px;">เครื่องมือที่ 3: จำลองแผนออมหุ้น/กองทุนทบต้น (DCA & Compound Simulator)</h3>
+          <div class="info-box">
+            <div class="calc-grid">
+              <div class="field">
+                <label for="dca-init">เงินลงทุนก้อนแรก (บาท)</label>
+                <input type="number" id="dca-init" value="50000" min="0" step="5000">
+              </div>
+              <div class="field">
+                <label for="dca-monthly">ลงทุนเพิ่มรายเดือน DCA (บาท)</label>
+                <input type="number" id="dca-monthly" value="5000" min="0" step="500">
+              </div>
+              <div class="field">
+                <label for="dca-rate">ผลตอบแทนเฉลี่ยคาดหวัง (% ต่อปี)</label>
+                <input type="number" id="dca-rate" value="8" min="0" max="30" step="0.5">
+              </div>
+              <div class="field">
+                <label for="dca-years">ระยะเวลาลงทุน (ปี)</label>
+                <input type="number" id="dca-years" value="15" min="1" max="40" step="1">
+              </div>
+            </div>
+
+            <div class="kpi-strip">
+              <div class="kpi-card">
+                <div class="kpi-label">มูลค่าพอร์ตปลายทางรวม</div>
+                <div class="kpi-val" style="color:var(--brand);" id="dca-out-total">0 บาท</div>
+                <div class="kpi-sub">คำนวณแบบทบต้นรายเดือน</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">เงินต้นที่คุณควักจ่ายสะสม</div>
+                <div class="kpi-val" id="dca-out-prin">0 บาท</div>
+                <div class="kpi-sub">เงินเริ่มต้น + เงินออมรายเดือน</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">ดอกผล/กำไรทบต้นที่งอกเงย</div>
+                <div class="kpi-val" style="color:var(--accent);" id="dca-out-gain">+0 บาท</div>
+                <div class="kpi-sub" id="dca-out-mult">คิดเป็น 0% ของพอร์ตปลายทาง</div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:16px; font-size:12px; color:var(--muted); margin-top:12px;">
+              <span>🟦 สีน้ำเงิน = เงินต้นสะสม</span>
+              <span>🟩 สีเขียว = ดอกผลทบต้น</span>
+            </div>
+            <div class="chart-bars" id="dca-chart"></div>
+          </div>
+
+          <!-- TOOL 4: Dividend Tax Credit Calculator -->
+          <h3 class="sec-title" style="margin-top:26px;">เครื่องมือที่ 4: คำนวณความคุ้มค่า "เครดิตภาษีเงินปันผล (ม.47 ทวิ)"</h3>
+          <div class="info-box">
+            <div class="calc-grid">
+              <div class="field">
+                <label for="tax-div">เงินปันผลหุ้นไทยก่อนหักภาษี (บาท)</label>
+                <input type="number" id="tax-div" value="20000" min="100" step="1000">
+              </div>
+              <div class="field">
+                <label for="tax-corp">อัตราภาษีเงินได้นิติบุคคลของบริษัทที่จ่าย</label>
+                <select id="tax-corp">
+                  <option value="20" selected>20% (บริษัทจดทะเบียนทั่วไปส่วนใหญ่)</option>
+                  <option value="15">15%</option>
+                  <option value="10">10%</option>
+                  <option value="0">0% (กิจการ BOI — เครดิตภาษีไม่ได้)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="tax-bracket">ฐานภาษีเงินได้บุคคลธรรมดาสูงสุดของคุณ</label>
+                <select id="tax-bracket">
+                  <option value="0">0% (เงินได้สุทธิไม่เกิน 150,000 บาท)</option>
+                  <option value="5">5% (150,001 – 300,000 บาท)</option>
+                  <option value="10" selected>10% (300,001 – 500,000 บาท)</option>
+                  <option value="15">15% (500,001 – 750,000 บาท)</option>
+                  <option value="20">20% (750,001 – 1,000,000 บาท)</option>
+                  <option value="25">25% (1,000,001 – 2,000,000 บาท)</option>
+                  <option value="30">30% (2,000,001 – 5,000,000 บาท)</option>
+                  <option value="35">35% (มากกว่า 5,000,000 บาท)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="kpi-strip">
+              <div class="kpi-card">
+                <div class="kpi-label">ทางเลือก A: ปล่อยหัก ณ ที่จ่าย 10% (Final Tax)</div>
+                <div class="kpi-val" id="tax-out-final">รับสุทธิ 18,000 บาท</div>
+                <div class="kpi-sub" id="tax-out-wht">ถูกหัก ณ ที่จ่ายไปแล้ว 2,000 บาท</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">มูลค่าเครดิตภาษีเงินปันผล (ม.47 ทวิ)</div>
+                <div class="kpi-val" id="tax-out-credit">5,000 บาท</div>
+                <div class="kpi-sub" id="tax-out-gross">ฐานเงินได้รวมเครดิต = 25,000 บาท</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">ทางเลือก B: ยื่นรวมคำนวณภาษีปลายปี</div>
+                <div class="kpi-val" id="tax-out-netclaim">รับสุทธิรวม 22,500 บาท</div>
+                <div class="kpi-sub" id="tax-out-diff">ได้เงินภาษีคืนเพิ่ม +4,500 บาท</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">คำแนะนำทางภาษีเบื้องต้น</div>
+                <div class="kpi-val" style="font-size:15.5px;" id="tax-out-advice">ควรยื่นขอเครดิตภาษีเงินปันผล!</div>
+                <div class="kpi-sub">เปรียบเทียบเฉพาะส่วนเพิ่มตามฐานภาษีที่เลือก</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-footer-nav">
+          <button class="btn btn-secondary" data-goto="mod-9">◀ บทก่อนหน้า</button>
+          <button class="btn btn-primary" data-goto="mod-1">↺ กลับไปทบทวนบทที่ 1</button>
+        </div>
+      </article>
+
+      <footer class="disclaimer-footer">
+        <strong>หมายเหตุเพื่อการศึกษา:</strong> เนื้อหา อัตราส่วนทางการเงิน กฎเกณฑ์ภาษี (อ้างอิงหลักเกณฑ์ตลาดหลักทรัพย์แห่งประเทศไทยและกรมสรรพากร) และเครื่องมือจำลองทั้งหมดในเว็บไซต์นี้ จัดทำขึ้นเพื่อเสริมสร้างทักษะความรู้ด้านการเงินและการลงทุนด้วยตนเองเท่านั้น ไม่ถือเป็นคำแนะนำในการชี้ชวนซื้อขายหลักทรัพย์รายตัวหรือคำปรึกษาทางภาษีเฉพาะบุคคล ผู้ลงทุนควรศึกษาข้อมูลและประเมินความเสี่ยงก่อนตัดสินใจลงทุนทุกครั้ง
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. MODULE NAVIGATION & PROGRESS TRACKING
+      // =======================================================================
+      const navButtons = Array.from(document.querySelectorAll('.nav-btn[data-target]'));
+      const sections   = Array.from(document.querySelectorAll('.module-section'));
+      const sidebarEl  = document.getElementById('sidebar-nav');
+      const completedMods = new Set();
+
+      // Load best-effort progress from localStorage safely
+      try {
+        const saved = JSON.parse(localStorage.getItem('investsmart_done_v1') || '[]');
+        if (Array.isArray(saved)) saved.forEach((id) => completedMods.add(id));
+      } catch (e) {}
+
+      function saveProgress() {
+        try {
+          localStorage.setItem('investsmart_done_v1', JSON.stringify(Array.from(completedMods)));
+        } catch (e) {}
+      }
+
+      function renderProgressUI() {
+        const total = sections.length;
+        const count = completedMods.size;
+        document.getElementById('progress-text').textContent = `เรียนแล้ว ${count}/${total} บท`;
+        document.getElementById('progress-fill').style.width = `${Math.round((count / total) * 100)}%`;
+
+        navButtons.forEach((btn) => {
+          btn.classList.toggle('completed', completedMods.has(btn.dataset.target));
+        });
+
+        document.querySelectorAll('.btn-mark-done').forEach((btn) => {
+          const isDone = completedMods.has(btn.dataset.mod);
+          btn.textContent = isDone ? '✅ เรียนจบบทนี้แล้ว (กดเพื่อยกเลิก)' : '✓ บันทึกว่าเรียนจบแล้ว';
+          btn.classList.toggle('btn-accent', isDone);
+          btn.classList.toggle('btn-secondary', !isDone);
+        });
+      }
+
+      function switchModule(targetId) {
+        sections.forEach((sec) => {
+          sec.classList.toggle('active', sec.id === targetId);
+        });
+        navButtons.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.target === targetId);
+        });
+        sidebarEl.classList.remove('open');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      navButtons.forEach((btn) => {
+        btn.addEventListener('click', () => switchModule(btn.dataset.target));
+      });
+
+      document.querySelectorAll('[data-goto]').forEach((btn) => {
+        btn.addEventListener('click', () => switchModule(btn.dataset.goto));
+      });
+
+      document.querySelectorAll('.btn-mark-done').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const modId = btn.dataset.mod;
+          if (completedMods.has(modId)) completedMods.delete(modId);
+          else completedMods.add(modId);
+          saveProgress();
+          renderProgressUI();
+        });
+      });
+
+      document.getElementById('btn-mobile-nav').addEventListener('click', () => {
+        sidebarEl.classList.toggle('open');
+      });
+
+      renderProgressUI();
+
+      // =======================================================================
+      // 2. INSTANT FULL-TEXT SEARCH ACROSS ALL MODULES
+      // =======================================================================
+      const searchInput = document.getElementById('global-search');
+      const searchPanel = document.getElementById('search-results-panel');
+      const searchList  = document.getElementById('search-results-list');
+      const searchTitle = document.getElementById('search-results-title');
+
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (q.length < 2) {
+          searchPanel.classList.remove('visible');
+          return;
+        }
+
+        const matches = [];
+        sections.forEach((sec) => {
+          const text = sec.textContent || '';
+          const lower = text.toLowerCase();
+          const idx = lower.indexOf(q);
+          if (idx !== -1) {
+            const cleanText = text.replace(/\s+/g, ' ').trim();
+            const cleanIdx = cleanText.toLowerCase().indexOf(q);
+            const start = Math.max(0, cleanIdx - 45);
+            const snippet = (start > 0 ? '...' : '') + cleanText.slice(start, start + 150) + '...';
+            matches.push({
+              id: sec.id,
+              title: sec.dataset.title || sec.id,
+              snippet
+            });
+          }
+        });
+
+        searchPanel.classList.add('visible');
+        searchTitle.textContent = `ผลการค้นหา "${searchInput.value.trim()}" (${matches.length} บทเรียน)`;
+        searchList.innerHTML = '';
+
+        if (matches.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'info-box';
+          empty.textContent = 'ไม่พบคำค้นหานี้ ลองค้นหาด้วยคำหลัก เช่น งบดุล, P/E, ROE, ปันผล, ภาษี, ความเสี่ยง, DCA';
+          searchList.appendChild(empty);
+          return;
+        }
+
+        matches.forEach((m) => {
+          const box = document.createElement('div');
+          box.className = 'info-box';
+          box.style.cursor = 'pointer';
+          const h = document.createElement('h4');
+          h.className = 'sub-title';
+          h.style.color = 'var(--brand)';
+          h.textContent = m.title + ' →';
+          const p = document.createElement('p');
+          p.style.fontSize = '13px';
+          p.textContent = m.snippet;
+          box.appendChild(h);
+          box.appendChild(p);
+          box.addEventListener('click', () => {
+            switchModule(m.id);
+            searchPanel.classList.remove('visible');
+          });
+          searchList.appendChild(box);
+        });
+      });
+
+      document.getElementById('btn-clear-search').addEventListener('click', () => {
+        searchInput.value = '';
+        searchPanel.classList.remove('visible');
+      });
+
+      // =======================================================================
+      // 3. INTERACTIVE BALANCE SHEET DIAGRAM (MODULE 4)
+      // =======================================================================
+      const btnBsStrong = document.getElementById('btn-bs-strong');
+      const btnBsRisky  = document.getElementById('btn-bs-risky');
+      const boxAc   = document.getElementById('bs-box-ac');
+      const boxAnc  = document.getElementById('bs-box-anc');
+      const boxLiab = document.getElementById('bs-box-liab');
+      const boxEq   = document.getElementById('bs-box-eq');
+      const bsCap   = document.getElementById('bs-caption');
+
+      btnBsStrong.addEventListener('click', () => {
+        btnBsStrong.className = 'btn btn-primary';
+        btnBsRisky.className  = 'btn btn-secondary';
+        boxAc.style.minHeight = '92px';
+        boxAc.innerHTML = '<strong>สินทรัพย์หมุนเวียน (400 ลบ. • 40%)</strong><span style="font-size:12.5px; opacity:0.92;">เงินสด 220 ลบ. + ลูกหนี้การค้าคุณภาพดี 100 ลบ. + สินค้าคงเหลือหมุนเร็ว 80 ลบ.</span>';
+        boxAnc.style.minHeight = '132px';
+        boxAnc.innerHTML = '<strong>สินทรัพย์ไม่หมุนเวียน (600 ลบ. • 60%)</strong><span style="font-size:12.5px; opacity:0.92;">ที่ดิน อาคาร โรงงาน เครื่องจักรผลิตเงินสด 550 ลบ. + ซอฟต์แวร์/อื่นๆ 50 ลบ.</span>';
+        boxLiab.className = 'bs-block bs-liab';
+        boxLiab.style.minHeight = '78px';
+        boxLiab.innerHTML = '<strong>หนี้สินรวม (333 ลบ. • 33%)</strong><span style="font-size:12.5px; opacity:0.92;">เจ้าหนี้การค้า (ไร้ดอกเบี้ย) 233 ลบ. + เงินกู้ระยะยาวดอกเบี้ยต่ำ 100 ลบ.</span>';
+        boxEq.style.minHeight = '146px';
+        boxEq.innerHTML = '<strong>ส่วนของผู้ถือหุ้น (667 ลบ. • 67%)</strong><span style="font-size:12.5px; opacity:0.92;">ทุนชำระแล้ว 200 ลบ. + <strong>กำไรสะสมเติบโตต่อเนื่อง 467 ลบ.!</strong></span>';
+        bsCap.style.color = 'var(--brand)';
+        bsCap.textContent = '💡 วิเคราะห์: D/E เพียง 0.5 เท่า สินทรัพย์หมุนเวียนมากกว่าหนี้สินรวมทั้งก้อน มีเงินสดสูง และกำไรสะสมเติบโตแข็งแกร่ง — ปลอดภัยสูง';
+      });
+
+      btnBsRisky.addEventListener('click', () => {
+        btnBsRisky.className  = 'btn btn-primary';
+        btnBsStrong.className = 'btn btn-secondary';
+        boxAc.style.minHeight = '64px';
+        boxAc.innerHTML = '<strong>สินทรัพย์หมุนเวียน (180 ลบ. • 18%)</strong><span style="font-size:12.5px; opacity:0.92;">เงินสดเหลือเพียง 20 ลบ.! แต่ลูกหนี้ค้างนานและสต็อกบวม 160 ลบ.</span>';
+        boxAnc.style.minHeight = '160px';
+        boxAnc.innerHTML = '<strong>สินทรัพย์ไม่หมุนเวียน (820 ลบ. • 82%)</strong><span style="font-size:12.5px; opacity:0.92;">โรงงาน 470 ลบ. + ค่าความนิยม (Goodwill) ก้อนโตเสี่ยงด้อยค่า 350 ลบ.</span>';
+        boxLiab.className = 'bs-block bs-liab high-risk';
+        boxLiab.style.minHeight = '164px';
+        boxLiab.innerHTML = '<strong>หนี้สินรวมพุ่งสูง (750 ลบ. • 75%)</strong><span style="font-size:12.5px; opacity:0.92;">เงินกู้ระยะสั้น/หุ้นกู้ครบกำหนดใน 1 ปี 420 ลบ.! + เงินกู้ระยะยาว 330 ลบ.</span>';
+        boxEq.style.minHeight = '60px';
+        boxEq.innerHTML = '<strong>ส่วนของผู้ถือหุ้นบางเฉียบ (250 ลบ. • 25%)</strong><span style="font-size:12.5px; opacity:0.92;">ทุนชำระแล้ว 300 ลบ. - ขาดทุนสะสม (50 ลบ.) จ่ายปันผลไม่ได้!</span>';
+        bsCap.style.color = 'var(--danger)';
+        bsCap.textContent = '⚠️ สัญญาณอันตราย: D/E สูงถึง 3.0 เท่า หนี้ระยะสั้น (420 ลบ.) สูงกว่าสินทรัพย์หมุนเวียน (180 ลบ.) เสี่ยงขาดสภาพคล่องและอาจต้องเพิ่มทุนรบกวนผู้ถือหุ้น!';
+      });
+
+      // =======================================================================
+      // 4. PRE-BUY DECISION CHECKLIST (MODULE 8)
+      // =======================================================================
+      const prebuyChecks = Array.from(document.querySelectorAll('.prebuy-chk'));
+      const scoreTextEl  = document.getElementById('checklist-score-text');
+
+      function updateChecklistScore() {
+        const checked = prebuyChecks.filter((c) => c.checked).length;
+        let status = 'ควรศึกษาข้อมูลบริษัทและวางแผนความเสี่ยงเพิ่มเติมก่อนซื้อ';
+        if (checked === 6) status = 'พร้อมดีเยี่ยม! คุณวิเคราะห์ครบทั้งคุณภาพ มูลค่า และแผนคุมความเสี่ยง';
+        else if (checked >= 4) status = 'ค่อนข้างพร้อม — ตรวจสอบข้อที่ยังไม่ได้ติ๊กให้ชัดเจนก่อนตัดสินใจ';
+        scoreTextEl.textContent = `คะแนนความพร้อมก่อนตัดสินใจ: ${checked} / 6 ข้อ — ${status}`;
+      }
+
+      prebuyChecks.forEach((c) => c.addEventListener('change', updateChecklistScore));
+      document.getElementById('btn-reset-checklist').addEventListener('click', () => {
+        prebuyChecks.forEach((c) => { c.checked = false; });
+        updateChecklistScore();
+      });
+
+      // =======================================================================
+      // 5. INTERACTIVE CALCULATORS (MODULE 10)
+      // =======================================================================
+      const fmtNum = (n, dec = 0) => Number(n || 0).toLocaleString('th-TH', {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+
+      // ---- 5A. Position Sizing & R:R ----
+      function calcPositionSize() {
+        const cap    = Math.max(0, parseFloat(document.getElementById('ps-capital').value) || 0);
+        const rPct   = Math.max(0.05, parseFloat(document.getElementById('ps-risk-pct').value) || 1);
+        const entry  = Math.max(0.01, parseFloat(document.getElementById('ps-entry').value) || 0.01);
+        const stop   = Math.max(0, parseFloat(document.getElementById('ps-stop').value) || 0);
+        const target = Math.max(0, parseFloat(document.getElementById('ps-target').value) || 0);
+
+        const maxRiskBaht = cap * (rPct / 100);
+        const riskPerShare = entry - stop;
+        const rewardPerShare = target - entry;
+
+        const outShares  = document.getElementById('ps-out-shares');
+        const outInvest  = document.getElementById('ps-out-invest');
+        const outMaxLoss = document.getElementById('ps-out-maxloss');
+        const outProfit  = document.getElementById('ps-out-profit');
+        const outRR      = document.getElementById('ps-out-rr');
+        const outVerdict = document.getElementById('ps-out-verdict');
+        const outBE      = document.getElementById('ps-out-breakeven');
+
+        if (riskPerShare <= 0) {
+          outShares.textContent = 'ตรวจสอบ Stop Loss';
+          outInvest.textContent = 'ราคา Stop Loss (ฝั่งซื้อ Long) ต้องต่ำกว่าราคาเข้าซื้อ';
+          outMaxLoss.textContent = '-';
+          outProfit.textContent = '-';
+          outRR.textContent = '-';
+          outVerdict.textContent = 'กรุณาตั้ง Stop Loss < ราคาซื้อ';
+          outBE.textContent = '';
+          return;
+        }
+
+        // Cap position value to 100% of portfolio (Cash Balance safety!)
+        const rawShares = Math.floor(maxRiskBaht / riskPerShare);
+        const maxAffordableShares = Math.floor(cap / entry);
+        const shares = Math.min(rawShares, maxAffordableShares);
+        const investVal = shares * entry;
+        const investPct = cap > 0 ? (investVal / cap) * 100 : 0;
+        const actualLoss = shares * riskPerShare;
+        const expectedGain = Math.max(0, shares * rewardPerShare);
+        const rr = rewardPerShare > 0 ? (rewardPerShare / riskPerShare) : 0;
+        const beWinRate = rr > 0 ? (1 / (1 + rr)) * 100 : 100;
+
+        outShares.textContent = `${fmtNum(shares)} หุ้น`;
+        outInvest.textContent = `ใช้เงินลงทุน ${fmtNum(investVal)} บาท (${fmtNum(investPct, 1)}% ของพอร์ต)`;
+        outMaxLoss.textContent = `-${fmtNum(actualLoss)} บาท`;
+        outProfit.textContent = `+${fmtNum(expectedGain)} บาท`;
+        outRR.textContent = `Risk : Reward = 1 : ${fmtNum(rr, 2)}`;
+        outBE.textContent = `จุดคุ้มทุน Win Rate ขั้นต่ำ: ${fmtNum(beWinRate, 1)}%`;
+
+        if (rr >= 2.0) {
+          outVerdict.style.color = 'var(--accent)';
+          outVerdict.textContent = 'คุ้มค่าดีเยี่ยม (R:R ≥ 1:2)';
+        } else if (rr >= 1.2) {
+          outVerdict.style.color = 'var(--warn)';
+          outVerdict.textContent = 'พอใช้ได้ (ควรหาจังหวะ R:R ≥ 1:2)';
+        } else {
+          outVerdict.style.color = 'var(--danger)';
+          outVerdict.textContent = 'ไม่คุ้มเสี่ยง (Upside น้อยกว่าความเสี่ยง)';
+        }
+      }
+
+      ['ps-capital', 'ps-risk-pct', 'ps-entry', 'ps-stop', 'ps-target'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', calcPositionSize);
+      });
+      calcPositionSize();
+
+      // ---- 5B. Side-by-Side Stock Comparator ----
+      function calcStockComparison() {
+        const read = (p) => ({
+          price: Math.max(0.01, parseFloat(document.getElementById(`${p}-price`).value) || 0.01),
+          eps:   parseFloat(document.getElementById(`${p}-eps`).value) || 0,
+          bvps:  Math.max(0.01, parseFloat(document.getElementById(`${p}-bvps`).value) || 0.01),
+          dps:   Math.max(0, parseFloat(document.getElementById(`${p}-dps`).value) || 0),
+          debt:  Math.max(0, parseFloat(document.getElementById(`${p}-debt`).value) || 0),
+          eq:    Math.max(0.01, parseFloat(document.getElementById(`${p}-eq`).value) || 0.01)
+        });
+
+        const a = read('sa');
+        const b = read('sb');
+
+        const metrics = (s) => ({
+          pe:    s.eps > 0 ? (s.price / s.eps) : null,
+          pbv:   s.price / s.bvps,
+          roe:   (s.eps / s.bvps) * 100,
+          yield: (s.dps / s.price) * 100,
+          payout: s.eps > 0 ? (s.dps / s.eps) * 100 : 0,
+          de:    s.debt / s.eq
+        });
+
+        const ma = metrics(a);
+        const mb = metrics(b);
+
+        const rows = [
+          {
+            name: 'P/E Ratio (เท่า) — ความถูกแพงเทียบกำไร',
+            va: ma.pe !== null ? `${fmtNum(ma.pe, 2)}x` : 'ขาดทุน (N/A)',
+            vb: mb.pe !== null ? `${fmtNum(mb.pe, 2)}x` : 'ขาดทุน (N/A)',
+            note: (ma.pe && mb.pe)
+              ? (ma.pe < mb.pe ? 'บริษัท A คืนทุนเร็วกว่า (P/E ต่ำกว่า)' : 'บริษัท B คืนทุนเร็วกว่า (P/E ต่ำกว่า)')
+              : 'บริษัทที่ขาดทุนจะคำนวณ P/E ไม่ได้ ต้องระมัดระวัง'
+          },
+          {
+            name: 'P/BV Ratio (เท่า) — ราคาเทียบมูลค่าบัญชี',
+            va: `${fmtNum(ma.pbv, 2)}x`,
+            vb: `${fmtNum(mb.pbv, 2)}x`,
+            note: ma.pbv < mb.pbv ? 'บริษัท A ซื้อขายใกล้เคียงมูลค่าทางบัญชีมากกว่า' : 'บริษัท B ซื้อขายที่ P/BV ต่ำกว่า (ต้องดู ROE ประกอบเสมอ)'
+          },
+          {
+            name: 'ROE ประมาณการ (%) — ประสิทธิภาพทำกำไรต่อทุน',
+            va: `${fmtNum(ma.roe, 2)}%`,
+            vb: `${fmtNum(mb.roe, 2)}%`,
+            note: ma.roe > mb.roe ? 'บริษัท A สร้างผลตอบแทนจากส่วนผู้ถือหุ้นได้เก่งกว่าชัดเจน' : 'บริษัท B มี ROE สูงกว่า (อย่าลืมเช็กว่าเกิดจากก่อหนี้สูงหรือไม่)'
+          },
+          {
+            name: 'Dividend Yield (%) — อัตราเงินปันผลตอบแทน',
+            va: `${fmtNum(ma.yield, 2)}% (จ่าย ${fmtNum(ma.payout, 0)}% ของกำไร)`,
+            vb: `${fmtNum(mb.yield, 2)}% (จ่าย ${fmtNum(mb.payout, 0)}% ของกำไร)`,
+            note: ma.yield >= mb.yield ? 'บริษัท A ให้กระแสเงินสดปันผลต่อปีสูงกว่า' : 'บริษัท B ให้ผลตอบแทนเงินปันผลต่อปีสูงกว่า'
+          },
+          {
+            name: 'D/E Ratio (เท่า) — หนี้สินต่อส่วนของผู้ถือหุ้น',
+            va: `${fmtNum(ma.de, 2)}x`,
+            vb: `${fmtNum(mb.de, 2)}x`,
+            note: ma.de <= mb.de ? 'บริษัท A มีฐานะการเงินปลอดภัยและภาระหนี้ต่ำกว่า' : 'บริษัท B มีภาระหนี้สินต่อทุนต่ำกว่า'
+          }
+        ];
+
+        const tbody = document.getElementById('stock-compare-tbody');
+        tbody.innerHTML = '';
+        rows.forEach((r) => {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td'); td1.innerHTML = `<strong>${r.name}</strong>`;
+          const td2 = document.createElement('td'); td2.className = 'num'; td2.textContent = r.va;
+          const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = r.vb;
+          const td4 = document.createElement('td'); td4.textContent = r.note;
+          tr.append(td1, td2, td3, td4);
+          tbody.appendChild(tr);
+        });
+      }
+
+      ['sa-price','sa-eps','sa-bvps','sa-dps','sa-debt','sa-eq','sb-price','sb-eps','sb-bvps','sb-dps','sb-debt','sb-eq'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', calcStockComparison);
+      });
+
+      document.getElementById('btn-reset-stocks').addEventListener('click', () => {
+        const defaults = {
+          'sa-price': 54, 'sa-eps': 3.2, 'sa-bvps': 18, 'sa-dps': 1.9, 'sa-debt': 4200, 'sa-eq': 6000,
+          'sb-price': 38, 'sb-eps': 1.6, 'sb-bvps': 16, 'sb-dps': 0.95, 'sb-debt': 9600, 'sb-eq': 4000
+        };
+        Object.keys(defaults).forEach((k) => { document.getElementById(k).value = defaults[k]; });
+        calcStockComparison();
+      });
+      calcStockComparison();
+
+      // ---- 5C. DCA & Compound Interest Simulator ----
+      function calcDcaCompound() {
+        const init    = Math.max(0, parseFloat(document.getElementById('dca-init').value) || 0);
+        const monthly = Math.max(0, parseFloat(document.getElementById('dca-monthly').value) || 0);
+        const rateYr  = Math.max(0, Math.min(40, parseFloat(document.getElementById('dca-rate').value) || 0));
+        const years   = Math.max(1, Math.min(40, parseInt(document.getElementById('dca-years').value, 10) || 1));
+
+        const rMonth = (rateYr / 100) / 12;
+        let balance = init;
+        let totalPrin = init;
+        const history = [];
+
+        for (let y = 1; y <= years; y++) {
+          for (let m = 0; m < 12; m++) {
+            balance = balance * (1 + rMonth) + monthly;
+            totalPrin += monthly;
+          }
+          history.push({
+            year: y,
+            principal: totalPrin,
+            gain: Math.max(0, balance - totalPrin),
+            total: balance
+          });
+        }
+
+        const totalGain = Math.max(0, balance - totalPrin);
+        const gainShare = balance > 0 ? (totalGain / balance) * 100 : 0;
+
+        document.getElementById('dca-out-total').textContent = `${fmtNum(Math.round(balance))} บาท`;
+        document.getElementById('dca-out-prin').textContent  = `${fmtNum(Math.round(totalPrin))} บาท`;
+        document.getElementById('dca-out-gain').textContent  = `+${fmtNum(Math.round(totalGain))} บาท`;
+        document.getElementById('dca-out-mult').textContent  = `ดอกผลคิดเป็น ${fmtNum(gainShare, 1)}% ของมูลค่าพอร์ตปลายทาง`;
+
+        // Render Bar Chart (up to 20 evenly-spaced checkpoints if years > 20)
+        const chartEl = document.getElementById('dca-chart');
+        chartEl.innerHTML = '';
+        const step = years > 20 ? 2 : 1;
+        const maxVal = Math.max(1, balance);
+
+        history.forEach((pt, idx) => {
+          if ((idx + 1) % step !== 0 && (idx + 1) !== years) return;
+          const col = document.createElement('div');
+          col.className = 'bar-col';
+          col.title = `ปีที่ ${pt.year}: รวม ${fmtNum(Math.round(pt.total))} บาท (เงินต้น ${fmtNum(Math.round(pt.principal))} + กำไรทบต้น ${fmtNum(Math.round(pt.gain))})`;
+
+          const stack = document.createElement('div');
+          stack.className = 'bar-stack';
+          const totalPct = Math.max(4, (pt.total / maxVal) * 100);
+          stack.style.height = `${totalPct}%`;
+
+          const gPct = pt.total > 0 ? (pt.gain / pt.total) * 100 : 0;
+          const pPct = 100 - gPct;
+
+          const gainDiv = document.createElement('div');
+          gainDiv.className = 'bar-gain';
+          gainDiv.style.height = `${gPct}%`;
+
+          const prinDiv = document.createElement('div');
+          prinDiv.className = 'bar-prin';
+          prinDiv.style.height = `${pPct}%`;
+
+          stack.append(gainDiv, prinDiv);
+
+          const lbl = document.createElement('div');
+          lbl.className = 'bar-lbl';
+          lbl.textContent = `ปี${pt.year}`;
+
+          col.append(stack, lbl);
+          chartEl.appendChild(col);
+        });
+      }
+
+      ['dca-init', 'dca-monthly', 'dca-rate', 'dca-years'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', calcDcaCompound);
+      });
+      calcDcaCompound();
+
+      // ---- 5D. Dividend Tax Credit Estimator (Section 47 Bis) ----
+      function calcDividendTaxCredit() {
+        const div     = Math.max(0, parseFloat(document.getElementById('tax-div').value) || 0);
+        const corpPct = parseFloat(document.getElementById('tax-corp').value) || 0;
+        const myBrk   = parseFloat(document.getElementById('tax-bracket').value) || 0;
+
+        // Option A: Final Tax (10% withholding, or 0% if BOI)
+        const wht = corpPct === 0 ? 0 : div * 0.10;
+        const netFinal = div - wht;
+
+        // Option B: Section 47 Bis Tax Credit
+        const credit = corpPct > 0 ? div * (corpPct / (100 - corpPct)) : 0;
+        const grossAssessable = div + credit;
+        const personalTaxOnGross = grossAssessable * (myBrk / 100);
+        const totalAlreadyPaid = wht + credit;
+        const refundOrPay = totalAlreadyPaid - personalTaxOnGross; // positive = tax refund!
+        const netWithClaim = netFinal + refundOrPay;
+        const diff = netWithClaim - netFinal;
+
+        document.getElementById('tax-out-final').textContent  = `รับสุทธิ ${fmtNum(netFinal, 0)} บาท`;
+        document.getElementById('tax-out-wht').textContent    = corpPct === 0
+          ? 'กิจการ BOI ได้รับยกเว้นภาษีหัก ณ ที่จ่าย'
+          : `ถูกหัก ณ ที่จ่าย 10% (${fmtNum(wht, 0)} บาท)`;
+        document.getElementById('tax-out-credit').textContent = `${fmtNum(credit, 2)} บาท`;
+        document.getElementById('tax-out-gross').textContent  = `ฐานเงินได้รวมเครดิต = ${fmtNum(grossAssessable, 2)} บาท`;
+        document.getElementById('tax-out-netclaim').textContent = `รับสุทธิรวม ${fmtNum(netWithClaim, 0)} บาท`;
+
+        const diffEl   = document.getElementById('tax-out-diff');
+        const adviceEl = document.getElementById('tax-out-advice');
+
+        if (corpPct === 0) {
+          diffEl.textContent = 'เงินปันผล BOI ไม่ได้รับสิทธิเครดิตภาษี ม.47 ทวิ';
+          adviceEl.style.color = 'var(--ink-secondary)';
+          adviceEl.textContent = 'รับเต็มจำนวนไม่ต้องเสียภาษีเพิ่ม';
+        } else if (diff > 1) {
+          diffEl.textContent = `ได้คืนภาษีคุ้มกว่าปล่อยหัก ณ ที่จ่าย +${fmtNum(diff, 0)} บาท!`;
+          adviceEl.style.color = 'var(--accent)';
+          adviceEl.textContent = '✅ ควรยื่นขอเครดิตภาษีเงินปันผล (ภ.ง.ด.90)';
+        } else if (Math.abs(diff) <= 1) {
+          diffEl.textContent = 'ผลลัพธ์เท่ากันทั้งสองทางเลือก';
+          adviceEl.style.color = 'var(--brand)';
+          adviceEl.textContent = 'เลือกปล่อยหัก 10% (Final Tax) สะดวกกว่า';
+        } else {
+          diffEl.textContent = `ถ้ายื่นรวมต้องจ่ายภาษีเพิ่ม ${fmtNum(Math.abs(diff), 0)} บาท`;
+          adviceEl.style.color = 'var(--warn)';
+          adviceEl.textContent = '💡 ปล่อยหัก 10% (Final Tax) คุ้มกว่า ไม่ต้องนำมารวม';
+        }
+      }
+
+      ['tax-div', 'tax-corp', 'tax-bracket'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', calcDividendTaxCredit);
+        document.getElementById(id).addEventListener('change', calcDividendTaxCredit);
+      });
+      calcDividendTaxCredit();
+
+    })();
+  </script>
+</body>
+</html>
