@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>แก้คำพิมพ์ผิด ลืมเปลี่ยนภาษา — แปลงแป้นอังกฤษและไทย</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-focus: #6366f1;
+      --ink: #0f172a;
+      --ink-secondary: #475569;
+      --muted: #94a3b8;
+      --brand: #4f46e5;
+      --brand-hover: #4338ca;
+      --brand-soft: #eef2ff;
+      --brand-ink: #ffffff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(15, 23, 42, 0.04);
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --font: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(at 12% 10%, rgba(99, 102, 241, 0.10) 0px, transparent 48%),
+        radial-gradient(at 88% 14%, rgba(14, 165, 233, 0.10) 0px, transparent 46%),
+        radial-gradient(at 50% 92%, rgba(79, 70, 229, 0.06) 0px, transparent 50%);
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header Shell */
+    .site-header {
+      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: var(--space-4) var(--space-6);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-keycap {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5, #0284c7);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.26), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* Main Content Container */
+    .main-wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: var(--space-8) var(--space-6);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-6);
+    }
+
+    .hero-intro {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .hero-intro h2 {
+      margin: 0 0 var(--space-2);
+      font-size: clamp(24px, 3.2vw, 31px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .hero-intro p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-secondary);
+    }
+
+    /* Direction Mode Switcher */
+    .mode-switch-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      padding: 4px;
+      background: #e9eef6;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: transparent;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .mode-btn:hover:not(.active) {
+      color: var(--ink);
+    }
+
+    .mode-btn:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--brand);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Translator Card */
+    .translator-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 820px) {
+      .translator-shell {
+        grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+      }
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 320px;
+    }
+
+    .pane-output {
+      background: var(--surface-subtle);
+    }
+
+    .pane-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 62px;
+    }
+
+    .lang-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .key-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+
+    .pane-output .key-tag {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .pane-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Center Divider Column */
+    .divider-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    @media (min-width: 820px) {
+      .divider-col {
+        border-top: none;
+        border-bottom: none;
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        padding: 0;
+      }
+    }
+
+    .arrow-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      padding: 0;
+      background: var(--brand-soft);
+      color: var(--brand);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.18s ease, border-color 0.16s ease;
+    }
+
+    .arrow-circle:hover {
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .arrow-circle:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .arrow-circle:active {
+      transform: scale(0.93);
+    }
+
+    @media (max-width: 819px) {
+      .arrow-circle svg {
+        transform: rotate(90deg);
+      }
+    }
+
+    /* Input & Output Body */
+    .pane-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .input-area {
+      flex: 1;
+      width: 100%;
+      min-height: 240px;
+      border: none;
+      resize: vertical;
+      padding: 20px 22px;
+      font-family: var(--font);
+      font-size: 17.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      background: transparent;
+      outline: none;
+    }
+
+    .input-area::placeholder {
+      color: var(--muted);
+    }
+
+    .pane-input:focus-within {
+      box-shadow: inset 0 0 0 2px var(--border-focus);
+    }
+
+    .output-box {
+      flex: 1;
+      padding: 20px 22px;
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px 24px;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .empty-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #eef2f6;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    .empty-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .empty-desc {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 260px;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    .btn-primary.copied {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--ink);
+      border-color: #cbd5e1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      .main-wrap {
+        padding: var(--space-6) var(--space-4);
+      }
+      .header-inner {
+        padding: 14px var(--space-4);
+      }
+      .pane {
+        min-height: 240px;
+      }
+      .input-area {
+        min-height: 180px;
+        font-size: 16px;
+      }
+      .output-box {
+        font-size: 16.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo-keycap" id="logo-keycap" aria-hidden="true">EN→ก</div>
+      <div>
+        <h1 class="brand-title">แก้คำพิมพ์ผิด ลืมเปลี่ยนภาษา</h1>
+        <p class="brand-subtitle" id="brand-subtitle">แปลงข้อความพิมพ์ผิดระหว่างแป้นภาษาอังกฤษ (QWERTY) และภาษาไทย (เกษมณี) ทันที</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <section class="hero-intro">
+      <h2>ลืมกดเปลี่ยนภาษาใช่ไหม? วางข้อความที่นี่ได้เลย</h2>
+      <p id="hero-desc">พิมพ์หรือวางข้อความภาษาอังกฤษที่เผลอพิมพ์โดยลืมสลับแป้นคีย์บอร์ด ระบบจะถอดรหัสเป็นประโยคภาษาไทยให้อัตโนมัติแบบเรียลไทม์</p>
+    </section>
+
+    <div class="mode-switch-wrap">
+      <div class="mode-switch" role="group" aria-label="เลือกทิศทางการแปลงภาษา">
+        <button type="button" class="mode-btn active" id="mode-en-to-th" aria-pressed="true">
+          อังกฤษ → ไทย
+        </button>
+        <button type="button" class="mode-btn" id="mode-th-to-en" aria-pressed="false">
+          ไทย → อังกฤษ
+        </button>
+      </div>
+    </div>
+
+    <section class="translator-shell" aria-label="เครื่องมือแปลงข้อความลืมเปลี่ยนภาษา">
+      <!-- Input Pane -->
+      <div class="pane pane-input">
+        <div class="pane-header">
+          <label class="lang-label" for="source-input">
+            <span class="key-tag" id="source-tag">EN</span>
+            <span id="source-label">ข้อความอังกฤษที่พิมพ์ผิด</span>
+          </label>
+          <div class="pane-actions">
+            <button type="button" class="btn btn-ghost" id="btn-clear" disabled>
+              ล้างข้อความ
+            </button>
+          </div>
+        </div>
+        <div class="pane-body">
+          <textarea
+            id="source-input"
+            class="input-area"
+            placeholder="วางหรือพิมพ์ข้อความที่ลืมเปลี่ยนภาษาที่นี่ เช่น l;ylfu8iy[ ..."
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Center Swap Button -->
+      <div class="divider-col">
+        <button type="button" class="arrow-circle" id="btn-swap-mode" title="สลับทิศทางแปลงภาษา" aria-label="สลับทิศทางแปลงภาษา">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 9h14l-4-4"></path>
+            <path d="M19 15H5l4 4"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Output Pane -->
+      <div class="pane pane-output">
+        <div class="pane-header">
+          <div class="lang-label">
+            <span class="key-tag" id="target-tag">TH</span>
+            <span id="target-label">คำแปลภาษาไทยที่ถูกต้อง</span>
+          </div>
+          <div class="pane-actions">
+            <button type="button" class="btn btn-primary" id="btn-copy" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span id="copy-label">คัดลอกข้อความ</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pane-body">
+          <!-- Friendly Empty State -->
+          <div class="empty-state" id="output-empty">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"></path>
+              </svg>
+            </div>
+            <div class="empty-title">รอข้อความสำหรับแปลงภาษา</div>
+            <div class="empty-desc" id="empty-desc">เมื่อพิมพ์หรือวางข้อความฝั่งซ้าย ข้อความภาษาไทยจะปรากฏขึ้นที่นี่ทันที</div>
+          </div>
+
+          <!-- Converted Result -->
+          <div class="output-box hidden" id="output-result" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Complete US QWERTY <-> Thai Kedmanee layout mapping (all 47 keys, unshifted & shifted = 94 chars)
+      const BASE_EN_TO_TH_MAP = {
+        // Number row (unshifted)
+        '`': '_', '1': 'ๅ', '2': '/', '3': '-', '4': 'ภ', '5': 'ถ',
+        '6': 'ุ', '7': 'ึ', '8': 'ค', '9': 'ต', '0': 'จ', '-': 'ข', '=': 'ช',
+        // Number row (shifted)
+        '~': '%', '!': '+', '@': '๑', '#': '๒', '\x24': '๓', '%': '๔',
+        '^': 'ู', '&': '฿', '*': '๕', '(': '๖', ')': '๗', '_': '๘', '+': '๙',
+
+        // Top letter row (unshifted)
+        'q': 'ๆ', 'w': 'ไ', 'e': 'ำ', 'r': 'พ', 't': 'ะ', 'y': 'ั',
+        'u': 'ี', 'i': 'ร', 'o': 'น', 'p': 'ย', '[': 'บ', ']': 'ล', '\\': 'ฃ',
+        // Top letter row (shifted)
+        'Q': '๐', 'W': '"', 'E': 'ฎ', 'R': 'ฑ', 'T': 'ธ', 'Y': 'ํ',
+        'U': '๊', 'I': 'ณ', 'O': 'ฯ', 'P': 'ญ', '{': 'ฐ', '}': ',', '|': 'ฅ',
+
+        // Home letter row (unshifted)
+        'a': 'ฟ', 's': 'ห', 'd': 'ก', 'f': 'ด', 'g': 'เ', 'h': '้',
+        'j': '่', 'k': 'า', 'l': 'ส', ';': 'ว', "'": 'ง',
+        // Home letter row (shifted)
+        'A': 'ฤ', 'S': 'ฆ', 'D': 'ฏ', 'F': 'โ', 'G': 'ฌ', 'H': '็',
+        'J': '๋', 'K': 'ษ', 'L': 'ศ', ':': 'ซ', '"': '.',
+
+        // Bottom letter row (unshifted)
+        'z': 'ผ', 'x': 'ป', 'c': 'แ', 'v': 'อ', 'b': 'ิ', 'n': 'ื',
+        'm': 'ท', ',': 'ม', '.': 'ใ', '/': 'ฝ',
+        // Bottom letter row (shifted)
+        'Z': '(', 'X': ')', 'C': 'ฉ', 'V': 'ฮ', 'B': 'ฺ', 'N': '์',
+        'M': '?', '<': 'ฒ', '>': 'ฬ', '?': 'ฦ'
+      };
+
+      const EN_TO_TH_MAP = Object.assign({}, BASE_EN_TO_TH_MAP, {
+        // Smart-punctuation normalization (when pasted from chat apps or macOS/iOS)
+        '\u2018': 'ง', '\u2019': 'ง',
+        '\u201C': '.', '\u201D': '.'
+      });
+
+      // Exact reverse Thai Kedmanee -> US QWERTY mapping
+      const TH_TO_EN_MAP = {};
+      Object.keys(BASE_EN_TO_TH_MAP).forEach((enKey) => {
+        TH_TO_EN_MAP[BASE_EN_TO_TH_MAP[enKey]] = enKey;
+      });
+      TH_TO_EN_MAP['\u201C'] = 'W';
+      TH_TO_EN_MAP['\u201D'] = 'W';
+
+      // Default mode starts as English -> Thai
+      let currentMode = 'en-to-th';
+
+      const sourceInput   = document.getElementById('source-input');
+      const outputEmpty   = document.getElementById('output-empty');
+      const outputResult  = document.getElementById('output-result');
+      const btnClear      = document.getElementById('btn-clear');
+      const btnCopy       = document.getElementById('btn-copy');
+      const copyLabel     = document.getElementById('copy-label');
+
+      const modeEnToThBtn = document.getElementById('mode-en-to-th');
+      const modeThToEnBtn = document.getElementById('mode-th-to-en');
+      const btnSwapMode   = document.getElementById('btn-swap-mode');
+      const logoKeycap    = document.getElementById('logo-keycap');
+      const heroDesc      = document.getElementById('hero-desc');
+      const sourceTag     = document.getElementById('source-tag');
+      const sourceLabel   = document.getElementById('source-label');
+      const targetTag     = document.getElementById('target-tag');
+      const targetLabel   = document.getElementById('target-label');
+      const emptyDesc     = document.getElementById('empty-desc');
+
+      let copyResetTimer = null;
+
+      function convertMistypedEnToThai(text) {
+        const normalized = text.replace(/\u2013|\u2014/g, '--');
+        let out = '';
+        for (let i = 0; i < normalized.length; i++) {
+          const ch = normalized[i];
+          out += Object.prototype.hasOwnProperty.call(EN_TO_TH_MAP, ch)
+            ? EN_TO_TH_MAP[ch]
+            : ch;
+        }
+        return out;
+      }
+
+      function convertMistypedThaiToEn(text) {
+        // Restore OS-reordered Nikhahit + tone mark + Sara Aa back to tone mark + Sara Am (e.g. "he" -> ้ำ)
+        const normalized = text.replace(/\u0e4d([\u0e48-\u0e4b])\u0e32/g, '\x241\u0e33');
+        let out = '';
+        for (let i = 0; i < normalized.length; i++) {
+          const ch = normalized[i];
+          out += Object.prototype.hasOwnProperty.call(TH_TO_EN_MAP, ch)
+            ? TH_TO_EN_MAP[ch]
+            : ch;
+        }
+        return out;
+      }
+
+      function setMode(mode) {
+        currentMode = mode === 'th-to-en' ? 'th-to-en' : 'en-to-th';
+        const isEnToTh = currentMode === 'en-to-th';
+
+        modeEnToThBtn.classList.toggle('active', isEnToTh);
+        modeEnToThBtn.setAttribute('aria-pressed', String(isEnToTh));
+        modeThToEnBtn.classList.toggle('active', !isEnToTh);
+        modeThToEnBtn.setAttribute('aria-pressed', String(!isEnToTh));
+
+        if (isEnToTh) {
+          logoKeycap.textContent = 'EN→ก';
+          heroDesc.textContent = 'พิมพ์หรือวางข้อความภาษาอังกฤษที่เผลอพิมพ์โดยลืมสลับแป้นคีย์บอร์ด ระบบจะถอดรหัสเป็นประโยคภาษาไทยให้อัตโนมัติแบบเรียลไทม์';
+          sourceTag.textContent = 'EN';
+          sourceLabel.textContent = 'ข้อความอังกฤษที่พิมพ์ผิด';
+          sourceInput.placeholder = 'วางหรือพิมพ์ข้อความที่ลืมเปลี่ยนภาษาที่นี่ เช่น l;ylfu8iy[ ...';
+          targetTag.textContent = 'TH';
+          targetLabel.textContent = 'คำแปลภาษาไทยที่ถูกต้อง';
+          emptyDesc.textContent = 'เมื่อพิมพ์หรือวางข้อความฝั่งซ้าย ข้อความภาษาไทยจะปรากฏขึ้นที่นี่ทันที';
+        } else {
+          logoKeycap.textContent = 'ก→EN';
+          heroDesc.textContent = 'พิมพ์หรือวางข้อความภาษาไทยที่เผลอพิมพ์โดยลืมสลับแป้นคีย์บอร์ด ระบบจะถอดรหัสเป็นข้อความภาษาอังกฤษให้อัตโนมัติแบบเรียลไทม์';
+          sourceTag.textContent = 'TH';
+          sourceLabel.textContent = 'ข้อความไทยที่พิมพ์ผิด';
+          sourceInput.placeholder = 'วางหรือพิมพ์ข้อความที่ลืมเปลี่ยนภาษาที่นี่ เช่น ้ำสสน ไนพสก ...';
+          targetTag.textContent = 'EN';
+          targetLabel.textContent = 'คำแปลภาษาอังกฤษที่ถูกต้อง';
+          emptyDesc.textContent = 'เมื่อพิมพ์หรือวางข้อความฝั่งซ้าย ข้อความภาษาอังกฤษจะปรากฏขึ้นที่นี่ทันที';
+        }
+
+        updateTranslation();
+      }
+
+      function resetCopyState() {
+        if (copyResetTimer) {
+          clearTimeout(copyResetTimer);
+          copyResetTimer = null;
+        }
+        btnCopy.classList.remove('copied');
+        copyLabel.textContent = 'คัดลอกข้อความ';
+      }
+
+      function updateTranslation() {
+        const raw = sourceInput.value;
+        const hasContent = raw.length > 0;
+
+        btnClear.disabled = !hasContent;
+        btnCopy.disabled = !hasContent;
+        resetCopyState();
+
+        if (!hasContent) {
+          outputResult.textContent = '';
+          outputResult.classList.add('hidden');
+          outputEmpty.classList.remove('hidden');
+          return;
+        }
+
+        const converted = currentMode === 'en-to-th'
+          ? convertMistypedEnToThai(raw)
+          : convertMistypedThaiToEn(raw);
+        outputResult.textContent = converted;
+        outputEmpty.classList.add('hidden');
+        outputResult.classList.remove('hidden');
+      }
+
+      sourceInput.addEventListener('input', updateTranslation);
+
+      modeEnToThBtn.addEventListener('click', () => setMode('en-to-th'));
+      modeThToEnBtn.addEventListener('click', () => setMode('th-to-en'));
+      btnSwapMode.addEventListener('click', () => {
+        setMode(currentMode === 'en-to-th' ? 'th-to-en' : 'en-to-th');
+      });
+
+      btnClear.addEventListener('click', () => {
+        sourceInput.value = '';
+        updateTranslation();
+        sourceInput.focus();
+      });
+
+      btnCopy.addEventListener('click', async () => {
+        const textToCopy = outputResult.textContent;
+        if (!textToCopy) return;
+
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(textToCopy);
+            copied = true;
+          } catch (e) {
+            copied = false;
+          }
+        }
+
+        if (!copied) {
+          const helper = document.createElement('textarea');
+          helper.value = textToCopy;
+          helper.setAttribute('readonly', '');
+          helper.style.position = 'fixed';
+          helper.style.opacity = '0';
+          document.body.appendChild(helper);
+          helper.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch (e) {
+            copied = false;
+          }
+          document.body.removeChild(helper);
+        }
+
+        if (copied) {
+          btnCopy.classList.add('copied');
+          copyLabel.textContent = 'คัดลอกแล้ว ✓';
+          if (copyResetTimer) clearTimeout(copyResetTimer);
+          copyResetTimer = setTimeout(resetCopyState, 1800);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
