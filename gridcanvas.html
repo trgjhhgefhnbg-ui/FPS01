@@ -282,10 +282,10 @@
       
       <!-- Topbar Tabs -->
       <div class="flex border-b text-xs font-semibold" style="border-color: var(--ui-border); background: rgba(15, 23, 42, 0.25);">
-        <button id="tabUnlockBtn" onclick="switchLoginTab('unlock')" class="flex-1 py-3.5 border-b-2 border-sky-400 text-sky-400 text-center transition">
+        <button id="tabUnlockBtn" onclick="switchLoginTab('unlock')" class="flex-grow py-3.5 border-b-2 border-sky-400 text-sky-400 text-center transition">
           1. ปลดล็อกด้วย PIN
         </button>
-        <button id="tabConfigBtn" onclick="switchLoginTab('config')" class="flex-1 py-3.5 text-center text-slate-400 transition">
+        <button id="tabConfigBtn" onclick="switchLoginTab('config')" class="flex-grow py-3.5 text-center text-slate-400 transition">
           2. ตั้งค่า / เชื่อมบัญชี
         </button>
       </div>
@@ -400,6 +400,20 @@
           <input id="loginRemember" type="checkbox" checked class="accent-sky-500 w-4 h-4 rounded" />
           <span class="opacity-80">จำตู้เซฟเข้ารหัสไว้บนเครื่องนี้ (เพื่อครั้งหน้าใส่เพียงรหัส PIN)</span>
         </label>
+
+        <!-- Help Section: How to create a token -->
+        <details class="p-3 bg-slate-900/40 rounded-xl border cursor-pointer border-slate-700 text-[11px]">
+          <summary class="font-bold text-sky-400 hover:underline">💡 ลืมหรือหาทางสร้าง GitHub Token ไม่เจอ? คลิกดูวิธีตรงนี้</summary>
+          <div class="mt-2 space-y-1.5 text-slate-300 pl-2 leading-relaxed">
+            <p>1. เข้าเว็บ <a rel="noopener" class="text-sky-400 underline font-bold" data-link-removed aria-disabled="true" role="link" title="Link removed: its address didn't come from this conversation.">GitHub.com</a> และล็อกอินบัญชีของคุณ</p>
+            <p>2. กดที่รูปโปรไฟล์มุมขวาบนสุด -> เลือก <strong>Settings</strong></p>
+            <p>3. เลื่อนแถบด้านซ้ายลงมาล่างสุด -> คลิก <strong>Developer Settings</strong></p>
+            <p>4. เลือก <strong>Personal Access Tokens</strong> -> เลือก <strong>Tokens (classic)</strong></p>
+            <p>5. กดปุ่ม <strong>Generate new token</strong> -> เลือก <strong>Generate new token (classic)</strong></p>
+            <p>6. ตั้งชื่อในช่อง Note (เช่น <code>GridCanvas</code>) และติ๊กถูกช่องสิทธิ์ **<code>repo</code>** (เพื่ออ่านและเซฟไฟล์โน้ตลง Repo ลับส่วนตัว)</p>
+            <p>7. เลื่อนลงล่างสุด กดปุ่มสีเขียว <strong>Generate token</strong> จากนั้นคัดลอกรหัส <code>ghp_...</code> มาใส่วางในแอปได้ทันที!</p>
+          </div>
+        </details>
 
         <div id="loginStatusBox" class="hidden p-2.5 rounded-lg text-[10px] border leading-relaxed"></div>
 
@@ -1370,18 +1384,21 @@
         const listUrl = `about:invalid#zPythonSafez`;
         const listRes = await fetch(listUrl, { headers, cache: 'no-store' });
 
-        if (!listRes.ok) {
-          if (listRes.status === 404) {
-            throw new Error(`ไม่พบ Repository หรือโฟลเดอร์ "${folder}" ในบัญชีของคุณ ตรวจสอบว่าได้กดสร้าง Repository ชื่อ "${repo}" บนหน้าเว็บ GitHub และสร้างไฟล์ README.md เริ่มต้นแล้วหรือยัง`);
-          } else {
-            throw new Error(`เซิร์ฟเวอร์ GitHub ตอบกลับรหัสข้อผิดพลาด: HTTP ${listRes.status}`);
-          }
-        }
-
         let cloudFileItems = [];
-        const listing = await listRes.json();
-        if (Array.isArray(listing)) {
-          cloudFileItems = listing.filter(it => it.type === 'file' && /\.json$/i.test(it.name));
+        if (listRes.ok) {
+          const listing = await listRes.json();
+          if (Array.isArray(listing)) {
+            cloudFileItems = listing.filter(it => it.type === 'file' && /\.json$/i.test(it.name));
+          }
+        } else {
+          // If the notes folder returns 404, it is entirely normal for a brand new repo!
+          // We should continue safely and assume 0 notes to pull rather than failing.
+          if (listRes.status === 404) {
+            console.log("Folder not found (404). Proceeding as empty folder.");
+            cloudFileItems = [];
+          } else {
+            throw new Error(`GitHub API Error: HTTP ${listRes.status}`);
+          }
         }
 
         const localNotes = await NoteDB.getAll();
@@ -1417,9 +1434,10 @@
       } catch (err) {
         appState.cloudAuth.syncError = err.message;
         if (showNotify) {
+          // Explicit and detailed custom dialog helper
+          const alertMsg = `❌ การซิงก์กับ GitHub ล้มเหลว:\n\nสาเหตุ: ${err.message}\n\n💡 วิธีแก้ไข:\n1. ตรวจสอบว่าคุณได้เข้าไปที่ GitHub แล้วกดสร้าง Repository ใหม่ชื่อ "${repo}" ในบัญชี "${owner}" หรือยัง (และต้องกดสร้างไฟล์ README.md เริ่มต้นด้วย)\n2. ตรวจสอบว่าสิทธิ์ของ Personal Access Token มีการติ๊กเลือกช่อง "repo" ในการเขียน/อ่านไฟล์\n3. หากใช้งานบนโรงเรียน/มหาวิทยาลัย/ออฟฟิศ เครือข่ายอาจปิดกั้นพอร์ตเชื่อมต่อ GitHub API แนะนำให้สลับใช้เน็ตมือถือและกดซิงก์ทดสอบอีกครั้ง`;
+          alert(alertMsg);
           showToast(`ซิงก์ล้มเหลว: ${err.message}`, 'error');
-          // Open error log popup automatically to aid the user
-          alert(`❌ การซิงก์กับ GitHub ล้มเหลว:\n\nสาเหตุ: ${err.message}\n\n💡 วิธีแก้ไข:\n1. เข้าไปที่ GitHub แล้วกดสร้าง Repository ใหม่ชื่อ "${repo}" หากยังไม่ได้สร้าง\n2. ตรวจสอบว่าโทเค็นที่คุณใช้มีสิทธิ์ "repo" ในการเขียน/อ่านไฟล์\n3. หากใช้งานบนโรงเรียน/ออฟฟิศ เครือข่ายอาจบล็อกพอร์ต GitHub API แนะนำให้สลับเน็ตมือถือรันทดสอบ`);
         }
       } finally {
         appState.cloudAuth.syncing = false;
@@ -2270,6 +2288,7 @@
       return null;
     }
 
+    // Canvas preview thumbnail helper
     function generateNoteThumbnail(objects, gridStyle) {
       const off = document.createElement('canvas');
       off.width = 360;
@@ -2729,15 +2748,6 @@
       s.rows--;
       s.cells.pop();
       renderSheetEditorGrid();
-    }
-
-    // Helper sanitization for copy-pasted fields containing zero-width spaces or smart formatting
-    function cleanInputText(str) {
-      return String(str || '')
-        .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '') // remove zero-width spaces
-        .replace(/[\u201C\u201D]/g, '"') // smart quotes to normal
-        .replace(/[\u2018\u2019]/g, "'")
-        .trim();
     }
 
     function addSheetCol() {
