@@ -780,8 +780,8 @@
 
         <!-- Mobile-friendly Undo/Redo -->
         <div class="flex xl:hidden items-center gap-0.5 pl-1 border-l shrink-0" style="border-color: var(--ui-border);">
-          <button onclick="undoAction()" class="tool-btn text-slate-300"><i class="ph-bold ph-arrow-u-up-left text-base"></i></button>
-          <button onclick="redoAction()" class="tool-btn text-slate-300"><i class="ph-bold ph-arrow-u-up-right text-base"></i></button>
+          <button type="button" onclick="undoAction()" class="tool-btn text-slate-300"><i class="ph-bold ph-arrow-u-up-left text-base"></i></button>
+          <button type="button" onclick="redoAction()" class="tool-btn text-slate-300"><i class="ph-bold ph-arrow-u-up-right text-base"></i></button>
         </div>
       </div>
     </div>
@@ -1370,12 +1370,18 @@
         const listUrl = `about:invalid#zPythonSafez`;
         const listRes = await fetch(listUrl, { headers, cache: 'no-store' });
 
-        let cloudFileItems = [];
-        if (listRes.ok) {
-          const listing = await listRes.json();
-          if (Array.isArray(listing)) {
-            cloudFileItems = listing.filter(it => it.type === 'file' && /\.json$/i.test(it.name));
+        if (!listRes.ok) {
+          if (listRes.status === 404) {
+            throw new Error(`ไม่พบ Repository หรือโฟลเดอร์ "${folder}" ในบัญชีของคุณ ตรวจสอบว่าได้กดสร้าง Repository ชื่อ "${repo}" บนหน้าเว็บ GitHub และสร้างไฟล์ README.md เริ่มต้นแล้วหรือยัง`);
+          } else {
+            throw new Error(`เซิร์ฟเวอร์ GitHub ตอบกลับรหัสข้อผิดพลาด: HTTP ${listRes.status}`);
           }
+        }
+
+        let cloudFileItems = [];
+        const listing = await listRes.json();
+        if (Array.isArray(listing)) {
+          cloudFileItems = listing.filter(it => it.type === 'file' && /\.json$/i.test(it.name));
         }
 
         const localNotes = await NoteDB.getAll();
@@ -1410,7 +1416,11 @@
         if (showNotify) showToast(`ซิงก์เรียบร้อย ดึงโน้ตใหม่จาก Git ทั้งหมด ${pulledCount} รายการ`, 'success');
       } catch (err) {
         appState.cloudAuth.syncError = err.message;
-        if (showNotify) showToast(`ซิงก์ล้มเหลว: ${err.message}`, 'error');
+        if (showNotify) {
+          showToast(`ซิงก์ล้มเหลว: ${err.message}`, 'error');
+          // Open error log popup automatically to aid the user
+          alert(`❌ การซิงก์กับ GitHub ล้มเหลว:\n\nสาเหตุ: ${err.message}\n\n💡 วิธีแก้ไข:\n1. เข้าไปที่ GitHub แล้วกดสร้าง Repository ใหม่ชื่อ "${repo}" หากยังไม่ได้สร้าง\n2. ตรวจสอบว่าโทเค็นที่คุณใช้มีสิทธิ์ "repo" ในการเขียน/อ่านไฟล์\n3. หากใช้งานบนโรงเรียน/ออฟฟิศ เครือข่ายอาจบล็อกพอร์ต GitHub API แนะนำให้สลับเน็ตมือถือรันทดสอบ`);
+        }
       } finally {
         appState.cloudAuth.syncing = false;
         updateCloudStatusUI();
@@ -1859,6 +1869,9 @@
       if (auth.syncing) {
         if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0";
         if (edLabel) edLabel.textContent = "กำลังซิงก์...";
+      } else if (auth.syncError) {
+        if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0";
+        if (edLabel) edLabel.textContent = "ซิงก์ล้มเหลว";
       } else {
         if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0";
         if (edLabel) edLabel.textContent = "ซิงก์ Cloud แล้ว";
@@ -2716,6 +2729,15 @@
       s.rows--;
       s.cells.pop();
       renderSheetEditorGrid();
+    }
+
+    // Helper sanitization for copy-pasted fields containing zero-width spaces or smart formatting
+    function cleanInputText(str) {
+      return String(str || '')
+        .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '') // remove zero-width spaces
+        .replace(/[\u201C\u201D]/g, '"') // smart quotes to normal
+        .replace(/[\u2018\u2019]/g, "'")
+        .trim();
     }
 
     function addSheetCol() {
