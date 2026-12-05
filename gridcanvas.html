@@ -271,7 +271,7 @@
     }
     .toast-anim { animation: toastIn 0.2s ease-out forwards; }
   </style>
-<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+</head>
 <body data-theme="dark" class="flex flex-col w-screen overflow-hidden">
 
   <!-- ===================================================================== -->
@@ -405,7 +405,7 @@
         <details class="p-3 bg-slate-900/40 rounded-xl border cursor-pointer border-slate-700 text-[11px]">
           <summary class="font-bold text-sky-400 hover:underline">💡 ลืมหรือหาทางสร้าง GitHub Token ไม่เจอ? คลิกดูวิธีตรงนี้</summary>
           <div class="mt-2 space-y-1.5 text-slate-300 pl-2 leading-relaxed">
-            <p>1. เข้าเว็บ <a rel="noopener" class="text-sky-400 underline font-bold" data-link-removed aria-disabled="true" role="link" title="Link removed: its address didn't come from this conversation.">GitHub.com</a> และล็อกอินบัญชีของคุณ</p>
+            <p>1. เข้าเว็บ <strong class="text-sky-400 font-bold">GitHub.com</strong> และล็อกอินบัญชีของคุณ</p>
             <p>2. กดที่รูปโปรไฟล์มุมขวาบนสุด -> เลือก <strong>Settings</strong></p>
             <p>3. เลื่อนแถบด้านซ้ายลงมาล่างสุด -> คลิก <strong>Developer Settings</strong></p>
             <p>4. เลือก <strong>Personal Access Tokens</strong> -> เลือก <strong>Tokens (classic)</strong></p>
@@ -1381,7 +1381,15 @@
 
       try {
         const headers = getCloudHeaders();
-        const listUrl = `about:invalid#zPythonSafez`;
+        const repoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+        const repoRes = await fetch(repoUrl, { headers, cache: 'no-store' });
+        if (!repoRes.ok) {
+          if (repoRes.status === 401) throw new Error('Token ไม่ถูกต้องหรือหมดอายุ (HTTP 401)');
+          if (repoRes.status === 404) throw new Error(`ไม่พบ Repository "${owner}/${repo}" หรือ Token ไม่มีสิทธิ์ repo (HTTP 404)`);
+          throw new Error(`GitHub API Error: HTTP ${repoRes.status}`);
+        }
+
+        const listUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(folder)}?ref=${encodeURIComponent(branch)}`;
         const listRes = await fetch(listUrl, { headers, cache: 'no-store' });
 
         let cloudFileItems = [];
@@ -1390,15 +1398,8 @@
           if (Array.isArray(listing)) {
             cloudFileItems = listing.filter(it => it.type === 'file' && /\.json$/i.test(it.name));
           }
-        } else {
-          // If the notes folder returns 404, it is entirely normal for a brand new repo!
-          // We should continue safely and assume 0 notes to pull rather than failing.
-          if (listRes.status === 404) {
-            console.log("Folder not found (404). Proceeding as empty folder.");
-            cloudFileItems = [];
-          } else {
-            throw new Error(`GitHub API Error: HTTP ${listRes.status}`);
-          }
+        } else if (listRes.status !== 404) {
+          throw new Error(`GitHub API Error: HTTP ${listRes.status}`);
         }
 
         const localNotes = await NoteDB.getAll();
@@ -1407,36 +1408,52 @@
 
         // Pull down and merge
         let pulledCount = 0;
+        const pulledIds = new Set();
         for (const item of cloudFileItems) {
-          const fileRes = await fetch(`about:invalid#zPythonSafez`, { headers, cache: 'no-store' });
+          const fileRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(item.path)}?ref=${encodeURIComponent(branch)}`, { headers, cache: 'no-store' });
           if (fileRes.ok) {
             const fileJson = await fileRes.json();
             const rawText = fromBase64Utf8(fileJson.content);
             const data = JSON.parse(rawText);
-            
+            pulledIds.add(data.id);
+
             const existing = localById.get(data.id);
-            if (!existing || (data.updatedAt || 0) > (existing.updatedAt || 0)) {
+            if (!existing || (data.updatedAt || 0) >= (existing.updatedAt || 0)) {
               data.cloudPath = item.path;
               data.cloudSha = fileJson.sha;
               await NoteDB.put(data);
               pulledCount++;
+            } else {
+              existing.cloudPath = item.path;
+              existing.cloudSha = fileJson.sha;
+              await NoteDB.put(existing);
             }
           }
         }
 
-        // Fresh load notes locally
-        appState.notes = await NoteDB.getAll();
+        // Fresh load notes locally & push up local notes that are newer or not yet on GitHub
         await ensureWelcomeNoteIfEmpty();
+        const allAfterPull = await NoteDB.getAll();
+        let pushedCount = 0;
+        for (const note of allAfterPull) {
+          if (!pulledIds.has(note.id) || !note.cloudSha) {
+            const ok = await pushSingleNoteToGitHub(note);
+            if (ok) pushedCount++;
+          }
+        }
+
+        appState.notes = await NoteDB.getAll();
         appState.cloudAuth.lastSyncAt = Date.now();
-        
+        const lastSyncLbl = document.getElementById('libLastSyncLabel');
+        if (lastSyncLbl) {
+          lastSyncLbl.textContent = `ซิงก์ล่าสุด ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`;
+        }
+
         if (appState.viewMode === 'library') renderLibraryView();
-        if (showNotify) showToast(`ซิงก์เรียบร้อย ดึงโน้ตใหม่จาก Git ทั้งหมด ${pulledCount} รายการ`, 'success');
+        if (showNotify) showToast(`ซิงก์สำเร็จ! (ดึงมา ${pulledCount}, อัปขึ้น ${pushedCount} รายการ)`, 'success');
       } catch (err) {
         appState.cloudAuth.syncError = err.message;
         if (showNotify) {
-          // Explicit and detailed custom dialog helper
-          const alertMsg = `❌ การซิงก์กับ GitHub ล้มเหลว:\n\nสาเหตุ: ${err.message}\n\n💡 วิธีแก้ไข:\n1. ตรวจสอบว่าคุณได้เข้าไปที่ GitHub แล้วกดสร้าง Repository ใหม่ชื่อ "${repo}" ในบัญชี "${owner}" หรือยัง (และต้องกดสร้างไฟล์ README.md เริ่มต้นด้วย)\n2. ตรวจสอบว่าสิทธิ์ของ Personal Access Token มีการติ๊กเลือกช่อง "repo" ในการเขียน/อ่านไฟล์\n3. หากใช้งานบนโรงเรียน/มหาวิทยาลัย/ออฟฟิศ เครือข่ายอาจปิดกั้นพอร์ตเชื่อมต่อ GitHub API แนะนำให้สลับใช้เน็ตมือถือและกดซิงก์ทดสอบอีกครั้ง`;
-          alert(alertMsg);
           showToast(`ซิงก์ล้มเหลว: ${err.message}`, 'error');
         }
       } finally {
@@ -1446,10 +1463,11 @@
     }
 
     async function pushSingleNoteToGitHub(note) {
-      if (appState.cloudAuth.mode !== 'cloud' || !note) return;
+      if (appState.cloudAuth.mode !== 'cloud' || !note) return false;
       const { owner, repo, branch } = appState.cloudAuth;
       const cloudPath = getNoteCloudPath(note);
-      const apiUrl = `about:invalid#zPythonSafez`;
+      note.cloudPath = cloudPath;
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(cloudPath)}`;
       const headers = getCloudHeaders();
 
       try {
@@ -1478,9 +1496,12 @@
           const savedJson = await putRes.json();
           note.cloudSha = savedJson.content?.sha;
           await NoteDB.put(note);
+          return true;
         }
+        return false;
       } catch (err) {
         console.warn('Push error:', err);
+        return false;
       }
     }
 
@@ -1572,6 +1593,8 @@
     }
 
     async function testGithubConnection() {
+      const owner = cleanInputText(document.getElementById('loginOwner').value);
+      const repo = cleanInputText(document.getElementById('loginRepo').value);
       const token = cleanInputText(document.getElementById('loginToken').value).replace(/\s+/g, '');
       const statusBox = document.getElementById('loginStatusBox');
       statusBox.classList.add('hidden');
@@ -1583,24 +1606,40 @@
 
       showToast('กำลังส่งคำขอทดสอบไปยัง GitHub...', 'info');
       try {
-        const testRes = await fetch('about:invalid#zPythonSafez', {
-          headers: { 'Authorization': `Bearer ${token}` }
+        const checkUrl = (owner && repo)
+          ? `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
+          : 'https://api.github.com/user';
+        const testRes = await fetch(checkUrl, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json'
+          },
+          cache: 'no-store'
         });
 
         if (testRes.ok) {
-          const userData = await testRes.json();
+          const data = await testRes.json();
           statusBox.className = "p-2.5 rounded-lg text-[10px] border border-emerald-500/30 bg-emerald-950/20 text-emerald-400";
-          statusBox.innerHTML = `<strong>เชื่อมต่อ GitHub สำเร็จ!</strong><br>บัญชีผู้ใช้: @${userData.login}<br>สิทธิ์ของโทเค็นครอบคลุมสำหรับการเข้าถึงข้อมูลคลาวด์`;
+          if (owner && repo) {
+            const canPush = data.permissions ? Boolean(data.permissions.push) : true;
+            statusBox.innerHTML = `<strong>เชื่อมต่อ GitHub สำเร็จ!</strong><br>คลังเก็บโน้ต: ${escapeHtml(data.full_name)} (${data.private ? 'Private' : 'Public'})<br>สิทธิ์อ่าน/เขียนไฟล์: ${canPush ? 'พร้อมใช้งานครบถ้วน ✓' : 'อ่านได้อย่างเดียว (กรุณาเปิดสิทธิ์ repo)'}`;
+          } else {
+            statusBox.innerHTML = `<strong>เชื่อมต่อ GitHub สำเร็จ!</strong><br>บัญชีผู้ใช้: @${escapeHtml(data.login)}<br>สิทธิ์ของโทเค็นพร้อมสำหรับการเข้าถึงข้อมูลคลาวด์`;
+          }
           statusBox.classList.remove('hidden');
           showToast('เชื่อมต่อสำเร็จ!', 'success');
+        } else if (testRes.status === 401) {
+          throw new Error('Token ไม่ถูกต้องหรือหมดอายุ (HTTP 401)');
+        } else if (testRes.status === 404) {
+          throw new Error(`ไม่พบ Repository "${owner}/${repo}" หรือ Token ไม่มีสิทธิ์ repo (HTTP 404)`);
         } else {
           throw new Error(`รหัสสถานะ: HTTP ${testRes.status}`);
         }
       } catch (err) {
         statusBox.className = "p-2.5 rounded-lg text-[10px] border border-rose-500/30 bg-rose-950/20 text-rose-300";
-        statusBox.innerHTML = `<strong>ทดสอบการเชื่อมต่อล้มเหลว (Failed to fetch / HTTP Error):</strong><br>${err.message}<br><br><span class="text-slate-400">💡 การที่ 'Failed to fetch' เกิดขึ้นจากเบราว์เซอร์ มักมาจาก Brave Shields, AdBlockers, หรือส่วนขยายรักษาความปลอดภัยอื่นๆ บล็อกการเรียกใช้โดเมน api.github.com เพื่อรักษาความเป็นส่วนตัว คุณสามารถกดปุ่ม "เข้ารหัส & บันทึกตู้เซฟ" ถัดไปเพื่อทำการบันทึกใช้งานโดยตรงได้เลยทันทีโดยไม่ต้องผ่านตัวทดสอบนี้</span>`;
+        statusBox.innerHTML = `<strong>ทดสอบการเชื่อมต่อล้มเหลว:</strong><br>${escapeHtml(err.message)}`;
         statusBox.classList.remove('hidden');
-        showToast('เชื่อมต่อล้มเหลว ตรวจสอบข้อมูลแนะนำด้านล่าง', 'error');
+        showToast('เชื่อมต่อล้มเหลว ตรวจสอบข้อมูลด้านล่าง', 'error');
       }
     }
 
