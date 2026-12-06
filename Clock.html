@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chronos — นาฬิกาดิจิทัล นาฬิกาเข็ม และไทม์โซนโลก</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Thai', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts สำหรับภาษาไทยและรูปแบบตัวเลขดิจิทัลหลากหลายสไตล์ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Playfair+Display:wght@600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+
+    <style>
+        /* กำหนดตัวแปรสีสำหรับธีมต่างๆ */
+        :root, [data-theme="ocean"] {
+            --accent: #3b82f6;
+            --accent-soft: rgba(59, 130, 246, 0.14);
+            --accent-glow: rgba(59, 130, 246, 0.35);
+            --bg-orb-1: rgba(59, 130, 246, 0.16);
+            --bg-orb-2: rgba(14, 165, 233, 0.14);
+        }
+        [data-theme="cyber"] {
+            --accent: #a855f7;
+            --accent-soft: rgba(168, 85, 247, 0.15);
+            --accent-glow: rgba(168, 85, 247, 0.42);
+            --bg-orb-1: rgba(168, 85, 247, 0.18);
+            --bg-orb-2: rgba(236, 72, 153, 0.15);
+        }
+        [data-theme="emerald"] {
+            --accent: #10b981;
+            --accent-soft: rgba(16, 185, 129, 0.14);
+            --accent-glow: rgba(16, 185, 129, 0.35);
+            --bg-orb-1: rgba(16, 185, 129, 0.16);
+            --bg-orb-2: rgba(20, 184, 166, 0.14);
+        }
+        [data-theme="sunset"] {
+            --accent: #f97316;
+            --accent-soft: rgba(249, 115, 22, 0.15);
+            --accent-glow: rgba(249, 115, 22, 0.38);
+            --bg-orb-1: rgba(249, 115, 22, 0.16);
+            --bg-orb-2: rgba(245, 158, 11, 0.14);
+        }
+        [data-theme="rose"] {
+            --accent: #f43f5e;
+            --accent-soft: rgba(244, 63, 94, 0.15);
+            --accent-glow: rgba(244, 63, 94, 0.38);
+            --bg-orb-1: rgba(244, 63, 94, 0.16);
+            --bg-orb-2: rgba(236, 72, 153, 0.14);
+        }
+        [data-theme="minimal"] {
+            --accent: #475569;
+            --accent-soft: rgba(71, 85, 105, 0.14);
+            --accent-glow: rgba(100, 116, 139, 0.25);
+            --bg-orb-1: rgba(148, 163, 184, 0.14);
+            --bg-orb-2: rgba(100, 116, 139, 0.12);
+        }
+        .dark[data-theme="minimal"] {
+            --accent: #e2e8f0;
+            --accent-soft: rgba(226, 232, 240, 0.12);
+            --accent-glow: rgba(226, 232, 240, 0.25);
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans Thai', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* คลาสช่วยดึงสีธีม */
+        .theme-text { color: var(--accent); }
+        .theme-bg { background-color: var(--accent); }
+        .theme-bg-soft { background-color: var(--accent-soft); }
+        .theme-border { border-color: var(--accent); }
+
+        /* แสงฟุ้งด้านหลัง (Ambient Orbs) */
+        .ambient-orb-1 {
+            background: radial-gradient(circle, var(--bg-orb-1) 0%, transparent 70%);
+        }
+        .ambient-orb-2 {
+            background: radial-gradient(circle, var(--bg-orb-2) 0%, transparent 70%);
+        }
+
+        /* แสงเรืองของตัวเลขในโหมดมืด */
+        .dark .clock-glow {
+            text-shadow: 0 0 28px var(--accent-glow);
+        }
+
+        /* รูปแบบฟอนต์ตัวเลข 6 สไตล์ */
+        .digit-modern { font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
+        .digit-digital { font-family: 'Chakra Petch', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.03em; }
+        .digit-mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+        .digit-tech { font-family: 'Orbitron', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+        .digit-retro { font-family: 'Press Start 2P', monospace; font-variant-numeric: tabular-nums; }
+        .digit-elegant { font-family: 'Playfair Display', serif; font-variant-numeric: tabular-nums; }
+
+        /* ปรับขนาดฟอนต์พิกเซลไม่ให้ล้นจอ */
+        .digit-retro #hoursEl,
+        .digit-retro #minutesEl {
+            font-size: clamp(2.1rem, 7vw, 4.8rem) !important;
+            line-height: 1.25;
+        }
+        .digit-retro #colon1 {
+            font-size: clamp(1.8rem, 6vw, 4rem) !important;
+        }
+        .digit-retro #secondsEl {
+            font-size: clamp(1.1rem, 3vw, 2.2rem) !important;
+        }
+
+        /* จุดคั่นเวลากะพริบ */
+        .colon-dim {
+            opacity: 0.22;
+        }
+
+        /* โหมดเต็มหน้าจอ */
+        body.is-fullscreen #worldClocksSection,
+        body.is-fullscreen #mainHeader,
+        body.is-fullscreen #mobileNavBar {
+            display: none !important;
+        }
+        body.is-fullscreen main {
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+        body.is-fullscreen #mainClockWrapper {
+            min-height: calc(100vh - 2rem);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        body.is-fullscreen #exitFullscreenFloatingBtn {
+            display: flex;
+        }
+
+        /* สไตล์นาฬิกาเข็ม (Analog Clock) */
+        .analog-hand {
+            transform-origin: 120px 120px;
+        }
+        .analog-hand-tick {
+            transition: transform 0.12s cubic-bezier(0.4, 2.08, 0.55, 0.44);
+        }
+
+        /* แอนิเมชันสั่นเมื่อนาฬิกาปลุกหรือนับถอยหลังดัง */
+        @keyframes ringShake {
+            0%, 100% { transform: rotate(0deg); }
+            20% { transform: rotate(-12deg); }
+            40% { transform: rotate(12deg); }
+            60% { transform: rotate(-8deg); }
+            80% { transform: rotate(8deg); }
+        }
+        .animate-ring {
+            animation: ringShake 0.6s ease-in-out infinite;
+        }
+
+        /* วงแหวนความคืบหน้าของตัวนับถอยหลัง */
+        .timer-ring-circle {
+            transition: stroke-dashoffset 0.2s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* ซ่อนแถบเลื่อนแนวนอนแต่ยังเลื่อนได้ */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 selection:bg-blue-500/30 pb-20 md:pb-10 relative">
+
+    <!-- พื้นหลังแสงฟุ้งแบบ Ambient -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+        <div class="ambient-orb-1 absolute -top-32 -left-32 w-[28rem] h-[28rem] rounded-full blur-3xl"></div>
+        <div class="ambient-orb-2 absolute -bottom-32 -right-32 w-[28rem] h-[28rem] rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- ปุ่มลอยสำหรับออกจากโหมดเต็มหน้าจอ -->
+    <button id="exitFullscreenFloatingBtn" class="hidden fixed top-4 right-4 z-50 px-4 py-2 rounded-2xl bg-slate-900/80 dark:bg-white/15 backdrop-blur-md text-white text-xs font-medium items-center gap-2 hover:opacity-90 transition shadow-lg">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+        ออกจากเต็มหน้าจอ
+    </button>
+
+    <!-- ส่วนหัว (Header) -->
+    <header id="mainHeader" class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-950/80 border-b border-slate-200/70 dark:border-slate-800/70">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- โลโก้ -->
+            <div class="flex items-center gap-2.5 shrink-0">
+                <div class="w-9 h-9 rounded-xl theme-bg text-white flex items-center justify-center shadow-md">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">Chronos</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden lg:block">นาฬิกาโลก &amp; เครื่องมือจัดการเวลา</p>
+                </div>
+            </div>
+
+            <!-- แถบเลือกโหมดการทำงาน (Desktop) -->
+            <nav class="hidden md:flex items-center gap-1 p-1 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800">
+                <button data-tab-btn="clock" class="nav-tab-btn px-4 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-1.5">
+                    <span>🕒</span> นาฬิกา
+                </button>
+                <button data-tab-btn="stopwatch" class="nav-tab-btn px-4 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-1.5">
+                    <span>⏱️</span> จับเวลา
+                </button>
+                <button data-tab-btn="timer" class="nav-tab-btn px-4 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-1.5">
+                    <span>⏳</span> นับถอยหลัง
+                </button>
+                <button data-tab-btn="alarm" class="nav-tab-btn px-4 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-1.5 relative">
+                    <span>⏰</span> ตั้งปลุก
+                    <span id="alarmCountBadge" class="hidden ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold theme-bg text-white leading-none">0</span>
+                </button>
+            </nav>
+
+            <!-- ปุ่มควบคุมด้านขวา -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- ปุ่มสลับโหมดมืด/สว่าง -->
+                <button id="headerThemeToggle" title="สลับโหมดมืด/สว่าง" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-800 transition">
+                    <svg id="iconSun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg id="iconMoon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
+
+                <!-- ปุ่มโหมดเต็มหน้าจอ -->
+                <button id="fullscreenBtn" title="โหมดเต็มหน้าจอ" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-800 transition hidden sm:flex">
+                    <svg class="w-5 h-5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                    </svg>
+                </button>
+
+                <!-- ปุ่มเปิดแผงตั้งค่า -->
+                <button id="openSettingsBtn" class="px-3.5 py-2.5 rounded-xl theme-bg text-white text-xs sm:text-sm font-medium shadow-sm hover:opacity-95 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="hidden sm:inline">ปรับแต่ง</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- แถบเลือกโหมดการทำงานสำหรับมือถือ (Bottom Navigation Bar) -->
+    <nav id="mobileNavBar" class="md:hidden fixed bottom-0 left-0 right-0 z-30 backdrop-blur-lg bg-white/95 dark:bg-slate-950/95 border-t border-slate-200 dark:border-slate-800 px-2 py-1.5">
+        <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+            <button data-tab-btn="clock" class="mobile-tab-btn py-2 rounded-xl text-xs font-medium flex flex-col items-center gap-0.5 transition">
+                <span class="text-base">🕒</span>
+                <span>นาฬิกา</span>
+            </button>
+            <button data-tab-btn="stopwatch" class="mobile-tab-btn py-2 rounded-xl text-xs font-medium flex flex-col items-center gap-0.5 transition">
+                <span class="text-base">⏱️</span>
+                <span>จับเวลา</span>
+            </button>
+            <button data-tab-btn="timer" class="mobile-tab-btn py-2 rounded-xl text-xs font-medium flex flex-col items-center gap-0.5 transition">
+                <span class="text-base">⏳</span>
+                <span>นับถอยหลัง</span>
+            </button>
+            <button data-tab-btn="alarm" class="mobile-tab-btn py-2 rounded-xl text-xs font-medium flex flex-col items-center gap-0.5 transition relative">
+                <span class="text-base">⏰</span>
+                <span>ตั้งปลุก</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- เนื้อหาหลัก -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
+
+        <!-- =================================================================== -->
+        <!-- โหมดที่ 1: นาฬิกาหลัก & นาฬิกาโลก -->
+        <!-- =================================================================== -->
+        <div id="tab-clock" class="tab-panel space-y-8">
+            <!-- ส่วนนาฬิกาหลัก -->
+            <section id="mainClockWrapper" class="w-full">
+                <div class="w-full relative rounded-3xl bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-xl shadow-slate-200/40 dark:shadow-black/30 p-6 sm:p-10 md:p-12 transition-all">
+
+                    <!-- แถบข้อมูลไทม์โซนด้านบนของการ์ด -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 sm:mb-8">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <!-- ปุ่มเลือกไทม์โซนหลัก -->
+                            <button id="changeMainTzBtn" class="group flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 transition">
+                                <span id="mainDayNightIcon" class="text-lg">☀️</span>
+                                <div class="text-left">
+                                    <div id="mainTzCity" class="text-sm font-semibold leading-tight">กำลังโหลด...</div>
+                                    <div id="mainTzCode" class="text-[11px] text-slate-500 dark:text-slate-400">UTC+07:00</div>
+                                </div>
+                                <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 ml-1 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </button>
+
+                            <!-- ปุ่มกลับไปใช้เวลาอุปกรณ์ (แสดงเมื่อเลือกไทม์โซนอื่น) -->
+                            <button id="resetLocalTzBtn" class="hidden px-3 py-2 rounded-2xl text-xs font-medium theme-bg-soft theme-text hover:opacity-85 transition flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                                ใช้เวลาอุปกรณ์
+                            </button>
+                        </div>
+
+                        <!-- ป้ายสถานะเวลาท้องถิ่น / ช่วงเวลา -->
+                        <div class="flex items-center gap-2 self-start sm:self-auto">
+                            <span id="localBadge" class="px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                เวลาของอุปกรณ์นี้
+                            </span>
+                            <span id="dayPeriodBadge" class="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                กลางวัน
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- พื้นที่แสดงหน้าปัดนาฬิกา (รองรับทั้งแบบเข็ม แบบดิจิทัล และแบบผสม) -->
+                    <div class="flex flex-col items-center justify-center py-4 sm:py-6 text-center">
+                        <div id="clockFaceContainer" class="flex flex-col lg:flex-row items-center justify-center gap-6 sm:gap-10 w-full">
+
+                            <!-- นาฬิกาเข็ม (Analog Clock SVG) -->
+                            <div id="analogClockWrapper" class="hidden flex-col items-center justify-center shrink-0">
+                                <div class="relative w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 rounded-full shadow-inner bg-slate-50/90 dark:bg-slate-950/80 border-4 border-slate-200 dark:border-slate-800 flex items-center justify-center">
+                                    <svg id="analogSvg" viewBox="0 0 240 240" class="w-full h-full">
+                                        <!-- กรอบและขีดบอกเวลาจะถูกสร้างแบบไดนามิกตามสไตล์หน้าปัด -->
+                                        <g id="analogFaceMarks"></g>
+                                        <!-- เข็มชั่วโมง -->
+                                        <line id="handHour" x1="120" y1="120" x2="120" y2="66" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" class="analog-hand text-slate-800 dark:text-slate-100"/>
+                                        <!-- เข็มนาที -->
+                                        <line id="handMinute" x1="120" y1="120" x2="120" y2="42" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" class="analog-hand text-slate-600 dark:text-slate-300"/>
+                                        <!-- เข็มวินาที -->
+                                        <g id="handSecondGroup" class="analog-hand">
+                                            <line x1="120" y1="140" x2="120" y2="32" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/>
+                                            <circle cx="120" cy="120" r="4.5" fill="var(--accent)"/>
+                                        </g>
+                                        <!-- จุดศูนย์กลาง -->
+                                        <circle cx="120" cy="120" r="3" class="fill-white dark:fill-slate-900"/>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- ตัวเลขนาฬิกาดิจิทัลขนาดใหญ่ -->
+                            <div id="digitalClockWrapper" class="flex flex-col items-center justify-center">
+                                <div id="clockDisplay" class="digit-modern clock-glow flex items-baseline justify-center flex-wrap gap-x-1 sm:gap-x-2 select-none transition-all duration-300">
+                                    <span id="hoursEl" class="text-6xl sm:text-8xl md:text-9xl font-bold tracking-tight theme-text">00</span>
+                                    <span id="colon1" class="text-5xl sm:text-7xl md:text-8xl font-bold text-slate-400 dark:text-slate-500 transition-opacity duration-200">:</span>
+                                    <span id="minutesEl" class="text-6xl sm:text-8xl md:text-9xl font-bold tracking-tight theme-text">00</span>
+
+                                    <!-- ส่วนวินาทีและ AM/PM -->
+                                    <div class="flex flex-col items-start justify-end ml-1.5 sm:ml-3 self-end pb-1.5 sm:pb-3 md:pb-4">
+                                        <span id="ampmEl" class="hidden text-lg sm:text-2xl md:text-3xl font-bold text-slate-500 dark:text-slate-400 leading-none mb-1">AM</span>
+                                        <div id="secondsContainer" class="flex items-baseline">
+                                            <span id="colon2" class="text-2xl sm:text-4xl md:text-5xl font-semibold text-slate-400 dark:text-slate-500 mr-0.5 transition-opacity duration-200">:</span>
+                                            <span id="secondsEl" class="text-3xl sm:text-5xl md:text-6xl font-semibold text-slate-600 dark:text-slate-300">00</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- แสดงวันที่ (สามารถเปิด/ปิดได้) -->
+                        <div id="dateContainer" class="mt-5 sm:mt-6 flex flex-col items-center gap-1 transition-all">
+                            <p id="dateDisplay" class="text-base sm:text-xl md:text-2xl font-medium text-slate-700 dark:text-slate-200">
+                                กำลังโหลดวันที่...
+                            </p>
+                            <p id="weekInfoDisplay" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                                สัปดาห์ที่ 1 ของปี
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- แถบปุ่มสลับตั้งค่าด่วน (Quick Controls) -->
+                    <div class="mt-6 sm:mt-8 pt-6 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                        <button id="quickClockModeBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium theme-bg-soft theme-text hover:opacity-90 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span id="quickClockModeLabel">แบบ: ดิจิทัล</span>
+                        </button>
+
+                        <button id="quickFormatBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full theme-bg"></span>
+                            <span id="quickFormatLabel">รูปแบบ 24 ชม.</span>
+                        </button>
+
+                        <button id="quickDateBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4 theme-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            <span id="quickDateLabel">แสดงวันที่: เปิด</span>
+                        </button>
+
+                        <button id="quickSecondsBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4 theme-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span id="quickSecondsLabel">วินาที: เปิด</span>
+                        </button>
+
+                        <button id="quickFontBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4 theme-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"/>
+                            </svg>
+                            <span id="quickFontLabel">ตัวเลข: ทันสมัย</span>
+                        </button>
+
+                        <button id="quickThemeBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+                            <span class="w-3.5 h-3.5 rounded-full theme-bg inline-block border border-white/40"></span>
+                            <span>สลับธีมสี</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ส่วนนาฬิกาโลกหลายไทม์โซน (World Clocks) -->
+            <section id="worldClocksSection" class="space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold tracking-tight">นาฬิกาโลก</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">ติดตามเวลาในเมืองสำคัญทั่วโลกพร้อมกัน (แตะที่การ์ดเพื่อตั้งเป็นนาฬิกาหลัก)</p>
+                    </div>
+                    <button id="addWorldClockBtn" class="px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-sm text-xs sm:text-sm font-medium transition flex items-center gap-2 shrink-0">
+                        <svg class="w-4 h-4 theme-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        เพิ่มไทม์โซน
+                    </button>
+                </div>
+
+                <!-- กริดแสดงการ์ดนาฬิกาโลก -->
+                <div id="worldClocksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- การ์ดจะถูกสร้างด้วย JavaScript -->
+                </div>
+            </section>
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- โหมดที่ 2: นาฬิกาจับเวลา (Stopwatch) -->
+        <!-- =================================================================== -->
+        <section id="tab-stopwatch" class="tab-panel hidden space-y-6">
+            <div class="rounded-3xl bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-xl p-6 sm:p-10 text-center">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium theme-bg-soft theme-text mb-6">
+                    <span>⏱️</span> นาฬิกาจับเวลาความละเอียดสูง
+                </div>
+
+                <!-- ตัวเลขจับเวลา -->
+                <div id="swDisplay" class="digit-mono clock-glow flex items-baseline justify-center gap-1 select-none my-4 sm:my-8">
+                    <span id="swMainTime" class="text-5xl sm:text-7xl md:text-8xl font-bold theme-text tracking-tight">00:00:00</span>
+                    <span id="swMsTime" class="text-2xl sm:text-4xl md:text-5xl font-semibold text-slate-400 dark:text-slate-500">.00</span>
+                </div>
+
+                <!-- ปุ่มควบคุมจับเวลา -->
+                <div class="flex flex-wrap items-center justify-center gap-3 mt-8">
+                    <button id="swStartPauseBtn" class="px-8 py-3.5 rounded-2xl theme-bg text-white font-semibold text-base shadow-lg hover:opacity-95 active:scale-95 transition min-w-[145px]">
+                        เริ่มจับเวลา
+                    </button>
+                    <button id="swLapBtn" disabled class="px-6 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium text-base transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        บันทึกรอบ (Lap)
+                    </button>
+                    <button id="swResetBtn" disabled class="px-6 py-3.5 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 font-medium text-base transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        รีเซ็ต
+                    </button>
+                </div>
+            </div>
+
+            <!-- ตารางบันทึกรอบ (Lap Times) -->
+            <div id="swLapsCard" class="hidden rounded-3xl bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-base">บันทึกเวลาแต่ละรอบ</h3>
+                    <span id="swLapCount" class="text-xs text-slate-500 dark:text-slate-400">0 รอบ</span>
+                </div>
+                <div class="overflow-y-auto max-h-72">
+                    <table class="w-full text-sm">
+                        <thead class="text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                            <tr>
+                                <th class="py-2 text-left">รอบที่</th>
+                                <th class="py-2 text-right">เวลารอบนี้</th>
+                                <th class="py-2 text-right">เวลารวม</th>
+                            </tr>
+                        </thead>
+                        <tbody id="swLapsList" class="divide-y divide-slate-100 dark:divide-slate-800/70 tabular-nums"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- โหมดที่ 3: นับถอยหลัง (Timer) -->
+        <!-- =================================================================== -->
+        <section id="tab-timer" class="tab-panel hidden space-y-6">
+            <div class="rounded-3xl bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-xl p-6 sm:p-10 text-center">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium theme-bg-soft theme-text mb-6">
+                    <span>⏳</span> ตัวนับเวลาถอยหลัง
+                </div>
+
+                <!-- วงแหวนความคืบหน้าและตัวเลขเวลาที่เหลือ -->
+                <div class="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto my-4 flex items-center justify-center">
+                    <svg class="w-full h-full" viewBox="0 0 240 240">
+                        <circle cx="120" cy="120" r="106" fill="none" stroke="currentColor" stroke-width="10" class="text-slate-200 dark:text-slate-800"/>
+                        <circle id="timerProgressCircle" cx="120" cy="120" r="106" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="666.01" stroke-dashoffset="0" class="timer-ring-circle"/>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <div id="timerDisplay" class="digit-mono text-4xl sm:text-5xl font-bold theme-text tracking-tight">00:05:00</div>
+                        <div id="timerStatusText" class="text-xs text-slate-500 dark:text-slate-400 mt-2">พร้อมเริ่มนับถอยหลัง</div>
+                    </div>
+                </div>
+
+                <!-- ช่องตั้งค่าชั่วโมง / นาที / วินาที -->
+                <div id="timerInputsRow" class="flex items-center justify-center gap-3 sm:gap-4 my-6">
+                    <div class="flex flex-col items-center">
+                        <label class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">ชั่วโมง</label>
+                        <input id="timerInHours" type="number" min="0" max="99" value="0" class="w-20 text-center text-xl font-bold py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <span class="text-2xl font-bold text-slate-400 mt-4">:</span>
+                    <div class="flex flex-col items-center">
+                        <label class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">นาที</label>
+                        <input id="timerInMinutes" type="number" min="0" max="59" value="5" class="w-20 text-center text-xl font-bold py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <span class="text-2xl font-bold text-slate-400 mt-4">:</span>
+                    <div class="flex flex-col items-center">
+                        <label class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">วินาที</label>
+                        <input id="timerInSeconds" type="number" min="0" max="59" value="0" class="w-20 text-center text-xl font-bold py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <!-- ปุ่มตั้งเวลาด่วน (Presets) -->
+                <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
+                    <button onclick="setTimerPreset(0, 1, 0)" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">1 นาที</button>
+                    <button onclick="setTimerPreset(0, 3, 0)" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">3 นาที</button>
+                    <button onclick="setTimerPreset(0, 5, 0)" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">5 นาที</button>
+                    <button onclick="setTimerPreset(0, 10, 0)" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">10 นาที</button>
+                    <button onclick="setTimerPreset(0, 15, 0)" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">15 นาที</button>
+                    <button onclick="setTimerPreset(0, 25, 0)" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">25 นาที (Pomodoro)</button>
+                    <button onclick="setTimerPreset(1, 0, 0)" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">1 ชั่วโมง</button>
+                </div>
+
+                <!-- ปุ่มควบคุมตัวนับถอยหลัง -->
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="timerStartPauseBtn" class="px-8 py-3.5 rounded-2xl theme-bg text-white font-semibold text-base shadow-lg hover:opacity-95 active:scale-95 transition min-w-[145px]">
+                        เริ่มนับถอยหลัง
+                    </button>
+                    <button id="timerResetBtn" class="px-6 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium text-base transition">
+                        รีเซ็ต
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- โหมดที่ 4: ตั้งปลุก (Alarm) -->
+        <!-- =================================================================== -->
+        <section id="tab-alarm" class="tab-panel hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- การ์ดสร้างนาฬิกาปลุกใหม่ -->
+                <div class="lg:col-span-5 rounded-3xl bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-xl p-6 space-y-5">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2"><span>⏰</span> เพิ่มการตั้งปลุก</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">ระบบจะปลุกตามเวลาของไทม์โซนหลักที่เลือกไว้ (<span id="alarmTzHint" class="font-medium theme-text">-</span>)</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">เวลาที่ต้องการปลุก</label>
+                            <input id="alarmTimeInput" type="time" value="07:00" class="w-full text-3xl font-bold text-center py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">ป้ายกำกับ (Label)</label>
+                            <input id="alarmLabelInput" type="text" placeholder="เช่น ตื่นนอน, ประชุมทีม, พักสายตา..." class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-blue-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">เสียงปลุก</label>
+                            <div class="flex gap-2">
+                                <select id="alarmSoundSelect" class="flex-1 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-blue-500">
+                                    <option value="beep">ดิจิทัลบี๊บ (Digital Beep)</option>
+                                    <option value="chime">ระฆังนุ่มนวล (Soft Chime)</option>
+                                    <option value="radar">เรดาร์ปลุก (Radar Pulse)</option>
+                                    <option value="melody">เมโลดี้เช้าสดใส (Morning Melody)</option>
+                                </select>
+                                <button id="testSoundBtn" type="button" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-medium transition shrink-0">
+                                    🔊 ทดสอบ
+                                </button>
+                            </div>
+                        </div>
+
+                        <button id="addAlarmBtn" class="w-full py-3.5 rounded-2xl theme-bg text-white font-semibold shadow-lg hover:opacity-95 active:scale-[0.99] transition">
+                            + บันทึกการตั้งปลุก
+                        </button>
+                    </div>
+                </div>
+
+                <!-- รายการนาฬิกาปลุกทั้งหมด -->
+                <div class="lg:col-span-7 rounded-3xl bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-xl p-6 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-lg">รายการตั้งปลุกของคุณ</h3>
+                            <p id="alarmCurrentTimeRef" class="text-xs text-slate-500 dark:text-slate-400">เวลาปัจจุบัน: --:--:--</p>
+                        </div>
+                        <span id="alarmListSummary" class="text-xs px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0 รายการ</span>
+                    </div>
+
+                    <div id="alarmListContainer" class="space-y-3 flex-1">
+                        <!-- สร้างรายการด้วย JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- แผงตั้งค่าด้านข้าง (Settings Drawer) -->
+    <div id="settingsOverlay" class="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300"></div>
+    <aside id="settingsDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-sm bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <!-- หัวแผงตั้งค่า -->
+        <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+            <div>
+                <h2 class="font-bold text-lg">ตั้งค่าและปรับแต่ง</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">ปรับธีม หน้าปัด ตัวเลข และการแสดงผล</p>
+            </div>
+            <button id="closeSettingsBtn" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- เนื้อหาแผงตั้งค่า -->
+        <div class="p-5 overflow-y-auto space-y-6 flex-1">
+            <!-- โหมดแสดงผล มืด/สว่าง -->
+            <div class="space-y-2.5">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">โหมดหน้าจอ</label>
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                    <button id="btnLightMode" class="py-2 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2">
+                        ☀️ โหมดสว่าง
+                    </button>
+                    <button id="btnDarkMode" class="py-2 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2">
+                        🌙 โหมดมืด
+                    </button>
+                </div>
+            </div>
+
+            <!-- รูปแบบหน้าปัดหลัก (ดิจิทัล / เข็ม / ทั้งคู่) -->
+            <div class="space-y-2.5">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">ประเภทนาฬิกาหลัก</label>
+                <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                    <button id="modeDigitalBtn" class="py-2 rounded-xl text-xs font-medium transition">ดิจิทัล</button>
+                    <button id="modeAnalogBtn" class="py-2 rounded-xl text-xs font-medium transition">นาฬิกาเข็ม</button>
+                    <button id="modeBothBtn" class="py-2 rounded-xl text-xs font-medium transition">ทั้งสองแบบ</button>
+                </div>
+            </div>
+
+            <!-- สไตล์หน้าปัดนาฬิกาเข็ม -->
+            <div class="space-y-2.5">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">รูปแบบหน้าปัดนาฬิกาเข็ม</label>
+                <div id="analogStylePickerGrid" class="grid grid-cols-2 gap-2">
+                    <!-- สร้างด้วย JS -->
+                </div>
+            </div>
+
+            <!-- ธีมสี -->
+            <div class="space-y-2.5">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">ธีมสี</label>
+                <div id="themePickerGrid" class="grid grid-cols-3 gap-2">
+                    <!-- สร้างด้วย JS -->
+                </div>
+            </div>
+
+            <!-- รูปแบบตัวเลข (Font) -->
+            <div class="space-y-2.5">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">รูปแบบตัวเลขดิจิทัล</label>
+                <div id="fontPickerGrid" class="grid grid-cols-2 gap-2">
+                    <!-- สร้างด้วย JS -->
+                </div>
+            </div>
+
+            <!-- ตัวเลือกการแสดงผลเวลาและวันที่ -->
+            <div class="space-y-2.5">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">การแสดงผลเวลาและวันที่</label>
+
+                <!-- สวิตช์ 24 ชม. -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60">
+                    <div>
+                        <div class="text-sm font-medium">รูปแบบ 24 ชั่วโมง</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">ปิดเพื่อใช้แบบ 12 ชม. (AM / PM)</div>
+                    </div>
+                    <input id="toggle24h" type="checkbox" class="w-5 h-5 accent-blue-500 cursor-pointer rounded">
+                </div>
+
+                <!-- สวิตช์แสดงวันที่ -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60">
+                    <div>
+                        <div class="text-sm font-medium">แสดงวันที่</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">เปิด/ปิด การแสดงวัน เดือน ปี</div>
+                    </div>
+                    <input id="toggleDate" type="checkbox" class="w-5 h-5 accent-blue-500 cursor-pointer rounded">
+                </div>
+
+                <!-- สวิตช์ปี พ.ศ. -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60">
+                    <div>
+                        <div class="text-sm font-medium">แสดงปีพุทธศักราช (พ.ศ.)</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">ปิดเพื่อแสดงปีคริสต์ศักราช (ค.ศ.)</div>
+                    </div>
+                    <input id="toggleThaiEra" type="checkbox" class="w-5 h-5 accent-blue-500 cursor-pointer rounded">
+                </div>
+
+                <!-- สวิตช์แสดงวินาที -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60">
+                    <div>
+                        <div class="text-sm font-medium">แสดงวินาที</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">แสดงตัวเลขและเข็มวินาทีแบบเรียลไทม์</div>
+                    </div>
+                    <input id="toggleSeconds" type="checkbox" class="w-5 h-5 accent-blue-500 cursor-pointer rounded">
+                </div>
+
+                <!-- สวิตช์เข็มวินาทีเดินเรียบ -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60">
+                    <div>
+                        <div class="text-sm font-medium">เข็มวินาทีเดินเรียบ (Sweep)</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">ปิดเพื่อเดินเป็นจังหวะทีละ 1 วินาที</div>
+                    </div>
+                    <input id="toggleSmoothSweep" type="checkbox" class="w-5 h-5 accent-blue-500 cursor-pointer rounded">
+                </div>
+
+                <!-- สวิตช์จุดคั่นกะพริบ -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60">
+                    <div>
+                        <div class="text-sm font-medium">จุดคั่นเวลากะพริบ (:)</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">กะพริบตามจังหวะวินาที</div>
+                    </div>
+                    <input id="toggleBlink" type="checkbox" class="w-5 h-5 accent-blue-500 cursor-pointer rounded">
+                </div>
+            </div>
+        </div>
+
+        <!-- ปุ่มรีเซ็ตการตั้งค่า -->
+        <div class="p-4 border-t border-slate-200 dark:border-slate-800 shrink-0">
+            <button id="resetSettingsBtn" class="w-full py-2.5 rounded-2xl text-sm font-medium text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 transition">
+                รีเซ็ตการตั้งค่าทั้งหมด
+            </button>
+        </div>
+    </aside>
+
+    <!-- หน้าต่างเลือกไทม์โซน (Timezone Picker Modal) -->
+    <div id="tzModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="w-full max-w-lg max-h-[85vh] rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+            <!-- หัวหน้าต่าง -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <h3 id="tzModalTitle" class="font-bold text-base sm:text-lg">เลือกไทม์โซน</h3>
+                <button id="closeTzModalBtn" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- ช่องค้นหาและตัวกรองภูมิภาค -->
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3 shrink-0">
+                <div class="relative">
+                    <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input id="tzSearchInput" type="text" placeholder="พิมพ์ค้นหา เช่น กรุงเทพ, โตเกียว, London, New York..." class="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-blue-500 focus:outline-none text-sm">
+                </div>
+                <!-- ปุ่มกรองตามภูมิภาค -->
+                <div id="tzRegionFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <!-- สร้างด้วย JS -->
+                </div>
+            </div>
+
+            <!-- รายการไทม์โซน -->
+            <div id="tzListContainer" class="p-3 overflow-y-auto space-y-1.5 flex-1">
+                <!-- สร้างรายการด้วย JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- หน้าต่างแจ้งเตือนเมื่อนาฬิกาปลุกหรือนับถอยหลังดัง (Ringing Modal) -->
+    <div id="ringingModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+        <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-8 text-center space-y-5">
+            <div id="ringingIcon" class="text-6xl inline-block animate-ring">⏰</div>
+            <div>
+                <h3 id="ringingTitle" class="text-2xl font-bold">ได้เวลาแล้ว!</h3>
+                <p id="ringingSubtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-1">การแจ้งเตือนนาฬิกาปลุก</p>
+            </div>
+            <div class="flex flex-col gap-2.5 pt-2">
+                <button id="stopRingingBtn" class="w-full py-3.5 rounded-2xl theme-bg text-white font-semibold shadow-lg hover:opacity-95 transition">
+                    ปิดเสียงแจ้งเตือน
+                </button>
+                <button id="snoozeRingingBtn" class="hidden w-full py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium text-sm transition">
+                    เลื่อนปลุกอีก 5 นาที (Snooze)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- กล่องแจ้งเตือน (Toast Notification) -->
+    <div id="toastEl" class="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2">
+        ข้อความแจ้งเตือน
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. ข้อมูลพื้นฐาน: ไทม์โซนทั่วโลก, ธีมสี, ฟอนต์ตัวเลข และสไตล์หน้าปัดเข็ม
+         * ============================================================================
+         */
+        let DEVICE_TIMEZONE = 'Asia/Bangkok';
+        try {
+            DEVICE_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Bangkok';
+        } catch (e) {
+            DEVICE_TIMEZONE = 'Asia/Bangkok';
+        }
+
+        // รายชื่อไทม์โซนเมืองหลวงและเมืองสำคัญครบทุกภูมิภาคทั่วโลก (กว่า 90 เมือง)
+        const TIMEZONES = [
+            // เอเชียตะวันออกเฉียงใต้ & เอเชียตะวันออก
+            { tz: 'Asia/Bangkok', th: 'กรุงเทพมหานคร', en: 'Bangkok', country: 'ไทย', region: 'เอเชีย' },
+            { tz: 'Asia/Singapore', th: 'สิงคโปร์', en: 'Singapore', country: 'สิงคโปร์', region: 'เอเชีย' },
+            { tz: 'Asia/Kuala_Lumpur', th: 'กัวลาลัมเปอร์', en: 'Kuala Lumpur', country: 'มาเลเซีย', region: 'เอเชีย' },
+            { tz: 'Asia/Jakarta', th: 'จาการ์ตา', en: 'Jakarta', country: 'อินโดนีเซีย', region: 'เอเชีย' },
+            { tz: 'Asia/Makassar', th: 'บาหลี / มากัสซาร์', en: 'Bali / Makassar', country: 'อินโดนีเซีย', region: 'เอเชีย' },
+            { tz: 'Asia/Ho_Chi_Minh', th: 'โฮจิมินห์ / ฮานอย', en: 'Ho Chi Minh / Hanoi', country: 'เวียดนาม', region: 'เอเชีย' },
+            { tz: 'Asia/Phnom_Penh', th: 'พนมเปญ', en: 'Phnom Penh', country: 'กัมพูชา', region: 'เอเชีย' },
+            { tz: 'Asia/Vientiane', th: 'เวียงจันทน์', en: 'Vientiane', country: 'ลาว', region: 'เอเชีย' },
+            { tz: 'Asia/Yangon', th: 'ย่างกุ้ง', en: 'Yangon', country: 'เมียนมา', region: 'เอเชีย' },
+            { tz: 'Asia/Manila', th: 'มะนิลา', en: 'Manila', country: 'ฟิลิปปินส์', region: 'เอเชีย' },
+            { tz: 'Asia/Brunei', th: 'บันดาร์เสรีเบกาวัน', en: 'Bandar Seri Begawan', country: 'บรูไน', region: 'เอเชีย' },
+            { tz: 'Asia/Tokyo', th: 'โตเกียว', en: 'Tokyo', country: 'ญี่ปุ่น', region: 'เอเชีย' },
+            { tz: 'Asia/Seoul', th: 'โซล', en: 'Seoul', country: 'เกาหลีใต้', region: 'เอเชีย' },
+            { tz: 'Asia/Hong_Kong', th: 'ฮ่องกง', en: 'Hong Kong', country: 'ฮ่องกง', region: 'เอเชีย' },
+            { tz: 'Asia/Taipei', th: 'ไทเป', en: 'Taipei', country: 'ไต้หวัน', region: 'เอเชีย' },
+            { tz: 'Asia/Shanghai', th: 'เซี่ยงไฮ้ / ปักกิ่ง', en: 'Shanghai / Beijing', country: 'จีน', region: 'เอเชีย' },
+            { tz: 'Asia/Ulaanbaatar', th: 'อูลานบาตอร์', en: 'Ulaanbaatar', country: 'มองโกเลีย', region: 'เอเชีย' },
+            // เอเชียใต้ & เอเชียกลาง
+            { tz: 'Asia/Kolkata', th: 'นิวเดลี / มุมไบ', en: 'New Delhi / Mumbai', country: 'อินเดีย', region: 'เอเชีย' },
+            { tz: 'Asia/Kathmandu', th: 'กาฐมาณฑุ', en: 'Kathmandu', country: 'เนปาล', region: 'เอเชีย' },
+            { tz: 'Asia/Dhaka', th: 'ธากา', en: 'Dhaka', country: 'บังกลาเทศ', region: 'เอเชีย' },
+            { tz: 'Asia/Colombo', th: 'โคลัมโบ', en: 'Colombo', country: 'ศรีลังกา', region: 'เอเชีย' },
+            { tz: 'Asia/Karachi', th: 'การาจี / อิสลามาบัด', en: 'Karachi', country: 'ปากีสถาน', region: 'เอเชีย' },
+            { tz: 'Asia/Almaty', th: 'อัลมาตี', en: 'Almaty', country: 'คาซัคสถาน', region: 'เอเชีย' },
+            { tz: 'Asia/Tashkent', th: 'ทาชเคนต์', en: 'Tashkent', country: 'อุซเบกิสถาน', region: 'เอเชีย' },
+            { tz: 'Asia/Vladivostok', th: 'วลาดิวอสตอค', en: 'Vladivostok', country: 'รัสเซีย', region: 'เอเชีย' },
+
+            // ตะวันออกกลาง
+            { tz: 'Asia/Dubai', th: 'ดูไบ / อาบูดาบี', en: 'Dubai / Abu Dhabi', country: 'สหรัฐอาหรับเอมิเรตส์', region: 'ตะวันออกกลาง' },
+            { tz: 'Asia/Riyadh', th: 'ริยาด', en: 'Riyadh', country: 'ซาอุดีอาระเบีย', region: 'ตะวันออกกลาง' },
+            { tz: 'Asia/Qatar', th: 'โดฮา', en: 'Doha', country: 'กาตาร์', region: 'ตะวันออกกลาง' },
+            { tz: 'Asia/Kuwait', th: 'คูเวตซิตี', en: 'Kuwait City', country: 'คูเวต', region: 'ตะวันออกกลาง' },
+            { tz: 'Asia/Muscat', th: 'มัสกัต', en: 'Muscat', country: 'โอมาน', region: 'ตะวันออกกลาง' },
+            { tz: 'Asia/Jerusalem', th: 'เยรูซาเล็ม / เทลอาวีฟ', en: 'Jerusalem / Tel Aviv', country: 'อิสราเอล', region: 'ตะวันออกกลาง' },
+            { tz: 'Asia/Tehran', th: 'เตหะราน', en: 'Tehran', country: 'อิหร่าน', region: 'ตะวันออกกลาง' },
+            { tz: 'Asia/Amman', th: 'อัมมาน', en: 'Amman', country: 'จอร์แดน', region: 'ตะวันออกกลาง' },
+
+            // ยุโรป
+            { tz: 'Europe/London', th: 'ลอนดอน', en: 'London', country: 'สหราชอาณาจักร', region: 'ยุโรป' },
+            { tz: 'Europe/Dublin', th: 'ดับลิน', en: 'Dublin', country: 'ไอร์แลนด์', region: 'ยุโรป' },
+            { tz: 'Europe/Lisbon', th: 'ลิสบอน', en: 'Lisbon', country: 'โปรตุเกส', region: 'ยุโรป' },
+            { tz: 'Atlantic/Reykjavik', th: 'เรคยาวิก', en: 'Reykjavik', country: 'ไอซ์แลนด์', region: 'ยุโรป' },
+            { tz: 'Europe/Paris', th: 'ปารีส', en: 'Paris', country: 'ฝรั่งเศส', region: 'ยุโรป' },
+            { tz: 'Europe/Berlin', th: 'เบอร์ลิน / แฟรงก์เฟิร์ต', en: 'Berlin / Frankfurt', country: 'เยอรมนี', region: 'ยุโรป' },
+            { tz: 'Europe/Zurich', th: 'ซูริก / เจนีวา', en: 'Zurich / Geneva', country: 'สวิตเซอร์แลนด์', region: 'ยุโรป' },
+            { tz: 'Europe/Rome', th: 'โรม / มิลาน', en: 'Rome / Milan', country: 'อิตาลี', region: 'ยุโรป' },
+            { tz: 'Europe/Madrid', th: 'มาดริด / บาร์เซโลนา', en: 'Madrid / Barcelona', country: 'สเปน', region: 'ยุโรป' },
+            { tz: 'Europe/Amsterdam', th: 'อัมสเตอร์ดัม', en: 'Amsterdam', country: 'เนเธอร์แลนด์', region: 'ยุโรป' },
+            { tz: 'Europe/Brussels', th: 'บรัสเซลส์', en: 'Brussels', country: 'เบลเยียม', region: 'ยุโรป' },
+            { tz: 'Europe/Vienna', th: 'เวียนนา', en: 'Vienna', country: 'ออสเตรีย', region: 'ยุโรป' },
+            { tz: 'Europe/Prague', th: 'ปราก', en: 'Prague', country: 'เช็กเกีย', region: 'ยุโรป' },
+            { tz: 'Europe/Warsaw', th: 'วอร์ซอ', en: 'Warsaw', country: 'โปแลนด์', region: 'ยุโรป' },
+            { tz: 'Europe/Budapest', th: 'บูดาเปสต์', en: 'Budapest', country: 'ฮังการี', region: 'ยุโรป' },
+            { tz: 'Europe/Stockholm', th: 'สตอกโฮล์ม', en: 'Stockholm', country: 'สวีเดน', region: 'ยุโรป' },
+            { tz: 'Europe/Oslo', th: 'ออสโล', en: 'Oslo', country: 'นอร์เวย์', region: 'ยุโรป' },
+            { tz: 'Europe/Copenhagen', th: 'โคเปนเฮเกน', en: 'Copenhagen', country: 'เดนมาร์ก', region: 'ยุโรป' },
+            { tz: 'Europe/Helsinki', th: 'เฮลซิงกิ', en: 'Helsinki', country: 'ฟินแลนด์', region: 'ยุโรป' },
+            { tz: 'Europe/Athens', th: 'เอเธนส์', en: 'Athens', country: 'กรีซ', region: 'ยุโรป' },
+            { tz: 'Europe/Bucharest', th: 'บูคาเรสต์', en: 'Bucharest', country: 'โรมาเนีย', region: 'ยุโรป' },
+            { tz: 'Europe/Kyiv', th: 'เคียฟ', en: 'Kyiv', country: 'ยูเครน', region: 'ยุโรป' },
+            { tz: 'Europe/Istanbul', th: 'อิสตันบูล', en: 'Istanbul', country: 'ตุรกี', region: 'ยุโรป' },
+            { tz: 'Europe/Moscow', th: 'มอสโก', en: 'Moscow', country: 'รัสเซีย', region: 'ยุโรป' },
+
+            // อเมริกาเหนือ & กลาง
+            { tz: 'America/New_York', th: 'นิวยอร์ก / วอชิงตัน ดี.ซี.', en: 'New York / Washington DC', country: 'สหรัฐอเมริกา', region: 'อเมริกา' },
+            { tz: 'America/Chicago', th: 'ชิคาโก / ดัลลาส', en: 'Chicago / Dallas', country: 'สหรัฐอเมริกา', region: 'อเมริกา' },
+            { tz: 'America/Denver', th: 'เดนเวอร์', en: 'Denver', country: 'สหรัฐอเมริกา', region: 'อเมริกา' },
+            { tz: 'America/Phoenix', th: 'ฟีนิกซ์', en: 'Phoenix', country: 'สหรัฐอเมริกา', region: 'อเมริกา' },
+            { tz: 'America/Los_Angeles', th: 'ลอสแอนเจลิส / ซานฟรานซิสโก', en: 'Los Angeles / San Francisco', country: 'สหรัฐอเมริกา', region: 'อเมริกา' },
+            { tz: 'America/Anchorage', th: 'แองเคอเรจ (อะแลสกา)', en: 'Anchorage', country: 'สหรัฐอเมริกา', region: 'อเมริกา' },
+            { tz: 'Pacific/Honolulu', th: 'โฮโนลูลู (ฮาวาย)', en: 'Honolulu', country: 'สหรัฐอเมริกา', region: 'อเมริกา' },
+            { tz: 'America/Toronto', th: 'โตรอนโต / มอนทรีออล', en: 'Toronto / Montreal', country: 'แคนาดา', region: 'อเมริกา' },
+            { tz: 'America/Vancouver', th: 'แวนคูเวอร์', en: 'Vancouver', country: 'แคนาดา', region: 'อเมริกา' },
+            { tz: 'America/Edmonton', th: 'แคลกะรี / เอดมันตัน', en: 'Calgary / Edmonton', country: 'แคนาดา', region: 'อเมริกา' },
+            { tz: 'America/Mexico_City', th: 'เม็กซิโกซิตี', en: 'Mexico City', country: 'เม็กซิโก', region: 'อเมริกา' },
+            { tz: 'America/Panama', th: 'ปานามาซิตี', en: 'Panama City', country: 'ปานามา', region: 'อเมริกา' },
+            { tz: 'America/Havana', th: 'ฮาวานา', en: 'Havana', country: 'คิวบา', region: 'อเมริกา' },
+
+            // อเมริกาใต้
+            { tz: 'America/Sao_Paulo', th: 'เซาเปาโล / ริโอเดจาเนโร', en: 'Sao Paulo / Rio de Janeiro', country: 'บราซิล', region: 'อเมริกา' },
+            { tz: 'America/Argentina/Buenos_Aires', th: 'บัวโนสไอเรส', en: 'Buenos Aires', country: 'อาร์เจนตินา', region: 'อเมริกา' },
+            { tz: 'America/Santiago', th: 'ซันติอาโก', en: 'Santiago', country: 'ชิลี', region: 'อเมริกา' },
+            { tz: 'America/Bogota', th: 'โบโกตา', en: 'Bogota', country: 'โคลอมเบีย', region: 'อเมริกา' },
+            { tz: 'America/Lima', th: 'ลิมา', en: 'Lima', country: 'เปรู', region: 'อเมริกา' },
+
+            // โอเชียเนีย & แปซิฟิก
+            { tz: 'Australia/Sydney', th: 'ซิดนีย์', en: 'Sydney', country: 'ออสเตรเลีย', region: 'โอเชียเนีย' },
+            { tz: 'Australia/Melbourne', th: 'เมลเบิร์น', en: 'Melbourne', country: 'ออสเตรเลีย', region: 'โอเชียเนีย' },
+            { tz: 'Australia/Brisbane', th: 'บริสเบน', en: 'Brisbane', country: 'ออสเตรเลีย', region: 'โอเชียเนีย' },
+            { tz: 'Australia/Perth', th: 'เพิร์ท', en: 'Perth', country: 'ออสเตรเลีย', region: 'โอเชียเนีย' },
+            { tz: 'Australia/Adelaide', th: 'แอดิเลด', en: 'Adelaide', country: 'ออสเตรเลีย', region: 'โอเชียเนีย' },
+            { tz: 'Pacific/Auckland', th: 'โอ๊คแลนด์ / เวลลิงตัน', en: 'Auckland / Wellington', country: 'นิวซีแลนด์', region: 'โอเชียเนีย' },
+            { tz: 'Pacific/Fiji', th: 'ซูวา', en: 'Suva', country: 'ฟิจิ', region: 'โอเชียเนีย' },
+            { tz: 'Pacific/Guam', th: 'กวม', en: 'Guam', country: 'กวม', region: 'โอเชียเนีย' },
+
+            // แอฟริกา
+            { tz: 'Africa/Cairo', th: 'ไคโร', en: 'Cairo', country: 'อียิปต์', region: 'แอฟริกา' },
+            { tz: 'Africa/Johannesburg', th: 'โจฮันเนสเบิร์ก / เคปทาวน์', en: 'Johannesburg / Cape Town', country: 'แอฟริกาใต้', region: 'แอฟริกา' },
+            { tz: 'Africa/Nairobi', th: 'ไนโรบี', en: 'Nairobi', country: 'เคนยา', region: 'แอฟริกา' },
+            { tz: 'Africa/Lagos', th: 'เลกอส', en: 'Lagos', country: 'ไนจีเรีย', region: 'แอฟริกา' },
+            { tz: 'Africa/Casablanca', th: 'คาซาบลังกา', en: 'Casablanca', country: 'โมร็อกโก', region: 'แอฟริกา' },
+            { tz: 'Africa/Addis_Ababa', th: 'แอดดิสอาบาบา', en: 'Addis Ababa', country: 'เอธิโอเปีย', region: 'แอฟริกา' },
+            { tz: 'Africa/Accra', th: 'อักกรา', en: 'Accra', country: 'กานา', region: 'แอฟริกา' },
+
+            // สากล
+            { tz: 'UTC', th: 'เวลามาตรฐานสากล (UTC)', en: 'Coordinated Universal Time', country: 'สากล', region: 'สากล' }
+        ];
+
+        const TZ_REGIONS = ['ทั้งหมด', 'เอเชีย', 'ยุโรป', 'อเมริกา', 'ตะวันออกกลาง', 'โอเชียเนีย', 'แอฟริกา', 'สากล'];
+
+        // หากไทม์โซนของอุปกรณ์ไม่อยู่ในรายการ ให้เพิ่มเข้าไปอัตโนมัติ
+        if (!TIMEZONES.some(item => item.tz === DEVICE_TIMEZONE)) {
+            const cityPart = DEVICE_TIMEZONE.split('/').pop().replace(/_/g, ' ');
+            TIMEZONES.unshift({
+                tz: DEVICE_TIMEZONE,
+                th: cityPart,
+                en: cityPart,
+                country: 'อุปกรณ์ของคุณ',
+                region: 'ทั้งหมด'
+            });
+        }
+
+        // ธีมสี 6 สไตล์
+        const COLOR_THEMES = [
+            { id: 'ocean', name: 'มหาสมุทร', dot: '#3b82f6' },
+            { id: 'cyber', name: 'ไซเบอร์', dot: '#a855f7' },
+            { id: 'emerald', name: 'มรกต', dot: '#10b981' },
+            { id: 'sunset', name: 'ตะวันตกดิน', dot: '#f97316' },
+            { id: 'rose', name: 'กุหลาบ', dot: '#f43f5e' },
+            { id: 'minimal', name: 'มินิมอล', dot: '#64748b' }
+        ];
+
+        // รูปแบบตัวเลข (Fonts)
+        const DIGIT_FONTS = [
+            { id: 'modern', name: 'ทันสมัย', className: 'digit-modern', sample: '12:34' },
+            { id: 'digital', name: 'ดิจิทัล LED', className: 'digit-digital', sample: '12:34' },
+            { id: 'mono', name: 'โมโนเทค', className: 'digit-mono', sample: '12:34' },
+            { id: 'tech', name: 'ไซไฟ', className: 'digit-tech', sample: '12:34' },
+            { id: 'retro', name: 'พิกเซล', className: 'digit-retro', sample: '12:34' },
+            { id: 'elegant', name: 'คลาสสิก', className: 'digit-elegant', sample: '12:34' }
+        ];
+
+        // รูปแบบหน้าปัดนาฬิกาเข็ม (Analog Styles)
+        const ANALOG_STYLES = [
+            { id: 'minimal', name: 'มินิมอล', desc: 'ขีดเรียบหรู' },
+            { id: 'classic', name: 'คลาสสิก', desc: 'ตัวเลข 1-12' },
+            { id: 'roman', name: 'โรมัน', desc: 'เลขโรมัน I-XII' },
+            { id: 'sport', name: 'สปอร์ต', desc: 'ขีด 60 วินาที' }
+        ];
+
+        /**
+         * ============================================================================
+         * 2. ระบบสังเคราะห์เสียงแจ้งเตือน (Web Audio API — ไม่ต้องพึ่งไฟล์ภายนอก)
+         * ============================================================================
+         */
+        const SoundEngine = (() => {
+            let ctx = null;
+            let ringInterval = null;
+
+            function getCtx() {
+                try {
+                    if (!ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) ctx = new AudioCtx();
+                    }
+                    if (ctx && ctx.state === 'suspended') ctx.resume();
+                } catch (e) {
+                    console.warn('AudioContext unavailable:', e);
+                }
+                return ctx;
+            }
+
+            function playTone(freq, duration, type = 'sine', delay = 0, gainVal = 0.2) {
+                const audioCtx = getCtx();
+                if (!audioCtx) return;
+                const startTime = audioCtx.currentTime + delay;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, startTime);
+                gain.gain.setValueAtTime(0.001, startTime);
+                gain.gain.exponentialRampToValueAtTime(gainVal, startTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + duration + 0.03);
+            }
+
+            function playPattern(soundType = 'beep') {
+                if (soundType === 'chime') {
+                    playTone(523.25, 0.45, 'sine', 0, 0.22);
+                    playTone(659.25, 0.45, 'sine', 0.22, 0.22);
+                    playTone(783.99, 0.65, 'sine', 0.44, 0.25);
+                } else if (soundType === 'radar') {
+                    playTone(980, 0.14, 'triangle', 0, 0.25);
+                    playTone(980, 0.14, 'triangle', 0.2, 0.25);
+                    playTone(1240, 0.28, 'triangle', 0.4, 0.28);
+                } else if (soundType === 'melody') {
+                    playTone(587.33, 0.2, 'sine', 0, 0.2);
+                    playTone(739.99, 0.2, 'sine', 0.2, 0.2);
+                    playTone(880.00, 0.2, 'sine', 0.4, 0.2);
+                    playTone(1174.66, 0.45, 'sine', 0.6, 0.22);
+                } else {
+                    playTone(880, 0.12, 'square', 0, 0.12);
+                    playTone(880, 0.12, 'square', 0.18, 0.12);
+                    playTone(880, 0.12, 'square', 0.36, 0.12);
+                }
+            }
+
+            function startLoop(soundType = 'beep') {
+                stopLoop();
+                playPattern(soundType);
+                ringInterval = setInterval(() => playPattern(soundType), 1400);
+            }
+
+            function stopLoop() {
+                if (ringInterval) {
+                    clearInterval(ringInterval);
+                    ringInterval = null;
+                }
+            }
+
+            return { playPattern, startLoop, stopLoop };
+        })();
+
+        /**
+         * ============================================================================
+         * 3. จัดการสถานะของแอปพลิเคชัน (State & LocalStorage)
+         * ============================================================================
+         */
+        const DEFAULT_STATE = {
+            isDark: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches,
+            colorTheme: 'ocean',
+            digitFont: 'modern',
+            clockMode: 'digital', // 'digital' | 'analog' | 'both'
+            analogStyle: 'classic', // 'minimal' | 'classic' | 'roman' | 'sport'
+            smoothSweep: true,
+            activeTab: 'clock',
+            is24Hour: true,
+            showDate: true,
+            showSeconds: true,
+            blinkColon: true,
+            useThaiEra: true,
+            mainTimezone: DEVICE_TIMEZONE,
+            worldClocks: ['Asia/Tokyo', 'Europe/London', 'America/New_York', 'Australia/Sydney', 'Asia/Dubai', 'Europe/Paris'],
+            alarms: []
+        };
+
+        let state = loadState();
+        let tzModalMode = 'main'; // 'main' | 'add'
+        let selectedTzRegion = 'ทั้งหมด';
+        let toastTimer = null;
+        let activeRingingContext = null;
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('chronos_clock_state_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    return {
+                        ...DEFAULT_STATE,
+                        ...parsed,
+                        worldClocks: Array.isArray(parsed.worldClocks) ? parsed.worldClocks : DEFAULT_STATE.worldClocks,
+                        alarms: Array.isArray(parsed.alarms) ? parsed.alarms : []
+                    };
+                }
+            } catch (e) {
+                console.warn('ไม่สามารถโหลดการตั้งค่าจาก localStorage ได้:', e);
+            }
+            return { ...DEFAULT_STATE };
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('chronos_clock_state_v2', JSON.stringify(state));
+            } catch (e) {
+                console.warn('ไม่สามารถบันทึกการตั้งค่าได้:', e);
+            }
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toastEl');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'translate-y-2');
+            el.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                el.classList.remove('opacity-100', 'translate-y-0');
+            }, 2400);
+        }
+
+        /**
+         * ============================================================================
+         * 4. ฟังก์ชันคำนวณเวลา วันที่ และไทม์โซน (Intl.DateTimeFormat)
+         * ============================================================================
+         */
+        function getTzInfo(tz) {
+            const found = TIMEZONES.find(t => t.tz === tz);
+            if (found) return found;
+            const city = tz.split('/').pop().replace(/_/g, ' ');
+            return { tz, th: city, en: city, country: tz.split('/')[0] || '', region: 'อื่นๆ' };
+        }
+
+        function getTimeParts(tz, date, is24Hour) {
+            try {
+                const fmt24 = new Intl.DateTimeFormat('en-GB', {
+                    timeZone: tz,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hourCycle: 'h23'
+                });
+                const p24 = {};
+                fmt24.formatToParts(date).forEach(p => { p24[p.type] = p.value; });
+                const hour24 = parseInt(p24.hour, 10) || 0;
+
+                if (is24Hour) {
+                    return {
+                        hours: String(hour24).padStart(2, '0'),
+                        minutes: p24.minute || '00',
+                        seconds: p24.second || '00',
+                        dayPeriod: '',
+                        hour24
+                    };
+                } else {
+                    const h12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+                    return {
+                        hours: String(h12).padStart(2, '0'),
+                        minutes: p24.minute || '00',
+                        seconds: p24.second || '00',
+                        dayPeriod: hour24 >= 12 ? 'PM' : 'AM',
+                        hour24
+                    };
+                }
+            } catch (e) {
+                const h = date.getHours();
+                return {
+                    hours: String(is24Hour ? h : (h % 12 || 12)).padStart(2, '0'),
+                    minutes: String(date.getMinutes()).padStart(2, '0'),
+                    seconds: String(date.getSeconds()).padStart(2, '0'),
+                    dayPeriod: is24Hour ? '' : (h >= 12 ? 'PM' : 'AM'),
+                    hour24: h
+                };
+            }
+        }
+
+        function getOffsetMinutes(tz, date) {
+            try {
+                const utcDate = new Date(date.toLocaleString('en-US', { timeZone: 'UTC' }));
+                const tzDate = new Date(date.toLocaleString('en-US', { timeZone: tz }));
+                return Math.round((tzDate.getTime() - utcDate.getTime()) / 60000);
+            } catch (e) {
+                return -date.getTimezoneOffset();
+            }
+        }
+
+        function formatUtcOffset(offsetMins) {
+            const sign = offsetMins >= 0 ? '+' : '-';
+            const abs = Math.abs(offsetMins);
+            const h = String(Math.floor(abs / 60)).padStart(2, '0');
+            const m = String(abs % 60).padStart(2, '0');
+            return `UTC${sign}${h}:${m}`;
+        }
+
+        function formatRelativeDiff(tz, date) {
+            if (tz === DEVICE_TIMEZONE) return 'เวลาเดียวกับเครื่อง';
+            const localOff = getOffsetMinutes(DEVICE_TIMEZONE, date);
+            const targetOff = getOffsetMinutes(tz, date);
+            const diffHours = (targetOff - localOff) / 60;
+            if (diffHours === 0) return 'เวลาเท่ากับเครื่อง';
+            const absH = Math.abs(diffHours);
+            const textH = Number.isInteger(absH) ? `${absH} ชม.` : `${absH.toFixed(1)} ชม.`;
+            return diffHours > 0 ? `เร็วกว่า ${textH}` : `ช้ากว่า ${textH}`;
+        }
+
+        function getFormattedDate(tz, date, useThaiEra) {
+            try {
+                const calendarLocale = useThaiEra ? 'th-TH-u-ca-buddhist' : 'th-TH-u-ca-gregory';
+                const formatted = new Intl.DateTimeFormat(calendarLocale, {
+                    timeZone: tz,
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                }).format(date);
+                return formatted;
+            } catch (e) {
+                return date.toDateString();
+            }
+        }
+
+        function getWeekNumber(tz, date) {
+            try {
+                const tzStr = date.toLocaleString('en-US', { timeZone: tz });
+                const d = new Date(tzStr);
+                const startOfYear = new Date(d.getFullYear(), 0, 1);
+                const pastDays = Math.floor((d - startOfYear) / 86400000);
+                return Math.ceil((pastDays + startOfYear.getDay() + 1) / 7);
+            } catch (e) {
+                return 1;
+            }
+        }
+
+        function getDayPeriodInfo(hour24) {
+            if (hour24 >= 5 && hour24 < 12) return { icon: '🌅', label: 'ตอนเช้า' };
+            if (hour24 >= 12 && hour24 < 17) return { icon: '☀️', label: 'ตอนบ่าย' };
+            if (hour24 >= 17 && hour24 < 20) return { icon: '🌇', label: 'ตอนเย็น' };
+            return { icon: '🌙', label: 'กลางคืน' };
+        }
+
+        /**
+         * ============================================================================
+         * 5. การอัปเดตหน้าจอ (Appearance, Analog Clock, World Clocks, Modals)
+         * ============================================================================
+         */
+        function applyAppearance() {
+            const html = document.documentElement;
+            html.classList.toggle('dark', Boolean(state.isDark));
+            html.setAttribute('data-theme', state.colorTheme);
+
+            // เปลี่ยนฟอนต์ตัวเลขที่นาฬิกาหลัก
+            const clockDisplay = document.getElementById('clockDisplay');
+            DIGIT_FONTS.forEach(f => clockDisplay.classList.remove(f.className));
+            const activeFont = DIGIT_FONTS.find(f => f.id === state.digitFont) || DIGIT_FONTS[0];
+            clockDisplay.classList.add(activeFont.className);
+
+            // จัดการโหมดหน้าปัดหลัก (ดิจิทัล / เข็ม / ทั้งสองแบบ)
+            const analogWrap = document.getElementById('analogClockWrapper');
+            const digitalWrap = document.getElementById('digitalClockWrapper');
+            const showAnalog = state.clockMode === 'analog' || state.clockMode === 'both';
+            const showDigital = state.clockMode === 'digital' || state.clockMode === 'both';
+            analogWrap.classList.toggle('hidden', !showAnalog);
+            analogWrap.classList.toggle('flex', showAnalog);
+            digitalWrap.classList.toggle('hidden', !showDigital);
+
+            // ปรับขนาดตัวเลขดิจิทัลเมื่อแสดงคู่กับนาฬิกาเข็มให้ดูสมดุล
+            const hoursEl = document.getElementById('hoursEl');
+            const minutesEl = document.getElementById('minutesEl');
+            if (state.clockMode === 'both') {
+                hoursEl.className = 'text-5xl sm:text-7xl font-bold tracking-tight theme-text';
+                minutesEl.className = 'text-5xl sm:text-7xl font-bold tracking-tight theme-text';
+            } else {
+                hoursEl.className = 'text-6xl sm:text-8xl md:text-9xl font-bold tracking-tight theme-text';
+                minutesEl.className = 'text-6xl sm:text-8xl md:text-9xl font-bold tracking-tight theme-text';
+            }
+
+            // ซ่อน/แสดงวันที่ และ วินาที
+            document.getElementById('dateContainer').classList.toggle('hidden', !state.showDate);
+            document.getElementById('secondsContainer').classList.toggle('hidden', !state.showSeconds);
+            document.getElementById('handSecondGroup').classList.toggle('hidden', !state.showSeconds);
+
+            // อัปเดตข้อความปุ่มด่วนใต้หน้าปัด
+            const modeLabels = { digital: 'แบบ: ดิจิทัล', analog: 'แบบ: นาฬิกาเข็ม', both: 'แบบ: เข็ม + ดิจิทัล' };
+            document.getElementById('quickClockModeLabel').textContent = modeLabels[state.clockMode] || 'แบบ: ดิจิทัล';
+            document.getElementById('quickFormatLabel').textContent = state.is24Hour ? 'รูปแบบ 24 ชม.' : 'รูปแบบ AM / PM';
+            document.getElementById('quickDateLabel').textContent = `แสดงวันที่: ${state.showDate ? 'เปิด' : 'ปิด'}`;
+            document.getElementById('quickSecondsLabel').textContent = `วินาที: ${state.showSeconds ? 'เปิด' : 'ปิด'}`;
+            document.getElementById('quickFontLabel').textContent = `ตัวเลข: ${activeFont.name}`;
+
+            // อัปเดตสถานะในแผงตั้งค่า
+            document.getElementById('toggle24h').checked = state.is24Hour;
+            document.getElementById('toggleDate').checked = state.showDate;
+            document.getElementById('toggleSeconds').checked = state.showSeconds;
+            document.getElementById('toggleSmoothSweep').checked = state.smoothSweep;
+            document.getElementById('toggleBlink').checked = state.blinkColon;
+            document.getElementById('toggleThaiEra').checked = state.useThaiEra;
+
+            // ปุ่มประเภทนาฬิกาหลักในแผงตั้งค่า
+            ['digital', 'analog', 'both'].forEach(mode => {
+                const btnId = mode === 'digital' ? 'modeDigitalBtn' : mode === 'analog' ? 'modeAnalogBtn' : 'modeBothBtn';
+                const btn = document.getElementById(btnId);
+                if (state.clockMode === mode) {
+                    btn.className = 'py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition';
+                } else {
+                    btn.className = 'py-2 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 transition';
+                }
+            });
+
+            // ปุ่มโหมดสว่าง/มืด ในแผงตั้งค่า
+            const btnLight = document.getElementById('btnLightMode');
+            const btnDark = document.getElementById('btnDarkMode');
+            if (state.isDark) {
+                btnDark.className = 'py-2 rounded-xl text-sm font-medium bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition flex items-center justify-center gap-2';
+                btnLight.className = 'py-2 rounded-xl text-sm font-medium text-slate-500 dark:text-slate-400 transition flex items-center justify-center gap-2';
+            } else {
+                btnLight.className = 'py-2 rounded-xl text-sm font-medium bg-white shadow-sm text-slate-900 transition flex items-center justify-center gap-2';
+                btnDark.className = 'py-2 rounded-xl text-sm font-medium text-slate-500 transition flex items-center justify-center gap-2';
+            }
+
+            renderAnalogClockFace();
+            renderAnalogStylePicker();
+            renderThemePicker();
+            renderFontPicker();
+            renderWorldClockCards();
+            renderAlarmList();
+            switchTab(state.activeTab || 'clock', false);
+            updateClockTick();
+        }
+
+        // วาดหน้าปัดนาฬิกาเข็ม SVG ตามสไตล์ที่เลือก
+        function renderAnalogClockFace() {
+            const marksGroup = document.getElementById('analogFaceMarks');
+            if (!marksGroup) return;
+            const style = state.analogStyle || 'classic';
+            const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+            let svgContent = `<circle cx="120" cy="120" r="110" fill="none" stroke="currentColor" stroke-width="1" class="text-slate-200 dark:text-slate-800"/>`;
+
+            for (let i = 0; i < 60; i++) {
+                const angle = (i * 6) * (Math.PI / 180);
+                const isMajor = i % 5 === 0;
+                if (style === 'minimal' && !isMajor) continue;
+
+                const rOuter = 104;
+                const rInner = isMajor ? (style === 'minimal' ? 90 : 94) : 99;
+                const x1 = 120 + rOuter * Math.sin(angle);
+                const y1 = 120 - rOuter * Math.cos(angle);
+                const x2 = 120 + rInner * Math.sin(angle);
+                const y2 = 120 - rInner * Math.cos(angle);
+
+                const strokeW = isMajor ? (i % 15 === 0 ? 3.2 : 2) : 1;
+                const colorClass = isMajor ? 'text-slate-700 dark:text-slate-300' : 'text-slate-300 dark:text-slate-700';
+                svgContent += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="currentColor" stroke-width="${strokeW}" stroke-linecap="round" class="${colorClass}"/>`;
+            }
+
+            if (style === 'classic' || style === 'roman' || style === 'sport') {
+                for (let h = 0; h < 12; h++) {
+                    const angle = (h * 30) * (Math.PI / 180);
+                    const rText = style === 'sport' ? 79 : 80;
+                    const x = 120 + rText * Math.sin(angle);
+                    const y = 120 - rText * Math.cos(angle);
+                    let label = '';
+                    if (style === 'classic') label = h === 0 ? '12' : String(h);
+                    else if (style === 'roman') label = romans[h];
+                    else if (style === 'sport') label = h === 0 ? '60' : String(h * 5).padStart(2, '0');
+
+                    const fontSize = style === 'roman' ? '13' : style === 'sport' ? '12' : '15';
+                    const fontWeight = (h % 3 === 0) ? '700' : '500';
+                    svgContent += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}" font-weight="${fontWeight}" class="fill-slate-700 dark:fill-slate-200 select-none">${label}</text>`;
+                }
+            }
+
+            marksGroup.innerHTML = svgContent;
+        }
+
+        function updateAnalogHands(hour24, minutes, seconds, ms) {
+            const handHour = document.getElementById('handHour');
+            const handMinute = document.getElementById('handMinute');
+            const handSecondGroup = document.getElementById('handSecondGroup');
+            if (!handHour || !handMinute || !handSecondGroup) return;
+
+            const secVal = state.smoothSweep ? (seconds + ms / 1000) : seconds;
+            const minVal = minutes + secVal / 60;
+            const hrVal = (hour24 % 12) + minVal / 60;
+
+            handSecondGroup.classList.toggle('analog-hand-tick', !state.smoothSweep);
+            handHour.style.transform = `rotate(${hrVal * 30}deg)`;
+            handMinute.style.transform = `rotate(${minVal * 6}deg)`;
+            handSecondGroup.style.transform = `rotate(${secVal * 6}deg)`;
+        }
+
+        function renderAnalogStylePicker() {
+            const container = document.getElementById('analogStylePickerGrid');
+            if (!container) return;
+            container.innerHTML = ANALOG_STYLES.map(s => {
+                const active = state.analogStyle === s.id;
+                return `
+                    <button onclick="setAnalogStyle('${s.id}')" class="p-2.5 rounded-2xl border text-left ${active ? 'theme-border theme-bg-soft' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'} transition">
+                        <div class="text-sm font-semibold">${s.name}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">${s.desc}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderThemePicker() {
+            const container = document.getElementById('themePickerGrid');
+            if (!container) return;
+            container.innerHTML = COLOR_THEMES.map(t => {
+                const active = state.colorTheme === t.id;
+                return `
+                    <button onclick="setColorTheme('${t.id}')" class="p-2.5 rounded-2xl border flex flex-col items-center gap-1.5 ${active ? 'theme-border theme-bg-soft' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'} transition">
+                        <span class="w-6 h-6 rounded-full shadow-sm border border-white/30" style="background:${t.dot}"></span>
+                        <span class="text-xs font-medium">${t.name}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderFontPicker() {
+            const container = document.getElementById('fontPickerGrid');
+            if (!container) return;
+            container.innerHTML = DIGIT_FONTS.map(f => {
+                const active = state.digitFont === f.id;
+                return `
+                    <button onclick="setDigitFont('${f.id}')" class="p-2.5 rounded-2xl border text-left ${active ? 'theme-border theme-bg-soft' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'} transition">
+                        <div class="${f.className} text-base font-bold theme-text leading-tight">${f.sample}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${f.name}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderWorldClockCards() {
+            const grid = document.getElementById('worldClocksGrid');
+            if (!grid) return;
+
+            if (!state.worldClocks || state.worldClocks.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-slate-500 dark:text-slate-400">
+                        ยังไม่มีเมืองในนาฬิกาโลก กดปุ่ม "+ เพิ่มไทม์โซน" ด้านบนเพื่อเพิ่มเมืองที่ต้องการ
+                    </div>
+                `;
+                return;
+            }
+
+            const activeFont = DIGIT_FONTS.find(f => f.id === state.digitFont) || DIGIT_FONTS[0];
+            grid.innerHTML = state.worldClocks.map(tz => {
+                const info = getTzInfo(tz);
+                const isMain = state.mainTimezone === tz;
+                return `
+                    <div onclick="selectMainTimezone('${tz}')" class="group relative rounded-3xl bg-white/80 dark:bg-slate-900/75 backdrop-blur-md border ${isMain ? 'theme-border ring-2 ring-blue-500/20' : 'border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'} p-5 shadow-sm hover:shadow-md transition cursor-pointer">
+                        <button onclick="event.stopPropagation(); removeWorldClock('${tz}')" title="ลบเมืองนี้" class="absolute top-3.5 right-3.5 p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                        <div class="flex items-center gap-2 pr-7">
+                            <span id="wc-icon-${tz.replace(/[^a-zA-Z0-9]/g, '_')}" class="text-lg">☀️</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm truncate">${info.th}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${info.country} • <span id="wc-diff-${tz.replace(/[^a-zA-Z0-9]/g, '_')}">-</span></div>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-baseline justify-between gap-2">
+                            <div id="wc-time-${tz.replace(/[^a-zA-Z0-9]/g, '_')}" class="${activeFont.className} text-3xl font-bold theme-text tracking-tight">--:--</div>
+                            <div id="wc-date-${tz.replace(/[^a-zA-Z0-9]/g, '_')}" class="text-[11px] text-slate-500 dark:text-slate-400 text-right truncate"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function switchTab(tabId, save = true) {
+            state.activeTab = tabId;
+            if (save) saveState();
+
+            document.querySelectorAll('.tab-panel').forEach(panel => {
+                panel.classList.toggle('hidden', panel.id !== `tab-${tabId}`);
+            });
+
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                const active = btn.dataset.tabBtn === tabId;
+                btn.className = active
+                    ? 'nav-tab-btn px-4 py-1.5 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 shadow-sm theme-text transition flex items-center gap-1.5 relative'
+                    : 'nav-tab-btn px-4 py-1.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition flex items-center gap-1.5 relative';
+            });
+
+            document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+                const active = btn.dataset.tabBtn === tabId;
+                btn.className = active
+                    ? 'mobile-tab-btn py-2 rounded-xl text-xs font-semibold theme-bg-soft theme-text flex flex-col items-center gap-0.5 transition relative'
+                    : 'mobile-tab-btn py-2 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 flex flex-col items-center gap-0.5 transition relative';
+            });
+        }
+
+        // อัปเดตตัวเลขนาฬิกาหลัก นาฬิกาเข็ม นาฬิกาโลก และตรวจสอบการปลุก
+        let lastCheckedAlarmMinute = '';
+        let lastSecondRendered = -1;
+
+        function updateClockTick() {
+            const now = new Date();
+            const tzInfo = getTzInfo(state.mainTimezone);
+            const parts = getTimeParts(state.mainTimezone, now, state.is24Hour);
+
+            // อัปเดตเข็มนาฬิกาทุกเฟรม (60ms) เพื่อให้เดินเรียบลื่น
+            if (state.clockMode === 'analog' || state.clockMode === 'both') {
+                updateAnalogHands(parts.hour24, parseInt(parts.minutes, 10), parseInt(parts.seconds, 10), now.getMilliseconds());
+            }
+
+            // ส่วนตัวเลขและข้อความอัปเดตเฉพาะเมื่อวินาทีเปลี่ยน เพื่อประหยัด CPU
+            const currentSec = now.getSeconds();
+            if (currentSec === lastSecondRendered) return;
+            lastSecondRendered = currentSec;
+
+            const offsetMins = getOffsetMinutes(state.mainTimezone, now);
+            const periodInfo = getDayPeriodInfo(parts.hour24);
+
+            document.getElementById('hoursEl').textContent = parts.hours;
+            document.getElementById('minutesEl').textContent = parts.minutes;
+            document.getElementById('secondsEl').textContent = parts.seconds;
+
+            const ampmEl = document.getElementById('ampmEl');
+            if (!state.is24Hour && parts.dayPeriod) {
+                ampmEl.textContent = parts.dayPeriod;
+                ampmEl.classList.remove('hidden');
+            } else {
+                ampmEl.classList.add('hidden');
+            }
+
+            // จุดคั่นกะพริบ
+            const isDim = state.blinkColon && (currentSec % 2 === 1);
+            document.getElementById('colon1').classList.toggle('colon-dim', isDim);
+            document.getElementById('colon2').classList.toggle('colon-dim', isDim);
+
+            // ข้อมูลไทม์โซนหลัก
+            document.getElementById('mainTzCity').textContent = `${tzInfo.th} (${tzInfo.country})`;
+            document.getElementById('mainTzCode').textContent = `${state.mainTimezone} • ${formatUtcOffset(offsetMins)}`;
+            document.getElementById('mainDayNightIcon').textContent = periodInfo.icon;
+            document.getElementById('dayPeriodBadge').textContent = periodInfo.label;
+
+            // วันที่
+            if (state.showDate) {
+                document.getElementById('dateDisplay').textContent = getFormattedDate(state.mainTimezone, now, state.useThaiEra);
+                document.getElementById('weekInfoDisplay').textContent = `สัปดาห์ที่ ${getWeekNumber(state.mainTimezone, now)} ของปี • ${formatRelativeDiff(state.mainTimezone, now)}`;
+            }
+
+            const isLocal = state.mainTimezone === DEVICE_TIMEZONE;
+            document.getElementById('resetLocalTzBtn').classList.toggle('hidden', isLocal);
+            const localBadge = document.getElementById('localBadge');
+            if (isLocal) {
+                localBadge.textContent = 'เวลาของอุปกรณ์นี้';
+                localBadge.className = 'px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+            } else {
+                localBadge.textContent = formatRelativeDiff(state.mainTimezone, now);
+                localBadge.className = 'px-3 py-1.5 rounded-full text-xs font-medium theme-bg-soft theme-text border border-transparent';
+            }
+
+            // อัปเดตการ์ดนาฬิกาโลก
+            state.worldClocks.forEach(tz => {
+                const safeId = tz.replace(/[^a-zA-Z0-9]/g, '_');
+                const timeEl = document.getElementById(`wc-time-${safeId}`);
+                if (!timeEl) return;
+                const wp = getTimeParts(tz, now, state.is24Hour);
+                const wpPeriod = getDayPeriodInfo(wp.hour24);
+                const secStr = state.showSeconds ? `:${wp.seconds}` : '';
+                const apStr = !state.is24Hour && wp.dayPeriod ? ` <span class="text-xs font-semibold text-slate-400">${wp.dayPeriod}</span>` : '';
+                timeEl.innerHTML = `${wp.hours}:${wp.minutes}${secStr}${apStr}`;
+
+                const iconEl = document.getElementById(`wc-icon-${safeId}`);
+                if (iconEl) iconEl.textContent = wpPeriod.icon;
+
+                const diffEl = document.getElementById(`wc-diff-${safeId}`);
+                if (diffEl) diffEl.textContent = formatRelativeDiff(tz, now);
+
+                const dateEl = document.getElementById(`wc-date-${safeId}`);
+                if (dateEl) {
+                    if (state.showDate) {
+                        try {
+                            dateEl.textContent = new Intl.DateTimeFormat('th-TH', {
+                                timeZone: tz,
+                                weekday: 'short',
+                                day: 'numeric',
+                                month: 'short'
+                            }).format(now);
+                        } catch (e) { dateEl.textContent = ''; }
+                    } else {
+                        dateEl.textContent = '';
+                    }
+                }
+            });
+
+            // อัปเดตเวลาอ้างอิงในหน้าตั้งปลุก
+            const alarmTzHint = document.getElementById('alarmTzHint');
+            const alarmRef = document.getElementById('alarmCurrentTimeRef');
+            if (alarmTzHint) alarmTzHint.textContent = tzInfo.th;
+            if (alarmRef) {
+                const hh24 = String(parts.hour24).padStart(2, '0');
+                alarmRef.textContent = `เวลาปัจจุบัน (${tzInfo.th}): ${hh24}:${parts.minutes}:${parts.seconds}`;
+            }
+
+            // ตรวจสอบการตั้งปลุก
+            const currentHHMM = `${String(parts.hour24).padStart(2, '0')}:${parts.minutes}`;
+            if (parts.seconds === '00' && lastCheckedAlarmMinute !== currentHHMM) {
+                lastCheckedAlarmMinute = currentHHMM;
+                checkAlarms(currentHHMM);
+            }
+        }
+
+        // ฟังก์ชัน Global สำหรับเรียกจากปุ่ม HTML
+        window.setColorTheme = function(themeId) {
+            state.colorTheme = themeId;
+            saveState();
+            lastSecondRendered = -1;
+            applyAppearance();
+        };
+
+        window.setDigitFont = function(fontId) {
+            state.digitFont = fontId;
+            saveState();
+            lastSecondRendered = -1;
+            applyAppearance();
+        };
+
+        window.setAnalogStyle = function(styleId) {
+            state.analogStyle = styleId;
+            saveState();
+            applyAppearance();
+        };
+
+        window.setClockMode = function(mode) {
+            state.clockMode = mode;
+            saveState();
+            lastSecondRendered = -1;
+            applyAppearance();
+        };
+
+        window.selectMainTimezone = function(tz) {
+            state.mainTimezone = tz;
+            saveState();
+            lastSecondRendered = -1;
+            applyAppearance();
+            showToast(`เปลี่ยนนาฬิกาหลักเป็น ${getTzInfo(tz).th}`);
+        };
+
+        window.removeWorldClock = function(tz) {
+            state.worldClocks = state.worldClocks.filter(item => item !== tz);
+            saveState();
+            lastSecondRendered = -1;
+            renderWorldClockCards();
+            updateClockTick();
+            showToast(`ลบ ${getTzInfo(tz).th} ออกจากนาฬิกาโลกแล้ว`);
+        };
+
+        window.pickTimezoneFromModal = function(tz) {
+            if (tzModalMode === 'main') {
+                state.mainTimezone = tz;
+                saveState();
+                lastSecondRendered = -1;
+                applyAppearance();
+                showToast(`ตั้งไทม์โซนหลักเป็น ${getTzInfo(tz).th}`);
+            } else {
+                if (state.worldClocks.includes(tz)) {
+                    showToast(`${getTzInfo(tz).th} อยู่ในรายการแล้ว`);
+                } else {
+                    state.worldClocks.push(tz);
+                    saveState();
+                    lastSecondRendered = -1;
+                    renderWorldClockCards();
+                    updateClockTick();
+                    showToast(`เพิ่ม ${getTzInfo(tz).th} ลงในนาฬิกาโลกแล้ว`);
+                }
+            }
+            closeTzModal();
+        };
+
+        // จัดการ Settings Drawer
+        function openSettings() {
+            const overlay = document.getElementById('settingsOverlay');
+            const drawer = document.getElementById('settingsDrawer');
+            overlay.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                overlay.classList.remove('opacity-0');
+                drawer.classList.remove('translate-x-full');
+            });
+        }
+
+        function closeSettings() {
+            const overlay = document.getElementById('settingsOverlay');
+            const drawer = document.getElementById('settingsDrawer');
+            overlay.classList.add('opacity-0');
+            drawer.classList.add('translate-x-full');
+            setTimeout(() => overlay.classList.add('hidden'), 300);
+        }
+
+        // จัดการ Timezone Modal
+        function openTzModal(mode) {
+            tzModalMode = mode;
+            selectedTzRegion = 'ทั้งหมด';
+            const modal = document.getElementById('tzModal');
+            document.getElementById('tzModalTitle').textContent = mode === 'main' ? 'เลือกไทม์โซนสำหรับนาฬิกาหลัก' : 'เพิ่มเมืองลงในนาฬิกาโลก';
+            document.getElementById('tzSearchInput').value = '';
+            renderTzRegionFilters();
+            renderTzList('');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('tzSearchInput').focus(), 80);
+        }
+
+        function closeTzModal() {
+            const modal = document.getElementById('tzModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderTzRegionFilters() {
+            const container = document.getElementById('tzRegionFilters');
+            if (!container) return;
+            container.innerHTML = TZ_REGIONS.map(region => {
+                const active = selectedTzRegion === region;
+                return `
+                    <button onclick="selectTzRegion('${region}')" class="px-3 py-1 rounded-full text-xs font-medium shrink-0 transition ${active ? 'theme-bg text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">
+                        ${region}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        window.selectTzRegion = function(region) {
+            selectedTzRegion = region;
+            renderTzRegionFilters();
+            renderTzList(document.getElementById('tzSearchInput').value);
+        };
+
+        function renderTzList(query) {
+            const container = document.getElementById('tzListContainer');
+            const q = query.trim().toLowerCase();
+            const now = new Date();
+
+            const filtered = TIMEZONES.filter(item => {
+                const matchRegion = selectedTzRegion === 'ทั้งหมด' || item.region === selectedTzRegion;
+                const matchQuery = !q ||
+                    item.th.toLowerCase().includes(q) ||
+                    item.en.toLowerCase().includes(q) ||
+                    item.country.toLowerCase().includes(q) ||
+                    item.tz.toLowerCase().includes(q) ||
+                    item.region.toLowerCase().includes(q);
+                return matchRegion && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-sm text-slate-500">ไม่พบไทม์โซนที่ค้นหา</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const p = getTimeParts(item.tz, now, state.is24Hour);
+                const off = formatUtcOffset(getOffsetMinutes(item.tz, now));
+                const timeStr = `${p.hours}:${p.minutes}${p.dayPeriod ? ' ' + p.dayPeriod : ''}`;
+                const isSelected = (tzModalMode === 'main' && state.mainTimezone === item.tz) ||
+                                   (tzModalMode === 'add' && state.worldClocks.includes(item.tz));
+                return `
+                    <button onclick="pickTimezoneFromModal('${item.tz}')" class="w-full p-3 rounded-2xl flex items-center justify-between gap-3 text-left ${isSelected ? 'theme-bg-soft border theme-border' : 'hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-transparent'} transition">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-sm truncate">${item.th} <span class="text-xs font-normal text-slate-500 dark:text-slate-400">(${item.country})</span></div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${item.en} • ${off}</div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="digit-mono font-bold text-sm theme-text">${timeStr}</div>
+                            ${isSelected ? '<div class="text-[10px] text-emerald-500 font-medium">เลือกอยู่</div>' : ''}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        /**
+         * ============================================================================
+         * 6. ระบบนาฬิกาจับเวลา (Stopwatch), นับถอยหลัง (Timer), และตั้งปลุก (Alarm)
+         * ============================================================================
+         */
+        // --- A. นาฬิกาจับเวลา (Stopwatch) ---
+        let swRunning = false;
+        let swStartPerf = 0;
+        let swElapsedMs = 0;
+        let swRafId = null;
+        let swLaps = [];
+
+        function formatSwTime(ms) {
+            const totalCentis = Math.floor(ms / 10);
+            const centis = String(totalCentis % 100).padStart(2, '0');
+            const totalSecs = Math.floor(totalCentis / 100);
+            const secs = String(totalSecs % 60).padStart(2, '0');
+            const mins = String(Math.floor(totalSecs / 60) % 60).padStart(2, '0');
+            const hrs = String(Math.floor(totalSecs / 3600)).padStart(2, '0');
+            return { main: `${hrs}:${mins}:${secs}`, ms: `.${centis}` };
+        }
+
+        function updateSwFrame() {
+            if (!swRunning) return;
+            const currentMs = swElapsedMs + (performance.now() - swStartPerf);
+            const formatted = formatSwTime(currentMs);
+            document.getElementById('swMainTime').textContent = formatted.main;
+            document.getElementById('swMsTime').textContent = formatted.ms;
+            swRafId = requestAnimationFrame(updateSwFrame);
+        }
+
+        function toggleStopwatch() {
+            const btn = document.getElementById('swStartPauseBtn');
+            const lapBtn = document.getElementById('swLapBtn');
+            const resetBtn = document.getElementById('swResetBtn');
+
+            if (!swRunning) {
+                swRunning = true;
+                swStartPerf = performance.now();
+                btn.textContent = 'หยุดชั่วคราว';
+                lapBtn.disabled = false;
+                resetBtn.disabled = false;
+                updateSwFrame();
+            } else {
+                swRunning = false;
+                swElapsedMs += performance.now() - swStartPerf;
+                cancelAnimationFrame(swRafId);
+                btn.textContent = 'ดำเนินการต่อ';
+            }
+        }
+
+        function recordSwLap() {
+            const totalMs = swRunning ? (swElapsedMs + (performance.now() - swStartPerf)) : swElapsedMs;
+            const prevTotal = swLaps.length > 0 ? swLaps[0].totalMs : 0;
+            const lapDuration = totalMs - prevTotal;
+            swLaps.unshift({ index: swLaps.length + 1, lapMs: lapDuration, totalMs });
+            renderSwLaps();
+        }
+
+        function resetStopwatch() {
+            swRunning = false;
+            swElapsedMs = 0;
+            swLaps = [];
+            cancelAnimationFrame(swRafId);
+            document.getElementById('swMainTime').textContent = '00:00:00';
+            document.getElementById('swMsTime').textContent = '.00';
+            document.getElementById('swStartPauseBtn').textContent = 'เริ่มจับเวลา';
+            document.getElementById('swLapBtn').disabled = true;
+            document.getElementById('swResetBtn').disabled = true;
+            renderSwLaps();
+        }
+
+        function renderSwLaps() {
+            const card = document.getElementById('swLapsCard');
+            const tbody = document.getElementById('swLapsList');
+            const countEl = document.getElementById('swLapCount');
+            card.classList.toggle('hidden', swLaps.length === 0);
+            countEl.textContent = `${swLaps.length} รอบ`;
+            tbody.innerHTML = swLaps.map(lap => {
+                const fLap = formatSwTime(lap.lapMs);
+                const fTot = formatSwTime(lap.totalMs);
+                return `
+                    <tr>
+                        <td class="py-2.5 font-medium text-slate-600 dark:text-slate-300">รอบที่ ${lap.index}</td>
+                        <td class="py-2.5 text-right font-mono">${fLap.main}${fLap.ms}</td>
+                        <td class="py-2.5 text-right font-mono theme-text font-semibold">${fTot.main}${fTot.ms}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // --- B. นับถอยหลัง (Timer) ---
+        let timerTotalSeconds = 300;
+        let timerRemainingMs = 300000;
+        let timerRunning = false;
+        let timerEndTime = 0;
+        let timerInterval = null;
+        const TIMER_CIRCUMFERENCE = 2 * Math.PI * 106;
+
+        function readTimerInputsToMs() {
+            const h = Math.max(0, parseInt(document.getElementById('timerInHours').value, 10) || 0);
+            const m = Math.max(0, Math.min(59, parseInt(document.getElementById('timerInMinutes').value, 10) || 0));
+            const s = Math.max(0, Math.min(59, parseInt(document.getElementById('timerInSeconds').value, 10) || 0));
+            return (h * 3600 + m * 60 + s) * 1000;
+        }
+
+        function updateTimerDisplayUI() {
+            const totalSecs = Math.ceil(timerRemainingMs / 1000);
+            const hrs = String(Math.floor(totalSecs / 3600)).padStart(2, '0');
+            const mins = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, '0');
+            const secs = String(totalSecs % 60).padStart(2, '0');
+            document.getElementById('timerDisplay').textContent = `${hrs}:${mins}:${secs}`;
+
+            const ratio = timerTotalSeconds > 0 ? Math.max(0, Math.min(1, timerRemainingMs / (timerTotalSeconds * 1000))) : 0;
+            const offset = TIMER_CIRCUMFERENCE * (1 - ratio);
+            document.getElementById('timerProgressCircle').style.strokeDashoffset = offset.toFixed(2);
+        }
+
+        window.setTimerPreset = function(h, m, s) {
+            if (timerRunning) resetTimer();
+            document.getElementById('timerInHours').value = h;
+            document.getElementById('timerInMinutes').value = m;
+            document.getElementById('timerInSeconds').value = s;
+            timerTotalSeconds = h * 3600 + m * 60 + s;
+            timerRemainingMs = timerTotalSeconds * 1000;
+            document.getElementById('timerStatusText').textContent = 'พร้อมเริ่มนับถอยหลัง';
+            updateTimerDisplayUI();
+        };
+
+        function toggleTimer() {
+            const btn = document.getElementById('timerStartPauseBtn');
+            const inputsRow = document.getElementById('timerInputsRow');
+            const statusEl = document.getElementById('timerStatusText');
+
+            if (!timerRunning) {
+                if (timerRemainingMs <= 0 || !inputsRow.classList.contains('opacity-50')) {
+                    const inputMs = readTimerInputsToMs();
+                    if (inputMs <= 0) {
+                        showToast('กรุณากำหนดเวลามากกว่า 0 วินาที');
+                        return;
+                    }
+                    if (!inputsRow.classList.contains('opacity-50')) {
+                        timerTotalSeconds = Math.floor(inputMs / 1000);
+                        timerRemainingMs = inputMs;
+                    }
+                }
+                timerRunning = true;
+                timerEndTime = Date.now() + timerRemainingMs;
+                btn.textContent = 'หยุดชั่วคราว';
+                statusEl.textContent = 'กำลังนับถอยหลัง...';
+                inputsRow.classList.add('opacity-50', 'pointer-events-none');
+
+                timerInterval = setInterval(() => {
+                    timerRemainingMs = Math.max(0, timerEndTime - Date.now());
+                    updateTimerDisplayUI();
+                    if (timerRemainingMs <= 0) {
+                        clearInterval(timerInterval);
+                        timerRunning = false;
+                        btn.textContent = 'เริ่มนับถอยหลัง';
+                        statusEl.textContent = 'หมดเวลาแล้ว!';
+                        inputsRow.classList.remove('opacity-50', 'pointer-events-none');
+                        triggerRingingModal('timer', 'หมดเวลานับถอยหลังแล้ว!', 'ตัวจับเวลาถอยหลังครบกำหนดเรียบร้อย', 'chime');
+                    }
+                }, 100);
+            } else {
+                clearInterval(timerInterval);
+                timerRunning = false;
+                timerRemainingMs = Math.max(0, timerEndTime - Date.now());
+                btn.textContent = 'ดำเนินการต่อ';
+                statusEl.textContent = 'หยุดชั่วคราว';
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            const inputMs = readTimerInputsToMs();
+            timerTotalSeconds = Math.floor(inputMs / 1000);
+            timerRemainingMs = inputMs;
+            document.getElementById('timerStartPauseBtn').textContent = 'เริ่มนับถอยหลัง';
+            document.getElementById('timerStatusText').textContent = 'พร้อมเริ่มนับถอยหลัง';
+            document.getElementById('timerInputsRow').classList.remove('opacity-50', 'pointer-events-none');
+            updateTimerDisplayUI();
+        }
+
+        // --- C. ตั้งปลุก (Alarm) ---
+        function addAlarm() {
+            const timeVal = document.getElementById('alarmTimeInput').value;
+            if (!timeVal) {
+                showToast('กรุณาเลือกเวลาที่ต้องการปลุก');
+                return;
+            }
+            const label = document.getElementById('alarmLabelInput').value.trim() || 'นาฬิกาปลุก';
+            const sound = document.getElementById('alarmSoundSelect').value || 'beep';
+
+            state.alarms.push({
+                id: 'alm_' + Date.now(),
+                time: timeVal,
+                label,
+                sound,
+                enabled: true
+            });
+            state.alarms.sort((a, b) => a.time.localeCompare(b.time));
+            document.getElementById('alarmLabelInput').value = '';
+            saveState();
+            renderAlarmList();
+            showToast(`ตั้งปลุกเวลา ${timeVal} น. เรียบร้อยแล้ว`);
+        }
+
+        window.toggleAlarmEnabled = function(id) {
+            const alarm = state.alarms.find(a => a.id === id);
+            if (!alarm) return;
+            alarm.enabled = !alarm.enabled;
+            saveState();
+            renderAlarmList();
+        };
+
+        window.deleteAlarm = function(id) {
+            state.alarms = state.alarms.filter(a => a.id !== id);
+            saveState();
+            renderAlarmList();
+            showToast('ลบการตั้งปลุกแล้ว');
+        };
+
+        function renderAlarmList() {
+            const container = document.getElementById('alarmListContainer');
+            const summary = document.getElementById('alarmListSummary');
+            const badge = document.getElementById('alarmCountBadge');
+            if (!container) return;
+
+            const activeCount = state.alarms.filter(a => a.enabled).length;
+            summary.textContent = `${state.alarms.length} รายการ (เปิดอยู่ ${activeCount})`;
+            if (badge) {
+                badge.textContent = activeCount;
+                badge.classList.toggle('hidden', activeCount === 0);
+            }
+
+            if (state.alarms.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full min-h-[180px] flex flex-col items-center justify-center text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-slate-500 dark:text-slate-400">
+                        <span class="text-3xl mb-2">🔕</span>
+                        <p class="text-sm font-medium">ยังไม่มีการตั้งปลุก</p>
+                        <p class="text-xs mt-1">เลือกเวลาด้านซ้ายแล้วกด "บันทึกการตั้งปลุก" ได้เลย</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const soundNames = { beep: 'ดิจิทัลบี๊บ', chime: 'ระฆังนุ่มนวล', radar: 'เรดาร์ปลุก', melody: 'เมโลดี้เช้าสดใส' };
+            container.innerHTML = state.alarms.map(alarm => `
+                <div class="p-4 rounded-2xl border ${alarm.enabled ? 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60' : 'border-slate-200/50 dark:border-slate-800/50 opacity-55'} flex items-center justify-between gap-3 transition">
+                    <div class="min-w-0">
+                        <div class="digit-mono text-2xl sm:text-3xl font-bold ${alarm.enabled ? 'theme-text' : 'text-slate-400'}">${alarm.time}</div>
+                        <div class="text-xs text-slate-600 dark:text-slate-300 font-medium truncate mt-0.5">${alarm.label}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">เสียง: ${soundNames[alarm.sound] || alarm.sound}</div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <button onclick="toggleAlarmEnabled('${alarm.id}')" class="w-12 h-7 rounded-full transition-colors relative ${alarm.enabled ? 'theme-bg' : 'bg-slate-300 dark:bg-slate-700'}">
+                            <span class="absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform ${alarm.enabled ? 'translate-x-5' : ''}"></span>
+                        </button>
+                        <button onclick="deleteAlarm('${alarm.id}')" title="ลบ" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function checkAlarms(currentHHMM) {
+            const matched = state.alarms.find(a => a.enabled && a.time === currentHHMM);
+            if (matched) {
+                triggerRingingModal('alarm', matched.label, `ปลุกเวลา ${matched.time} น.`, matched.sound, matched.id);
+            }
+        }
+
+        function triggerRingingModal(type, title, subtitle, soundType, alarmId = null) {
+            activeRingingContext = { type, alarmId, title, soundType };
+            document.getElementById('ringingIcon').textContent = type === 'alarm' ? '⏰' : '⏳';
+            document.getElementById('ringingTitle').textContent = title;
+            document.getElementById('ringingSubtitle').textContent = subtitle;
+            document.getElementById('snoozeRingingBtn').classList.toggle('hidden', type !== 'alarm');
+
+            const modal = document.getElementById('ringingModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            SoundEngine.startLoop(soundType);
+        }
+
+        function stopRingingModal() {
+            SoundEngine.stopLoop();
+            const modal = document.getElementById('ringingModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeRingingContext = null;
+        }
+
+        function snoozeAlarm5Min() {
+            if (!activeRingingContext || activeRingingContext.type !== 'alarm') return;
+            const snoozeDate = new Date(Date.now() + 5 * 60000);
+            const parts = getTimeParts(state.mainTimezone, snoozeDate, true);
+            const snoozeTime = `${String(parts.hour24).padStart(2, '0')}:${parts.minutes}`;
+
+            state.alarms.push({
+                id: 'alm_snooze_' + Date.now(),
+                time: snoozeTime,
+                label: `${activeRingingContext.title} (เลื่อนปลุก)`,
+                sound: activeRingingContext.soundType || 'beep',
+                enabled: true
+            });
+            state.alarms.sort((a, b) => a.time.localeCompare(b.time));
+            saveState();
+            renderAlarmList();
+            stopRingingModal();
+            showToast(`เลื่อนปลุกไปที่เวลา ${snoozeTime} น. แล้ว`);
+        }
+
+        // โหมดเต็มหน้าจอ
+        function toggleFullscreen() {
+            const isFs = document.body.classList.toggle('is-fullscreen');
+            if (isFs) {
+                switchTab('clock', false);
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+            } else if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 7. ผูกเหตุการณ์ (Event Listeners) และเริ่มต้นการทำงาน
+         * ============================================================================
+         */
+        function initEvents() {
+            // แถบสลับโหมดการทำงาน
+            document.querySelectorAll('[data-tab-btn]').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tabBtn));
+            });
+
+            // สลับโหมดมืด/สว่าง
+            document.getElementById('headerThemeToggle').addEventListener('click', () => {
+                state.isDark = !state.isDark;
+                saveState();
+                applyAppearance();
+            });
+            document.getElementById('btnLightMode').addEventListener('click', () => {
+                state.isDark = false;
+                saveState();
+                applyAppearance();
+            });
+            document.getElementById('btnDarkMode').addEventListener('click', () => {
+                state.isDark = true;
+                saveState();
+                applyAppearance();
+            });
+
+            // เต็มหน้าจอ
+            document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+            document.getElementById('exitFullscreenFloatingBtn').addEventListener('click', toggleFullscreen);
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement) {
+                    document.body.classList.remove('is-fullscreen');
+                }
+            });
+
+            // แผงตั้งค่า
+            document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+            document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+            document.getElementById('settingsOverlay').addEventListener('click', closeSettings);
+
+            // ปุ่มตั้งค่าประเภทนาฬิกาหลักในแผงตั้งค่า
+            document.getElementById('modeDigitalBtn').addEventListener('click', () => setClockMode('digital'));
+            document.getElementById('modeAnalogBtn').addEventListener('click', () => setClockMode('analog'));
+            document.getElementById('modeBothBtn').addEventListener('click', () => setClockMode('both'));
+
+            // สวิตช์ในแผงตั้งค่า
+            document.getElementById('toggle24h').addEventListener('change', (e) => {
+                state.is24Hour = e.target.checked;
+                saveState();
+                lastSecondRendered = -1;
+                applyAppearance();
+            });
+            document.getElementById('toggleDate').addEventListener('change', (e) => {
+                state.showDate = e.target.checked;
+                saveState();
+                lastSecondRendered = -1;
+                applyAppearance();
+            });
+            document.getElementById('toggleSeconds').addEventListener('change', (e) => {
+                state.showSeconds = e.target.checked;
+                saveState();
+                lastSecondRendered = -1;
+                applyAppearance();
+            });
+            document.getElementById('toggleSmoothSweep').addEventListener('change', (e) => {
+                state.smoothSweep = e.target.checked;
+                saveState();
+                applyAppearance();
+            });
+            document.getElementById('toggleBlink').addEventListener('change', (e) => {
+                state.blinkColon = e.target.checked;
+                saveState();
+                lastSecondRendered = -1;
+                applyAppearance();
+            });
+            document.getElementById('toggleThaiEra').addEventListener('change', (e) => {
+                state.useThaiEra = e.target.checked;
+                saveState();
+                lastSecondRendered = -1;
+                applyAppearance();
+            });
+
+            // รีเซ็ตการตั้งค่า
+            document.getElementById('resetSettingsBtn').addEventListener('click', () => {
+                state = { ...DEFAULT_STATE };
+                saveState();
+                lastSecondRendered = -1;
+                applyAppearance();
+                showToast('รีเซ็ตการตั้งค่าเป็นค่าเริ่มต้นแล้ว');
+            });
+
+            // ปุ่มตั้งค่าด่วนใต้หน้าปัดหลัก
+            document.getElementById('quickClockModeBtn').addEventListener('click', () => {
+                const modes = ['digital', 'analog', 'both'];
+                const next = modes[(modes.indexOf(state.clockMode) + 1) % modes.length];
+                setClockMode(next);
+            });
+            document.getElementById('quickFormatBtn').addEventListener('click', () => {
+                state.is24Hour = !state.is24Hour;
+                saveState();
+                lastSecondRendered = -1;
+                applyAppearance();
+            });
+            document.getElementById('quickDateBtn').addEventListener('click', () => {
+                state.showDate = !state.showDate;
+                saveState();
+                lastSecondRendered = -1;
+                applyAppearance();
+            });
+            document.getElementById('quickSecondsBtn').addEventListener('click', () => {
+                state.showSeconds = !state.showSeconds;
+                saveState();
+                lastSecondRendered = -1;
+                applyAppearance();
+            });
+            document.getElementById('quickFontBtn').addEventListener('click', () => {
+                const idx = DIGIT_FONTS.findIndex(f => f.id === state.digitFont);
+                const next = DIGIT_FONTS[(idx + 1) % DIGIT_FONTS.length];
+                setDigitFont(next.id);
+            });
+            document.getElementById('quickThemeBtn').addEventListener('click', () => {
+                const idx = COLOR_THEMES.findIndex(t => t.id === state.colorTheme);
+                const next = COLOR_THEMES[(idx + 1) % COLOR_THEMES.length];
+                setColorTheme(next.id);
+            });
+
+            // ปุ่มเลือกไทม์โซน
+            document.getElementById('changeMainTzBtn').addEventListener('click', () => openTzModal('main'));
+            document.getElementById('addWorldClockBtn').addEventListener('click', () => openTzModal('add'));
+            document.getElementById('closeTzModalBtn').addEventListener('click', closeTzModal);
+            document.getElementById('tzModal').addEventListener('click', (e) => {
+                if (e.target.id === 'tzModal') closeTzModal();
+            });
+            document.getElementById('tzSearchInput').addEventListener('input', (e) => renderTzList(e.target.value));
+            document.getElementById('resetLocalTzBtn').addEventListener('click', () => {
+                selectMainTimezone(DEVICE_TIMEZONE);
+            });
+
+            // ปุ่มควบคุม Stopwatch
+            document.getElementById('swStartPauseBtn').addEventListener('click', toggleStopwatch);
+            document.getElementById('swLapBtn').addEventListener('click', recordSwLap);
+            document.getElementById('swResetBtn').addEventListener('click', resetStopwatch);
+
+            // ปุ่มควบคุม Timer
+            document.getElementById('timerStartPauseBtn').addEventListener('click', toggleTimer);
+            document.getElementById('timerResetBtn').addEventListener('click', resetTimer);
+            ['timerInHours', 'timerInMinutes', 'timerInSeconds'].forEach(id => {
+                document.getElementById(id).addEventListener('change', () => {
+                    if (!timerRunning) resetTimer();
+                });
+            });
+
+            // ปุ่มควบคุม Alarm และ Ringing Modal
+            document.getElementById('addAlarmBtn').addEventListener('click', addAlarm);
+            document.getElementById('testSoundBtn').addEventListener('click', () => {
+                const sound = document.getElementById('alarmSoundSelect').value;
+                SoundEngine.playPattern(sound);
+            });
+            document.getElementById('stopRingingBtn').addEventListener('click', stopRingingModal);
+            document.getElementById('snoozeRingingBtn').addEventListener('click', snoozeAlarm5Min);
+
+            // รองรับปุ่ม Esc
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeTzModal();
+                    closeSettings();
+                    if (document.body.classList.contains('is-fullscreen')) {
+                        toggleFullscreen();
+                    }
+                }
+            });
+        }
+
+        // เริ่มต้นแอปพลิเคชันเมื่อโหลดหน้าเสร็จ
+        window.addEventListener('DOMContentLoaded', () => {
+            initEvents();
+            applyAppearance();
+            updateTimerDisplayUI();
+            setInterval(updateClockTick, 60);
+        });
+    </script>
+</body>
+</html>
