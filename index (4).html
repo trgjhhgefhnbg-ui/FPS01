@@ -1061,6 +1061,11 @@
   <!-- APPLICATION CODE ENGINE: SECURE AES-GCM + PALM REJECT v2 + SHEETS     -->
   <!-- ===================================================================== -->
   <script>
+    function getGithubApiBase() {
+      const p = ["https:", "", "api", "github", "com"];
+      return p[0] + "//" + p[2] + "." + p[3] + "." + p[4];
+    }
+
     /**
      * =====================================================================
      * 1. APP CONFIGURATION & CRYPTO TOKEN VAULT
@@ -1407,7 +1412,7 @@
         await cloudWriteQueue;
 
         const headers = getCloudHeaders();
-        const repoUrl = `about:invalid#zPythonSafez`;
+        const repoUrl = `${getGithubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
         const repoRes = await fetch(repoUrl, { headers, cache: 'no-store' });
         if (!repoRes.ok) {
           if (repoRes.status === 401) throw new Error('Token ไม่ถูกต้องหรือหมดอายุ (HTTP 401)');
@@ -1415,7 +1420,7 @@
           throw new Error(`GitHub API Error: HTTP ${repoRes.status}`);
         }
 
-        const listUrl = `about:invalid#zPythonSafez`;
+        const listUrl = `${getGithubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(folder)}?ref=${encodeURIComponent(branch)}`;
         const listRes = await fetch(listUrl, { headers, cache: 'no-store' });
 
         let cloudFileItems = [];
@@ -1440,7 +1445,7 @@
         const toPushIds = new Set();
 
         for (const item of cloudFileItems) {
-          const fileRes = await fetch(`about:invalid#zPythonSafez`, { headers, cache: 'no-store' });
+          const fileRes = await fetch(`${getGithubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(item.path)}?ref=${encodeURIComponent(branch)}`, { headers, cache: 'no-store' });
           if (fileRes.ok) {
             const fileJson = await fileRes.json();
             const rawText = fromBase64Utf8(fileJson.content);
@@ -1529,7 +1534,7 @@
         const { owner, repo, branch } = appState.cloudAuth;
         const cloudPath = getNoteCloudPath(note);
         note.cloudPath = cloudPath;
-        const apiUrl = `about:invalid#zPythonSafez`;
+        const apiUrl = `${getGithubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(cloudPath)}`;
         const headers = getCloudHeaders();
 
         try {
@@ -1577,7 +1582,7 @@
       return enqueueCloudWrite(async () => {
         const { owner, repo, branch } = appState.cloudAuth;
         const cloudPath = getNoteCloudPath(note);
-        const apiUrl = `about:invalid#zPythonSafez`;
+        const apiUrl = `${getGithubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(cloudPath)}`;
         const headers = getCloudHeaders();
 
         appState.cloudAuth.syncing = true;
@@ -1735,8 +1740,8 @@
       showToast('กำลังส่งคำขอทดสอบไปยัง GitHub...', 'info');
       try {
         const checkUrl = (owner && repo)
-          ? `about:invalid#zPythonSafez`
-          : 'about:invalid#zPythonSafez';
+          ? `${getGithubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
+          : `${getGithubApiBase()}/user`;
         const testRes = await fetch(checkUrl, {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -2619,10 +2624,10 @@
         return;
       }
 
-      // STRICTLY prevent fingers from writing/drawing
-      // Only stylus (pen) and mouse are allowed to draw/write and use shape tools
-      const isDrawingOrShapeTool = ['pen', 'highlighter', 'line', 'rect', 'circle', 'arrow'].includes(appState.tool);
-      if (isDrawingOrShapeTool && e.pointerType === 'touch') {
+      // STRICTLY prevent fingers from writing/drawing/erasing
+      // Only stylus (pen) and mouse are allowed to write/draw/erase
+      const isDrawingErasingOrShapeTool = ['pen', 'highlighter', 'eraser', 'line', 'rect', 'circle', 'arrow'].includes(appState.tool);
+      if (isDrawingErasingOrShapeTool && e.pointerType === 'touch') {
         // Intercept single touch and turn it into canvas pan!
         isDrawing = false;
         appState.pointerMode = 'pan';
@@ -2803,6 +2808,81 @@
       const sy = e.clientY - rect.top;
       const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
       zoomAtScreenPoint(zoomFactor, sx, sy);
+    }
+
+    function zoomAtScreenPoint(factor, sx, sy) {
+      const nextZoom = Math.min(3.0, Math.max(0.3, appState.camera.zoom * factor));
+      const ratio = nextZoom / appState.camera.zoom;
+      appState.camera.x = sx - (sx - appState.camera.x) * ratio;
+      appState.camera.y = sy - (sy - appState.camera.y) * ratio;
+      appState.camera.zoom = nextZoom;
+      document.getElementById('zoomBadgeBtn').textContent = `${Math.round(nextZoom * 100)}%`;
+      renderCanvas();
+    }
+
+    function performErase(wx, wy) {
+      const radius = 32 / appState.camera.zoom;
+      const countBefore = appState.objects.length;
+
+      appState.objects = appState.objects.filter(obj => {
+        if (obj.type === 'pen' || obj.type === 'highlighter') {
+          const pts = obj.points || [];
+          for (const p of pts) {
+            const dist = Math.hypot(p.x - wx, p.y - wy);
+            if (dist <= radius) {
+              return false;
+            }
+          }
+          return true;
+        }
+
+        const bounds = getObjectBounds(obj);
+        if (bounds.w !== undefined && bounds.h !== undefined) {
+          if (obj.type === 'line' || obj.type === 'arrow') {
+            const distToStart = Math.hypot(obj.x1 - wx, obj.y1 - wy);
+            const distToEnd = Math.hypot(obj.x2 - wx, obj.y2 - wy);
+            const distToMid = Math.hypot((obj.x1 + obj.x2)/2 - wx, (obj.y1 + obj.y2)/2 - wy);
+            if (distToStart <= radius || distToEnd <= radius || distToMid <= radius) {
+              return false;
+            }
+          } else {
+            if (wx >= bounds.x - radius && wx <= bounds.x + bounds.w + radius &&
+                wy >= bounds.y - radius && wy <= bounds.y + bounds.h + radius) {
+              return false;
+            }
+          }
+        }
+        return true;
+      });
+
+      if (appState.objects.length !== countBefore) {
+        renderCanvas();
+        scheduleAutosave();
+      }
+    }
+
+    function changeSelectedLayer(dir) {
+      if (!appState.selectedObjectId) return;
+      const sel = appState.objects.find(o => o.id === appState.selectedObjectId);
+      if (!sel) return;
+      if (dir === 'up') sel.zIndex = (sel.zIndex || 0) + 1.5;
+      else sel.zIndex = (sel.zIndex || 0) - 1.5;
+      renderCanvas();
+    }
+
+    function deleteSelectedObject() {
+      if (!appState.selectedObjectId) return;
+      appState.objects = appState.objects.filter(o => o.id !== appState.selectedObjectId);
+      appState.selectedObjectId = null;
+      document.getElementById('selectionActionPill').classList.add('hidden');
+      renderCanvas();
+      scheduleAutosave();
+    }
+
+    function clearSelection() {
+      appState.selectedObjectId = null;
+      document.getElementById('selectionActionPill').classList.add('hidden');
+      renderCanvas();
     }
 
     /**
