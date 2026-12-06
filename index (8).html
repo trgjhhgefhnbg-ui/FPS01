@@ -1188,13 +1188,31 @@
      * =====================================================================
      */
     const SecureVault = {
-      simpleCrypt(str, pin) {
-        let result = '';
-        for (let i = 0; i < str.length; i++) {
-          const charCode = str.charCodeAt(i) ^ pin.charCodeAt(i % pin.length);
-          result += String.fromCharCode(charCode);
+      // Robust byte-level XOR fallback for non-secure contexts and older browsers
+      xorBytes(byteArray, pinString) {
+        const pinBytes = new TextEncoder().encode(pinString);
+        const result = new Uint8Array(byteArray.length);
+        for (let i = 0; i < byteArray.length; i++) {
+          result[i] = byteArray[i] ^ pinBytes[i % pinBytes.length];
         }
         return result;
+      },
+
+      uint8ToBase64(uint8) {
+        let bin = '';
+        for (let i = 0; i < uint8.length; i++) {
+          bin += String.fromCharCode(uint8[i]);
+        }
+        return btoa(bin);
+      },
+
+      base64ToUint8(b64) {
+        const bin = atob(b64);
+        const uint8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          uint8[i] = bin.charCodeAt(i);
+        }
+        return uint8;
       },
 
       async deriveKey(pin, salt) {
@@ -1253,16 +1271,20 @@
               method: 'aes'
             };
           } catch (e) {
+            const rawBytes = new TextEncoder().encode(payloadStr);
+            const xored = this.xorBytes(rawBytes, pin);
             packageObj = {
               v: 3,
-              data: btoa(this.simpleCrypt(payloadStr, pin)),
+              data: this.uint8ToBase64(xored),
               method: 'fallback'
             };
           }
         } else {
+          const rawBytes = new TextEncoder().encode(payloadStr);
+          const xored = this.xorBytes(rawBytes, pin);
           packageObj = {
             v: 3,
-            data: btoa(this.simpleCrypt(payloadStr, pin)),
+            data: this.uint8ToBase64(xored),
             method: 'fallback'
           };
         }
@@ -1282,7 +1304,9 @@
         const packageObj = JSON.parse(raw);
         
         if (packageObj.method === 'fallback') {
-          const decryptedStr = this.simpleCrypt(atob(packageObj.data), pin);
+          const encryptedBytes = this.base64ToUint8(packageObj.data);
+          const decryptedBytes = this.xorBytes(encryptedBytes, pin);
+          const decryptedStr = new TextDecoder('utf-8').decode(decryptedBytes);
           return JSON.parse(decryptedStr);
         }
 
@@ -1485,7 +1509,17 @@
           if (fileRes.ok) {
             const fileJson = await fileRes.json();
             const rawText = fromBase64Utf8(fileJson.content);
-            const data = JSON.parse(rawText);
+            let data;
+            try {
+              data = JSON.parse(rawText);
+            } catch (jsonErr) {
+              console.warn("Failed to parse JSON for file:", item.path, jsonErr);
+              continue; // Skip invalid/empty files instead of crashing sync!
+            }
+
+            if (!data || !data.id) {
+              continue; // Skip invalid notes
+            }
 
             if (deletedIds.has(data.id)) {
               const delOk = await deleteNoteFromGitHub({ id: data.id, title: data.title || item.name, cloudPath: item.path, cloudSha: fileJson.sha });
