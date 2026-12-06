@@ -1,0 +1,2743 @@
+<!DOCTYPE html>
+<html lang="th" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title> DocFlow</title>
+
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'Inter', 'sans-serif'],
+            prompt: ['Prompt', 'sans-serif'],
+            serifThai: ['Noto Serif Thai', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- โหลดฟอนต์ภาษาไทยและอังกฤษคุณภาพสูงสำหรับงานเอกสาร -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Serif+Thai:wght@400;600;700&amp;family=Prompt:wght@400;500;600;700&amp;family=Sarabun:ital,wght@0,400;0,600;0,700;1,400;1,700&amp;display=swap" rel="stylesheet">
+
+  <style>
+    /* ปรับแต่งเนื้อหาภายในหน้ากระดาษที่แก้ไขได้ */
+    .doc-editor-content {
+      outline: none;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    .doc-editor-content h1 {
+      font-size: 2em;
+      font-weight: 700;
+      margin: 0.5em 0 0.35em;
+      line-height: 1.25;
+    }
+    .doc-editor-content h2 {
+      font-size: 1.5em;
+      font-weight: 700;
+      margin: 0.5em 0 0.3em;
+      line-height: 1.3;
+    }
+    .doc-editor-content h3 {
+      font-size: 1.25em;
+      font-weight: 600;
+      margin: 0.45em 0 0.25em;
+      line-height: 1.35;
+    }
+    .doc-editor-content p {
+      margin: 0.35em 0;
+    }
+    .doc-editor-content ul {
+      list-style-type: disc;
+      padding-left: 1.75em;
+      margin: 0.4em 0;
+    }
+    .doc-editor-content ol {
+      list-style-type: decimal;
+      padding-left: 1.75em;
+      margin: 0.4em 0;
+    }
+    .doc-editor-content blockquote {
+      border-left: 4px solid #6366f1;
+      padding: 0.4em 1em;
+      margin: 0.6em 0;
+      background: rgba(99, 102, 241, 0.06);
+      border-radius: 0 0.5rem 0.5rem 0;
+      color: #475569;
+    }
+    .doc-editor-content pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 0.85em 1em;
+      border-radius: 0.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88em;
+      overflow-x: auto;
+      margin: 0.6em 0;
+    }
+    .doc-editor-content a {
+      color: #2563eb;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .doc-editor-content table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 0.75em 0;
+      table-layout: auto;
+    }
+    .doc-editor-content table th,
+    .doc-editor-content table td {
+      border: 1px solid #94a3b8;
+      padding: 0.45em 0.65em;
+      min-width: 48px;
+      vertical-align: top;
+    }
+    .doc-editor-content table th {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+    .doc-editor-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 0.35rem;
+      margin: 0.5em 0;
+      cursor: pointer;
+      transition: outline 0.15s ease;
+    }
+    .doc-editor-content img.selected-img {
+      outline: 3px solid #6366f1;
+      outline-offset: 2px;
+    }
+    .doc-editor-content sup {
+      font-size: 0.72em;
+      vertical-align: super;
+      line-height: 0;
+    }
+    .doc-editor-content sub {
+      font-size: 0.72em;
+      vertical-align: sub;
+      line-height: 0;
+    }
+    .doc-editor-content.drag-over {
+      outline: 2px dashed #6366f1;
+      outline-offset: -8px;
+      background-color: rgba(99, 102, 241, 0.04);
+    }
+    /* สถานะปุ่มเครื่องมือเมื่อกำลังเปิดใช้งาน */
+    .fmt-btn.is-active,
+    .align-btn.is-active {
+      background-color: #e0e7ff !important;
+      color: #4338ca !important;
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px #a5b4fc;
+    }
+    .dark .fmt-btn.is-active,
+    .dark .align-btn.is-active {
+      background-color: rgba(79, 70, 229, 0.35) !important;
+      color: #c7d2fe !important;
+      box-shadow: inset 0 0 0 1px #6366f1;
+    }
+    .doc-editor-content hr {
+      border: none;
+      border-top: 1.5px solid #cbd5e1;
+      margin: 1em 0;
+    }
+
+    /* สไตล์แถบเลื่อนแบบบาง */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+
+    /* โหมดพิมพ์และส่งออก PDF: ซ่อน UI ทั้งหมด เหลือเฉพาะหน้ากระดาษจริง */
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #workspaceScroll {
+        overflow: visible !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      #pagesContainer {
+        transform: none !important;
+        gap: 0 !important;
+        padding: 0 !important;
+      }
+      .doc-page-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        width: 100% !important;
+        min-height: 100vh !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .doc-page-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Sarabun, Inter, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono, monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.inset-y-0{top:0px;bottom:0px}.bottom-12{bottom:3rem}.left-0{left:0px}.left-1\/2{left:50%}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-10{margin-bottom:2.5rem}.ml-auto{margin-left:auto}.mt-1{margin-top:0.25rem}.mt-6{margin-top:1.5rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-screen{height:100vh}.max-h-36{max-height:9rem}.max-h-60{max-height:15rem}.max-h-\[90vh\]{max-height:90vh}.max-h-\[92vh\]{max-height:92vh}.min-h-0{min-height:0px}.w-20{width:5rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-60{width:15rem}.w-9{width:2.25rem}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-\[125px\]{max-width:125px}.max-w-\[240px\]{max-width:240px}.max-w-\[90vw\]{max-width:90vw}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.origin-top{transform-origin:top}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.select-text{-webkit-user-select:text;user-select:text}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.grid-cols-6{grid-template-columns:repeat(6, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:0.125rem}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-6{gap:1.5rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-sm{border-radius:0.125rem}.border{border-width:1px}.border-0{border-width:0px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254 / var(--tw-border-opacity, 1))}.border-indigo-300{--tw-border-opacity:1;border-color:rgb(165 180 252 / var(--tw-border-opacity, 1))}.border-indigo-600{--tw-border-opacity:1;border-color:rgb(79 70 229 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-rose-500{--tw-border-opacity:1;border-color:rgb(244 63 94 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-transparent{border-color:transparent}.border-indigo-500{--tw-border-opacity:1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.bg-amber-300{--tw-bg-opacity:1;background-color:rgb(252 211 77 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-black\/50{background-color:rgb(0 0 0 / 0.5)}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-indigo-50\/40{background-color:rgb(238 242 255 / 0.4)}.bg-indigo-50\/70{background-color:rgb(238 242 255 / 0.7)}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-transparent{background-color:transparent}.bg-violet-50{--tw-bg-opacity:1;background-color:rgb(245 243 255 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-indigo-50\/80{background-color:rgb(238 242 255 / 0.8)}.object-contain{object-fit:contain}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.pb-2\.5{padding-bottom:0.625rem}.pr-1\.5{padding-right:0.375rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pb-3{padding-bottom:0.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:JetBrains Mono, monospace}.font-serif{font-family:ui-serif, Georgia, Cambria, "Times New Roman", Times, serif}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-none{line-height:1}.tracking-wider{letter-spacing:0.05em}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163 / var(--tw-text-opacity, 1))}.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-violet-700{--tw-text-opacity:1;color:rgb(109 40 217 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.line-through{-webkit-text-decoration-line:line-through;text-decoration-line:line-through}.accent-indigo-600{accent-color:#4f46e5}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-shadow{transition-property:box-shadow;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-150{transition-duration:150ms}.hover\:border-indigo-500:hover{--tw-border-opacity:1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-500:hover{--tw-bg-opacity:1;background-color:rgb(99 102 241 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-500:hover{--tw-bg-opacity:1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-violet-100:hover{--tw-bg-opacity:1;background-color:rgb(237 233 254 / var(--tw-bg-opacity, 1))}.hover\:text-indigo-600:hover{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.focus\:border-indigo-500:focus{--tw-border-opacity:1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.focus\:bg-slate-100:focus{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.dark\:border-amber-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(146 64 14 / var(--tw-border-opacity, 1))}.dark\:border-blue-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(30 64 175 / var(--tw-border-opacity, 1))}.dark\:border-emerald-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(6 95 70 / var(--tw-border-opacity, 1))}.dark\:border-indigo-700:is(.dark *){--tw-border-opacity:1;border-color:rgb(67 56 202 / var(--tw-border-opacity, 1))}.dark\:border-indigo-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(55 48 163 / var(--tw-border-opacity, 1))}.dark\:border-rose-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(159 18 57 / var(--tw-border-opacity, 1))}.dark\:border-slate-700:is(.dark *){--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.dark\:border-slate-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.dark\:bg-amber-950\/40:is(.dark *){background-color:rgb(69 26 3 / 0.4)}.dark\:bg-blue-950\/40:is(.dark *){background-color:rgb(23 37 84 / 0.4)}.dark\:bg-emerald-950\/40:is(.dark *){background-color:rgb(2 44 34 / 0.4)}.dark\:bg-emerald-950\/80:is(.dark *){background-color:rgb(2 44 34 / 0.8)}.dark\:bg-indigo-600:is(.dark *){--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.dark\:bg-indigo-950\/30:is(.dark *){background-color:rgb(30 27 75 / 0.3)}.dark\:bg-indigo-950\/40:is(.dark *){background-color:rgb(30 27 75 / 0.4)}.dark\:bg-indigo-950\/60:is(.dark *){background-color:rgb(30 27 75 / 0.6)}.dark\:bg-indigo-950\/80:is(.dark *){background-color:rgb(30 27 75 / 0.8)}.dark\:bg-rose-950\/40:is(.dark *){background-color:rgb(76 5 25 / 0.4)}.dark\:bg-slate-800:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-900:is(.dark *){--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-950:is(.dark *){--tw-bg-opacity:1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.dark\:bg-violet-950\/60:is(.dark *){background-color:rgb(46 16 101 / 0.6)}.dark\:bg-white:is(.dark *){--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.dark\:bg-indigo-950\/50:is(.dark *){background-color:rgb(30 27 75 / 0.5)}.dark\:text-amber-300:is(.dark *){--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.dark\:text-blue-300:is(.dark *){--tw-text-opacity:1;color:rgb(147 197 253 / var(--tw-text-opacity, 1))}.dark\:text-emerald-300:is(.dark *){--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.dark\:text-emerald-400:is(.dark *){--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.dark\:text-indigo-200:is(.dark *){--tw-text-opacity:1;color:rgb(199 210 254 / var(--tw-text-opacity, 1))}.dark\:text-indigo-300:is(.dark *){--tw-text-opacity:1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.dark\:text-rose-300:is(.dark *){--tw-text-opacity:1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.dark\:text-rose-400:is(.dark *){--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.dark\:text-slate-100:is(.dark *){--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.dark\:text-slate-200:is(.dark *){--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.dark\:text-slate-300:is(.dark *){--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.dark\:text-slate-400:is(.dark *){--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.dark\:text-slate-700:is(.dark *){--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.dark\:text-slate-900:is(.dark *){--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.dark\:text-violet-300:is(.dark *){--tw-text-opacity:1;color:rgb(196 181 253 / var(--tw-text-opacity, 1))}.dark\:text-white:is(.dark *){--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.dark\:hover\:border-indigo-400:hover:is(.dark *){--tw-border-opacity:1;border-color:rgb(129 140 248 / var(--tw-border-opacity, 1))}.dark\:hover\:bg-amber-900\/50:hover:is(.dark *){background-color:rgb(120 53 15 / 0.5)}.dark\:hover\:bg-blue-900\/50:hover:is(.dark *){background-color:rgb(30 58 138 / 0.5)}.dark\:hover\:bg-emerald-900\/50:hover:is(.dark *){background-color:rgb(6 78 59 / 0.5)}.dark\:hover\:bg-indigo-500:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(99 102 241 / var(--tw-bg-opacity, 1))}.dark\:hover\:bg-indigo-900\/50:hover:is(.dark *){background-color:rgb(49 46 129 / 0.5)}.dark\:hover\:bg-indigo-900\/60:hover:is(.dark *){background-color:rgb(49 46 129 / 0.6)}.dark\:hover\:bg-rose-900\/50:hover:is(.dark *){background-color:rgb(136 19 55 / 0.5)}.dark\:hover\:bg-rose-950\/50:hover:is(.dark *){background-color:rgb(76 5 25 / 0.5)}.dark\:hover\:bg-slate-700:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.dark\:hover\:bg-slate-800:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.dark\:hover\:bg-violet-900\/60:hover:is(.dark *){background-color:rgb(76 29 149 / 0.6)}.dark\:hover\:text-indigo-300:hover:is(.dark *){--tw-text-opacity:1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.dark\:hover\:text-rose-400:hover:is(.dark *){--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.dark\:focus\:bg-slate-800:focus:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:w-28{width:7rem}.sm\:max-w-\[320px\]{max-width:320px}.sm\:grid-cols-8{grid-template-columns:repeat(8, minmax(0, 1fr))}.sm\:gap-1\.5{gap:0.375rem}.sm\:gap-2{gap:0.5rem}.sm\:p-8{padding:2rem}.sm\:px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.sm\:px-3{padding-left:0.75rem;padding-right:0.75rem}.sm\:py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:relative{position:relative}.md\:inline{display:inline}.md\:shadow-none{--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}}@media (min-width: 1024px){.lg\:inline{display:inline}}@media (min-width: 1280px){.xl\:inline{display:inline}}</style></head>
+
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen flex flex-col overflow-hidden select-none">
+
+  <!-- =====================================================================
+       แถบควบคุมแบบไร้หัว (Compact Headless Utility Bar)
+       ===================================================================== -->
+  <div id="topUtilityBar" class="no-print bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2.5 sm:px-3 py-1.5 flex items-center justify-between gap-2 z-30">
+    <!-- ซ้าย: เปิดแถบจัดการหน้า + ชื่อเอกสาร (แก้ได้ทันที) -->
+    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+      <button id="toggleSidebarBtn" type="button" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors shrink-0" title="จัดการหน้า (Pages)">
+        ☰
+      </button>
+
+      <input id="docTitleInput" type="text" value="เอกสารไม่มีชื่อ" class="min-w-0 w-full max-w-[240px] sm:max-w-[320px] px-2.5 py-1 rounded-lg bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-slate-100 dark:focus:bg-slate-800 focus:outline-none font-semibold text-sm sm:text-base truncate text-slate-900 dark:text-white transition-colors" aria-label="ชื่อเอกสาร">
+    </div>
+
+    <!-- ขวา: โหมดอ่าน/แก้ไข, เปิด/บันทึก, คลาวด์, ตั้งค่า, ภาษา, ธีม -->
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <!-- สลับโหมด แก้ไข / อ่าน -->
+      <button id="toggleReadModeBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 transition-colors flex items-center gap-1" title="สลับโหมดอ่าน / แก้ไข">
+        <span id="readModeIcon">✏️</span>
+        <span id="readModeLabel" class="hidden md:inline" data-i18n="modeEdit">แก้ไข</span>
+      </button>
+
+      <!-- เปิดไฟล์จากเครื่อง -->
+      <label class="cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors flex items-center gap-1" title="เปิดไฟล์จากเครื่อง">
+        <span>📂</span>
+        <span class="hidden sm:inline" data-i18n="open">เปิด</span>
+        <input id="openFileInput" type="file" accept=".json,.html,.htm,.txt,.md" class="hidden">
+      </label>
+
+      <!-- ส่งออก / เซฟลงเครื่อง -->
+      <button id="openExportModalBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors flex items-center gap-1" title="บันทึกและส่งออก">
+        <span>💾</span>
+        <span class="hidden sm:inline" data-i18n="saveExport">บันทึก</span>
+      </button>
+
+      <!-- เซฟขึ้น Drive / GitHub -->
+      <button id="openCloudModalBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors flex items-center gap-1" title="ซิงค์กับ Google Drive และ GitHub">
+        <span>☁️</span>
+        <span class="hidden lg:inline">Drive / GitHub</span>
+      </button>
+
+      <!-- ตั้งค่าหน้ากระดาษและเอกสาร -->
+      <button id="openSettingsModalBtn" type="button" class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors" title="ตั้งค่าเอกสาร">
+        ⚙️
+      </button>
+
+      <!-- สลับภาษา TH / EN -->
+      <button id="langToggleBtn" type="button" class="px-2 py-1.5 rounded-lg text-xs font-mono font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors" title="Switch Language (TH / EN)">TH</button>
+
+      <!-- สลับโหมดมืด/สว่าง -->
+      <button id="themeToggleBtn" type="button" class="p-1.5 rounded-lg text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors" title="สลับธีมสี">🌙</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       แถบเครื่องมือจัดรูปแบบข้อความ (Formatting Toolbar)
+       ===================================================================== -->
+  <div id="formatToolbar" class="no-print bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2.5 py-1.5 flex flex-wrap items-center gap-1 z-20">
+    <!-- ย้อนกลับ / ทำซ้ำ -->
+    <div class="flex items-center gap-0.5 pr-1.5 border-r border-slate-200 dark:border-slate-800 shrink-0">
+      <button type="button" data-cmd="undo" class="fmt-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-sm" title="ย้อนกลับ (Ctrl+Z)">↶</button>
+      <button type="button" data-cmd="redo" class="fmt-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-sm" title="ทำซ้ำ (Ctrl+Y)">↷</button>
+    </div>
+
+    <!-- รูปแบบหัวข้อ ฟอนต์ ขนาด -->
+    <div class="flex items-center gap-1 pr-1.5 border-r border-slate-200 dark:border-slate-800 shrink-0">
+      <select id="blockFormatSelect" class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none">
+        <option value="P">ปกติ (Normal)</option>
+        <option value="H1">หัวข้อ 1 (H1)</option>
+        <option value="H2">หัวข้อ 2 (H2)</option>
+        <option value="H3">หัวข้อ 3 (H3)</option>
+        <option value="BLOCKQUOTE">อ้างอิง (Quote)</option>
+        <option value="PRE">โค้ด (Code)</option>
+      </select>
+
+      <select id="fontFamilySelect" class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none max-w-[125px]">
+        <option value="Sarabun, sans-serif">Sarabun (สารบรรณ)</option>
+        <option value="Prompt, sans-serif">Prompt (พร้อมท์)</option>
+        <option value="'Noto Serif Thai', serif">Noto Serif Thai</option>
+        <option value="Inter, sans-serif">Inter</option>
+        <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
+        <option value="Georgia, serif">Georgia</option>
+      </select>
+
+      <select id="fontSizeSelect" class="px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none" title="ขนาดตัวอักษร">
+        <option value="12px">12px</option>
+        <option value="14px">14px</option>
+        <option value="16px" selected="">16px</option>
+        <option value="18px">18px</option>
+        <option value="20px">20px</option>
+        <option value="24px">24px</option>
+        <option value="32px">32px</option>
+        <option value="42px">42px</option>
+      </select>
+    </div>
+
+    <!-- ตัวหนา เอียง ขีดเส้นใต้ ขีดฆ่า ยกกำลัง ตัวห้อย ปุ่มออก และสี -->
+    <div class="flex items-center gap-0.5 pr-1.5 border-r border-slate-200 dark:border-slate-800 shrink-0">
+      <button type="button" data-cmd="bold" class="fmt-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold" title="ตัวหนา (Ctrl+B)">B</button>
+      <button type="button" data-cmd="italic" class="fmt-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs italic font-serif" title="ตัวเอียง (Ctrl+I)">I</button>
+      <button type="button" data-cmd="underline" class="fmt-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs underline" title="ขีดเส้นใต้ (Ctrl+U)">U</button>
+      <button type="button" data-cmd="strikeThrough" class="fmt-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs line-through" title="ขีดฆ่า">S</button>
+      <button id="supToggleBtn" type="button" data-cmd="superscript" class="fmt-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold" title="ตัวยก (กดซ้ำหรือกดปุ่ม x เพื่อออก)">x²</button>
+      <button id="subToggleBtn" type="button" data-cmd="subscript" class="fmt-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold" title="ตัวห้อย (กดซ้ำหรือกดปุ่ม x เพื่อออก)">x₂</button>
+      <button id="exitSupSubBtn" type="button" class="px-1.5 py-1 rounded bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-900/50 text-xs font-mono text-slate-600 dark:text-slate-300" title="ออกจากตัวยก / ตัวห้อย กลับเป็นอักษรปกติ">x ปกติ</button>
+
+      <div class="flex items-center rounded hover:bg-slate-100 dark:hover:bg-slate-800 px-1 py-0.5" title="สีตัวอักษร">
+        <button id="applyTextColorBtn" type="button" class="px-1 text-xs font-bold border-b-2 border-rose-500 leading-none">A</button>
+        <input id="textColorPicker" type="color" value="#e11d48" class="w-4 h-4 border-0 bg-transparent cursor-pointer" title="เลือกสีตัวอักษร">
+      </div>
+
+      <div class="flex items-center rounded hover:bg-slate-100 dark:hover:bg-slate-800 px-1 py-0.5" title="สีไฮไลต์พื้นหลัง">
+        <button id="applyBgColorBtn" type="button" class="px-1 rounded bg-amber-300 text-slate-900 text-xs font-bold leading-none">H</button>
+        <input id="bgColorPicker" type="color" value="#fef08a" class="w-4 h-4 border-0 bg-transparent cursor-pointer" title="เลือกสีไฮไลต์">
+      </div>
+
+      <button id="clearFormatBtn" type="button" class="px-1.5 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="ล้างการจัดรูปแบบทั้งหมด (กลับเป็นข้อความปกติ)">🧹</button>
+    </div>
+
+    <!-- การจัดชิด (Align) และรายการ -->
+    <div class="flex items-center gap-0.5 pr-1.5 border-r border-slate-200 dark:border-slate-800 shrink-0">
+      <button type="button" data-align="left" class="align-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="จัดชิดซ้าย (Align Left)">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3h12v1.5H2V3zm0 3.5h8V8H2V6.5zm0 3.5h12v1.5H2V10zm0 3.5h8V15H2v-1.5z"></path></svg>
+      </button>
+      <button type="button" data-align="center" class="align-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="จัดกึ่งกลาง (Align Center)">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3h12v1.5H2V3zm2 3.5h8V8H4V6.5zM2 10h12v1.5H2V10zm2 3.5h8V15H4v-1.5z"></path></svg>
+      </button>
+      <button type="button" data-align="right" class="align-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="จัดชิดขวา (Align Right)">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3h12v1.5H2V3zm4 3.5h8V8H6V6.5zM2 10h12v1.5H2V10zm4 3.5h8V15H6v-1.5z"></path></svg>
+      </button>
+      <button type="button" data-align="justify" class="align-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="จัดเต็มแนว (Justify)">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3h12v1.5H2V3zm0 3.5h12V8H2V6.5zm0 3.5h12v1.5H2V10zm0 3.5h12V15H2v-1.5z"></path></svg>
+      </button>
+      <button type="button" data-cmd="insertUnorderedList" class="fmt-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="รายการแบบจุด">•≡</button>
+      <button type="button" data-cmd="insertOrderedList" class="fmt-btn px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="รายการแบบตัวเลข">1.</button>
+      <button type="button" data-cmd="outdent" class="fmt-btn px-1.5 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="ลดการเยื้อง">⇤</button>
+      <button type="button" data-cmd="indent" class="fmt-btn px-1.5 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="เพิ่มการเยื้อง">⇥</button>
+    </div>
+
+    <!-- เครื่องมือแทรก: คณิตศาสตร์ ตาราง รูป ลิงก์ เส้นคั่น ขึ้นหน้าใหม่ ค้นหา -->
+    <div class="flex items-center gap-1 shrink-0">
+      <button id="openMathBtn" type="button" class="px-2 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/60 dark:hover:bg-violet-900/60 text-violet-700 dark:text-violet-300 text-xs font-semibold transition-colors" title="แทรกเครื่องหมายคณิตศาสตร์">
+        ∑√π <span class="hidden xl:inline" data-i18n="math">คณิตศาสตร์</span>
+      </button>
+      <button id="openTableBtn" type="button" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium" title="แทรกตาราง">
+        ⊞ <span class="hidden xl:inline" data-i18n="table">ตาราง</span>
+      </button>
+      <button id="openImageBtn" type="button" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition-colors" title="แทรกรูปภาพ / Data URI">
+        🖼️ <span class="hidden xl:inline" data-i18n="image">รูป</span>
+      </button>
+      <button id="openLinkBtn" type="button" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium" title="แทรกลิงก์">
+        🔗 <span class="hidden xl:inline" data-i18n="link">ลิงก์</span>
+      </button>
+      <button type="button" data-cmd="insertHorizontalRule" class="fmt-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="แทรกเส้นคั่น">―</button>
+      <button id="quickAddPageBtn" type="button" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium" title="เพิ่มหน้ากระดาษใหม่">📄+</button>
+      <button id="openFindBtn" type="button" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="ค้นหาและแทนที่ (Ctrl+F)">🔍</button>
+    </div>
+  </div>
+
+  <!-- แถบจัดการตารางแบบลอย (แสดงอัตโนมัติเมื่อเคอร์เซอร์อยู่ในตาราง) -->
+  <div id="tableContextBar" class="no-print hidden bg-indigo-50 dark:bg-indigo-950/80 border-b border-indigo-200 dark:border-indigo-800 px-3 py-1 flex items-center gap-2 text-xs overflow-x-auto">
+    <span class="font-bold text-indigo-700 dark:text-indigo-300 shrink-0">⊞ ตาราง:</span>
+    <button id="tblAddRowBtn" type="button" class="px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 font-medium shrink-0">+ แถว</button>
+    <button id="tblDelRowBtn" type="button" class="px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-rose-100 text-rose-600 dark:text-rose-400 font-medium shrink-0">− ลบแถว</button>
+    <button id="tblAddColBtn" type="button" class="px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 font-medium shrink-0">+ คอลัมน์</button>
+    <button id="tblDelColBtn" type="button" class="px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-rose-100 text-rose-600 dark:text-rose-400 font-medium shrink-0">− ลบคอลัมน์</button>
+    <button id="tblDeleteBtn" type="button" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-medium shrink-0 ml-auto">🗑️ ลบตาราง</button>
+  </div>
+
+  <!-- แถบจัดการรูปภาพแบบลอย (แสดงอัตโนมัติเมื่อคลิกที่รูปภาพในเอกสาร) -->
+  <div id="imageContextBar" class="no-print hidden bg-emerald-50 dark:bg-emerald-950/80 border-b border-emerald-200 dark:border-emerald-800 px-3 py-1 flex items-center gap-2 text-xs overflow-x-auto">
+    <span class="font-bold text-emerald-700 dark:text-emerald-300 shrink-0">🖼️ รูปภาพ:</span>
+    <button type="button" data-img-w="25%" class="img-size-btn px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-emerald-100 font-medium shrink-0">25%</button>
+    <button type="button" data-img-w="50%" class="img-size-btn px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-emerald-100 font-medium shrink-0">50%</button>
+    <button type="button" data-img-w="75%" class="img-size-btn px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-emerald-100 font-medium shrink-0">75%</button>
+    <button type="button" data-img-w="100%" class="img-size-btn px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-emerald-100 font-medium shrink-0">100%</button>
+    <span class="text-slate-300 dark:text-slate-700">|</span>
+    <button type="button" data-img-align="left" class="img-align-btn px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-emerald-100 font-medium shrink-0">ชิดซ้าย</button>
+    <button type="button" data-img-align="center" class="img-align-btn px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-emerald-100 font-medium shrink-0">กึ่งกลาง</button>
+    <button type="button" data-img-align="right" class="img-align-btn px-2 py-1 rounded bg-white dark:bg-slate-800 hover:bg-emerald-100 font-medium shrink-0">ชิดขวา</button>
+    <button id="imgDeleteBtn" type="button" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-medium shrink-0 ml-auto">🗑️ ลบรูปภาพ</button>
+  </div>
+
+  <!-- =====================================================================
+       พื้นที่ทำงานหลัก: แถบจัดการหน้า (ซ้าย) + พื้นที่กระดาษเอกสาร (ขวา)
+       ===================================================================== -->
+  <div class="flex-1 flex min-h-0 overflow-hidden relative">
+    <!-- แถบจัดการหน้า (Pages Sidebar) -->
+    <aside id="pagesSidebar" class="no-print w-60 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col shrink-0 transition-all z-20 absolute md:relative inset-y-0 left-0 shadow-xl md:shadow-none hidden">
+      <div class="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <span class="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400" data-i18n="pagesPanel">จัดการหน้า</span>
+        <button id="sidebarAddPageBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors">
+          + <span data-i18n="addPage">เพิ่มหน้า</span>
+        </button>
+      </div>
+
+      <!-- รายการหน้าทั้งหมด -->
+      <div id="pageThumbList" class="flex-1 overflow-y-auto p-2.5 space-y-2"><div data-thumb-idx="0" class="p-2.5 rounded-xl border text-xs cursor-pointer transition-all space-y-2 border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/50">
+          <div class="flex items-center justify-between font-bold">
+            <span>หน้า 1</span>
+            <div class="flex items-center gap-0.5">
+              <button type="button" data-act="up" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700" title="เลื่อนขึ้น">↑</button>
+              <button type="button" data-act="down" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700" title="เลื่อนลง">↓</button>
+              <button type="button" data-act="dup" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700" title="ทำสำเนาหน้า">⧉</button>
+              <button type="button" data-act="del" class="p-1 rounded hover:bg-rose-100 text-rose-500" title="ลบหน้านี้">✕</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 break-words">ะ่า่้่ร้</p>
+        </div></div>
+
+      <div class="p-2.5 border-t border-slate-200 dark:border-slate-800">
+        <button id="newDocBtn" type="button" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/50 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 text-xs font-semibold transition-colors">
+          📄 <span data-i18n="newDoc">สร้างเอกสารใหม่</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- พื้นที่เลื่อนดูหน้ากระดาษ -->
+    <main id="workspaceScroll" class="flex-1 overflow-auto p-4 sm:p-8 flex flex-col items-center select-text">
+      <div id="pagesContainer" class="flex flex-col items-center gap-6 origin-top transition-transform duration-150 w-full" style="transform: scale(1);"><article class="doc-page-sheet relative shadow-lg border border-slate-200 dark:border-slate-700 rounded-sm transition-shadow flex flex-col shrink-0" data-page-idx="0" style="width: min(100%, 794px); min-height: 1123px; background-color: rgb(255, 255, 255); color: rgb(30, 41, 59);"><div class="doc-editor-content flex-1" contenteditable="true" spellcheck="true" data-page-idx="0" style="padding: 20mm 22mm; font-size: 16px; line-height: 1.7; font-family: Sarabun, Inter, sans-serif;"><p>ะ่า่้่ร้ะ</p></div><div class="text-center text-xs text-slate-400 pb-3 select-none font-mono">1 / 1</div></article></div>
+
+      <!-- ปุ่มเพิ่มหน้าด่วนด้านล่างสุด -->
+      <button id="bottomAddPageBtn" type="button" class="no-print mt-6 mb-10 px-5 py-2.5 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-300 text-sm font-semibold transition-colors">
+        + <span data-i18n="addPageBottom">เพิ่มหน้ากระดาษใหม่</span>
+      </button>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       แถบสถานะด้านล่าง (Status Bar)
+       ===================================================================== -->
+  <footer class="no-print bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 z-20">
+    <div class="flex items-center gap-3">
+      <span id="statusPages" class="font-medium text-slate-700 dark:text-slate-200">หน้า 1 / 1</span>
+      <span id="statusWords">1 คำ</span>
+      <span id="statusChars" class="hidden sm:inline">8 ตัวอักษร</span>
+      <span id="statusSave" class="text-emerald-600 dark:text-emerald-400">● กำลังบันทึก...</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span>ซูม:</span>
+      <input id="zoomRange" type="range" min="50" max="140" step="10" value="100" class="w-20 sm:w-28 accent-indigo-600">
+      <span id="zoomLabel" class="font-mono w-9 text-right">100%</span>
+    </div>
+  </footer>
+
+  <!-- กล่องแจ้งเตือน Toast -->
+  <div id="toastBox" class="no-print fixed bottom-12 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl shadow-xl text-sm font-medium bg-slate-900 text-white dark:bg-white dark:text-slate-900 max-w-[90vw] text-center hidden" role="status"></div>
+
+  <!-- =====================================================================
+       MODALS ทั้งหมด (ซ่อนไว้เป็นค่าเริ่มต้นด้วยคลาส hidden และไม่ใช้ alert())
+       ===================================================================== -->
+
+  <!-- 1. Modal เครื่องหมายคณิตศาสตร์ (Math Symbols) -->
+  <div id="mathModal" class="modal-backdrop no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">∑√π เครื่องหมายคณิตศาสตร์และสัญลักษณ์</h3>
+        <button type="button" class="close-modal-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <!-- แท็บหมวดหมู่คณิตศาสตร์ -->
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          <button type="button" data-math-cat="basic" class="math-cat-btn px-3 py-1.5 rounded-lg font-semibold transition-colors bg-indigo-600 text-white">พื้นฐาน</button>
+          <button type="button" data-math-cat="algebra" class="math-cat-btn px-3 py-1.5 rounded-lg font-semibold transition-colors bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">พีชคณิต &amp; กรีก</button>
+          <button type="button" data-math-cat="calculus" class="math-cat-btn px-3 py-1.5 rounded-lg font-semibold transition-colors bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">แคลคูลัส &amp; เซต</button>
+          <button type="button" data-math-cat="fractions" class="math-cat-btn px-3 py-1.5 rounded-lg font-semibold transition-colors bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">เศษส่วน &amp; ลูกศร</button>
+        </div>
+
+        <!-- ตารางปุ่มสัญลักษณ์ -->
+        <div id="mathSymbolsGrid" class="grid grid-cols-6 sm:grid-cols-8 gap-1.5 max-h-60 overflow-y-auto p-1"></div>
+
+        <!-- แทรกสูตรสำเร็จรูปแบบเร็ว -->
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+          <div class="text-xs font-semibold text-slate-500">แทรกโครงสร้างสมการด่วน:</div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button type="button" data-snippet="x&lt;sup&gt;2&lt;/sup&gt; + y&lt;sup&gt;2&lt;/sup&gt; = r&lt;sup&gt;2&lt;/sup&gt;" class="math-snippet-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-mono">x² + y² = r²</button>
+            <button type="button" data-snippet="x = (−b ± √(b&lt;sup&gt;2&lt;/sup&gt; − 4ac)) / 2a" class="math-snippet-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-mono">สูตรกำลังสอง</button>
+            <button type="button" data-snippet="∑&lt;sub&gt;i=1&lt;/sub&gt;&lt;sup&gt;n&lt;/sup&gt; x&lt;sub&gt;i&lt;/sub&gt;" class="math-snippet-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-mono">∑ ซิกมา</button>
+            <button type="button" data-snippet="∫&lt;sub&gt;a&lt;/sub&gt;&lt;sup&gt;b&lt;/sup&gt; f(x) dx" class="math-snippet-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-mono">∫ อินทิกรัล</button>
+            <button type="button" data-snippet="lim&lt;sub&gt;x→∞&lt;/sub&gt; f(x)" class="math-snippet-btn px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-mono">lim ลิมิต</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Modal แทรกตาราง (Insert Table) -->
+  <div id="tableModal" class="modal-backdrop no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">⊞ แทรกตารางใหม่</h3>
+        <button type="button" class="close-modal-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="tblRowsInput" class="block text-xs font-medium mb-1">จำนวนแถว (Rows)</label>
+            <input id="tblRowsInput" type="number" min="1" max="30" value="3" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono">
+          </div>
+          <div>
+            <label for="tblColsInput" class="block text-xs font-medium mb-1">จำนวนคอลัมน์ (Cols)</label>
+            <input id="tblColsInput" type="number" min="1" max="12" value="3" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono">
+          </div>
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="tblHeaderCheck" type="checkbox" checked="" class="w-4 h-4 accent-indigo-600 rounded">
+          <span>มีแถวหัวตาราง (Header Row)</span>
+        </label>
+        <button id="confirmInsertTableBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">
+          แทรกตารางลงเอกสาร
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Modal แทรกรูปภาพ (Insert Image: File / Drag & Drop / Data URI / URL) -->
+  <div id="imageModal" class="modal-backdrop no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">🖼️ แทรกรูปภาพ (อัปโหลด / ลากวาง / Data URI / URL)</h3>
+        <button type="button" class="close-modal-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5 overflow-y-auto">
+        <!-- โซนอัปโหลดหรือลากวางไฟล์ -->
+        <div id="imageModalDropZone" class="rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-700 bg-indigo-50/40 dark:bg-indigo-950/30 p-4 text-center transition-colors">
+          <label class="block cursor-pointer space-y-1">
+            <div class="text-sm font-semibold text-indigo-700 dark:text-indigo-300">
+              📁 คลิกเพื่ออัปโหลดรูปภาพ หรือ ลากไฟล์รูปมาวางที่นี่
+            </div>
+            <div class="text-xs text-slate-500">รองรับ PNG, JPG, GIF, WEBP, SVG</div>
+            <input id="imgFileInput" type="file" accept="image/*" class="hidden">
+          </label>
+          <p id="imgFileStatus" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1"></p>
+        </div>
+
+        <!-- ช่องใส่ Data URI (Base64) -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="imgDataUriInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              วางโค้ด Data URI / Base64 (เช่น data:image/png;base64,...)
+            </label>
+            <button id="clearImgInputsBtn" type="button" class="text-[11px] text-rose-500 hover:underline">ล้างค่า</button>
+          </div>
+          <textarea id="imgDataUriInput" rows="2" placeholder="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-indigo-500"></textarea>
+        </div>
+
+        <!-- ช่องใส่ลิงก์ URL -->
+        <div>
+          <label for="imgUrlInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            หรือใส่ลิงก์รูปภาพจากเว็บ (URL)
+          </label>
+          <input id="imgUrlInput" type="text" placeholder="https://example.com/image.png" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <!-- พรีวิวภาพก่อนแทรก -->
+        <div id="imgModalPreviewWrap" class="hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center">
+          <div class="text-[11px] text-slate-500 mb-1.5">ตัวอย่างรูปภาพที่จะแทรก:</div>
+          <img id="imgModalPreview" alt="Preview" class="max-h-36 mx-auto rounded-lg shadow-sm object-contain">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="imgWidthSelect" class="block text-xs font-medium mb-1">ความกว้างภาพ</label>
+            <select id="imgWidthSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+              <option value="25%">25%</option>
+              <option value="50%">50%</option>
+              <option value="75%" selected="">75%</option>
+              <option value="100%">100% (เต็มหน้า)</option>
+            </select>
+          </div>
+          <div>
+            <label for="imgAlignSelect" class="block text-xs font-medium mb-1">การจัดวาง</label>
+            <select id="imgAlignSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+              <option value="left">ชิดซ้าย</option>
+              <option value="center" selected="">กึ่งกลาง</option>
+              <option value="right">ชิดขวา</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="confirmInsertImageBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md">
+          ✅ แทรกรูปภาพลงเอกสาร
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Modal แทรกลิงก์ (Insert Link) -->
+  <div id="linkModal" class="modal-backdrop no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">🔗 แทรกลิงก์เว็บไซต์</h3>
+        <button type="button" class="close-modal-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div>
+          <label for="linkTextInput" class="block text-xs font-medium mb-1">ข้อความที่แสดง</label>
+          <input id="linkTextInput" type="text" placeholder="เช่น เปิดดูเอกสารอ้างอิง" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+        </div>
+        <div>
+          <label for="linkUrlInput" class="block text-xs font-medium mb-1">ลิงก์ปลายทาง (URL)</label>
+          <input id="linkUrlInput" type="url" placeholder="https://example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+        </div>
+        <button id="confirmInsertLinkBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">
+          แทรกลิงก์
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Modal ค้นหาและแทนที่ (Find & Replace) -->
+  <div id="findModal" class="modal-backdrop no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">🔍 ค้นหาและแทนที่ (ทุกหน้า)</h3>
+        <button type="button" class="close-modal-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <input id="findQueryInput" type="text" placeholder="คำที่ต้องการค้นหา..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+        <input id="replaceQueryInput" type="text" placeholder="แทนที่ด้วย..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm">
+        <div class="flex gap-2">
+          <button id="replaceAllBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">แทนที่ทั้งหมด</button>
+          <button type="button" class="close-modal-btn px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium">ปิด</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Modal ตั้งค่าเอกสารและหน้ากระดาษ (Settings) -->
+  <div id="settingsModal" class="modal-backdrop no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">⚙️ ตั้งค่าหน้ากระดาษและเอกสาร</h3>
+        <button type="button" class="close-modal-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="setPaperSize" class="block text-xs font-medium mb-1">ขนาดกระดาษ</label>
+            <select id="setPaperSize" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+              <option value="A4">A4 (210 × 297 mm)</option>
+              <option value="Letter">Letter (216 × 279 mm)</option>
+              <option value="A5">A5 (148 × 210 mm)</option>
+              <option value="Legal">Legal (216 × 356 mm)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setOrientation" class="block text-xs font-medium mb-1">แนวกระดาษ</label>
+            <select id="setOrientation" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+              <option value="portrait">แนวตั้ง (Portrait)</option>
+              <option value="landscape">แนวนอน (Landscape)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ระยะขอบ (Margins) -->
+        <div>
+          <label class="block text-xs font-medium mb-1.5">ระยะขอบกระดาษ (มม.)</label>
+          <div class="grid grid-cols-4 gap-2">
+            <div>
+              <span class="text-[11px] text-slate-500">บน</span>
+              <input id="setMarginTop" type="number" min="5" max="60" value="20" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-500">ล่าง</span>
+              <input id="setMarginBottom" type="number" min="5" max="60" value="20" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-500">ซ้าย</span>
+              <input id="setMarginLeft" type="number" min="5" max="60" value="22" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-500">ขวา</span>
+              <input id="setMarginRight" type="number" min="5" max="60" value="22" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+            </div>
+          </div>
+        </div>
+
+        <!-- ฟอนต์เริ่มต้น ระยะห่างบรรทัด สีกระดาษ -->
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="setBaseFontSize" class="block text-xs font-medium mb-1">ขนาดอักษร (px)</label>
+            <input id="setBaseFontSize" type="number" min="11" max="28" value="16" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+          </div>
+          <div>
+            <label for="setLineHeight" class="block text-xs font-medium mb-1">ระยะห่างบรรทัด</label>
+            <select id="setLineHeight" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+              <option value="1.3">1.3</option>
+              <option value="1.5">1.5</option>
+              <option value="1.7" selected="">1.7 (อ่านง่าย)</option>
+              <option value="2.0">2.0</option>
+            </select>
+          </div>
+          <div>
+            <label for="setPageBg" class="block text-xs font-medium mb-1">สีพื้นกระดาษ</label>
+            <input id="setPageBg" type="color" value="#ffffff" class="w-full h-10 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 cursor-pointer p-1">
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 cursor-pointer pt-1">
+          <input id="setShowPageNum" type="checkbox" checked="" class="w-4 h-4 accent-indigo-600 rounded">
+          <span>แสดงเลขหน้าด้านล่างของแต่ละหน้า</span>
+        </label>
+
+        <button id="saveSettingsBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">
+          บันทึกการตั้งค่า
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Modal บันทึกและส่งออกหลายฟอร์แมต (Export Modal) -->
+  <div id="exportModal" class="modal-backdrop no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">💾 บันทึกและส่งออกเอกสาร</h3>
+        <button type="button" class="close-modal-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-5 grid grid-cols-1 gap-2.5 text-sm">
+        <button id="expPdfBtn" type="button" class="p-3 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-800 text-left flex items-center justify-between">
+          <div>
+            <div class="font-bold text-rose-700 dark:text-rose-300">🖨️ พิมพ์ / บันทึกเป็น PDF</div>
+            <div class="text-xs text-slate-500">จัดหน้ากระดาษตรงตามที่ตั้งค่าทุกหน้า</div>
+          </div>
+          <span class="font-mono text-xs font-bold">.PDF</span>
+        </button>
+
+        <button id="expDocBtn" type="button" class="p-3 rounded-2xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800 text-left flex items-center justify-between">
+          <div>
+            <div class="font-bold text-blue-700 dark:text-blue-300">📘 Microsoft Word</div>
+            <div class="text-xs text-slate-500">เปิดแก้ไขต่อใน Word หรือ Google Docs ได้ทันที</div>
+          </div>
+          <span class="font-mono text-xs font-bold">.DOC</span>
+        </button>
+
+        <button id="expHtmlBtn" type="button" class="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800 text-left flex items-center justify-between">
+          <div>
+            <div class="font-bold text-amber-700 dark:text-amber-300">🌐 เว็บเพจ HTML</div>
+            <div class="text-xs text-slate-500">ไฟล์เดี่ยวพร้อมสไตล์ รูปภาพ และตารางครบ</div>
+          </div>
+          <span class="font-mono text-xs font-bold">.HTML</span>
+        </button>
+
+        <button id="expMdBtn" type="button" class="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-left flex items-center justify-between">
+          <div>
+            <div class="font-bold">📝 Markdown</div>
+            <div class="text-xs text-slate-500">เหมาะสำหรับ GitHub, README และนักพัฒนา</div>
+          </div>
+          <span class="font-mono text-xs font-bold">.MD</span>
+        </button>
+
+        <button id="expTxtBtn" type="button" class="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-left flex items-center justify-between">
+          <div>
+            <div class="font-bold">📄 ข้อความล้วน (Plain Text)</div>
+            <div class="text-xs text-slate-500">เฉพาะตัวอักษรไม่มีการจัดรูปแบบ</div>
+          </div>
+          <span class="font-mono text-xs font-bold">.TXT</span>
+        </button>
+
+        <button id="expJsonBtn" type="button" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-800 text-left flex items-center justify-between">
+          <div>
+            <div class="font-bold text-emerald-700 dark:text-emerald-300">📦 ไฟล์โปรเจกต์ DocFlow (สำรองเต็มรูปแบบ)</div>
+            <div class="text-xs text-slate-500">เก็บครบทุกหน้าและการตั้งค่า เพื่อเปิดแก้ไขต่อภายหลัง</div>
+          </div>
+          <span class="font-mono text-xs font-bold">.JSON</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Modal ซิงค์คลาวด์: GitHub & Google Drive -->
+  <div id="cloudModal" class="modal-backdrop no-print fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">☁️ เชื่อมต่อ GitHub &amp; Google Drive</h3>
+        <button type="button" class="close-modal-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+
+      <!-- แท็บสลับ GitHub / Google Drive -->
+      <div class="px-5 pt-3 flex gap-2 border-b border-slate-200 dark:border-slate-800">
+        <button type="button" data-cloud-tab="github" class="cloud-tab-btn pb-2.5 px-3 text-sm font-bold border-b-2 border-transparent text-slate-500">
+          🐙 GitHub
+        </button>
+        <button type="button" data-cloud-tab="gdrive" class="cloud-tab-btn pb-2.5 px-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600">
+          📁 Google Drive
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto text-sm">
+        <!-- แผง GitHub -->
+        <div id="cloudPanel-github" class="space-y-3 hidden">
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            บันทึกเอกสารขึ้น Repository บน GitHub หรือดึงไฟล์จาก GitHub มาแก้ไขโดยตรงผ่าน GitHub REST API
+          </p>
+          <div>
+            <label for="ghToken" class="block text-xs font-medium mb-1">Personal Access Token (PAT ที่มีสิทธิ์ repo)</label>
+            <input id="ghToken" type="password" placeholder="ghp_xxxxxxxxxxxx" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono text-xs">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="ghRepo" class="block text-xs font-medium mb-1">Repository (owner/repo)</label>
+              <input id="ghRepo" type="text" placeholder="username/my-docs" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono text-xs">
+            </div>
+            <div>
+              <label for="ghBranch" class="block text-xs font-medium mb-1">Branch</label>
+              <input id="ghBranch" type="text" value="main" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono text-xs">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="ghPath" class="block text-xs font-medium mb-1">ที่อยู่ไฟล์ใน Repo</label>
+              <input id="ghPath" type="text" value="docs/document.md" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono text-xs">
+            </div>
+            <div>
+              <label for="ghFormat" class="block text-xs font-medium mb-1">รูปแบบไฟล์</label>
+              <select id="ghFormat" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                <option value="md">Markdown (.md)</option>
+                <option value="html">HTML (.html)</option>
+                <option value="json">DocFlow Project (.json)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button id="ghPushBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm">
+              ⬆️ บันทึกขึ้น GitHub
+            </button>
+            <button id="ghPullBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-xs sm:text-sm">
+              ⬇️ โหลดจาก GitHub
+            </button>
+          </div>
+          <p id="ghStatusMsg" class="text-xs text-slate-500"></p>
+        </div>
+
+        <!-- แผง Google Drive -->
+        <div id="cloudPanel-gdrive" class="space-y-3.5">
+          <div class="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-2">
+            <div class="font-bold text-xs text-indigo-800 dark:text-indigo-200">วิธีด่วน (ไม่ต้องตั้งค่า API)</div>
+            <p class="text-xs text-slate-600 dark:text-slate-300">
+              ดาวน์โหลดไฟล์ Word (.doc) ลงเครื่อง แล้วเปิดหน้า Google Drive เพื่อวางไฟล์และแก้ไขต่อใน Google Docs ได้ทันที
+            </p>
+            <button id="quickDriveSaveBtn" type="button" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">
+              📥 โหลด .doc แล้วเปิด Google Drive
+            </button>
+          </div>
+
+          <hr class="border-slate-200 dark:border-slate-800">
+
+          <div class="space-y-2.5">
+            <div class="font-bold text-xs">อัปโหลดตรงผ่าน Google Drive API (OAuth Access Token)</div>
+            <input id="gdToken" type="password" placeholder="วาง OAuth 2.0 Access Token (scope: drive.file)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-mono text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="gdFileName" type="text" placeholder="ชื่อไฟล์บน Drive" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+              <select id="gdFormat" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs">
+                <option value="doc">Word / Google Docs (.doc)</option>
+                <option value="html">HTML (.html)</option>
+                <option value="json">DocFlow (.json)</option>
+              </select>
+            </div>
+            <button id="gdUploadBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm">
+              ☁️ อัปโหลดขึ้น Google Drive โดยตรง
+            </button>
+            <p id="gdStatusMsg" class="text-xs text-slate-500"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Modal ยืนยันการกระทำ (แทน confirm()) -->
+  <div id="confirmModal" class="modal-backdrop no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+      <h3 id="confirmTitle" class="font-bold text-base">ยืนยันการดำเนินการ</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-sm font-medium">ยกเลิก</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =====================================================================
+     * DocFlow — Production-Grade Multi-Page Document Editor
+     * 1. ระบบสถานะเอกสารหลายหน้า (Multi-Page State & Auto-Save)
+     * 2. การเรนเดอร์หน้ากระดาษและแถบจัดการหน้า (Add / Delete / Move / Duplicate)
+     * 3. เครื่องมือจัดรูปแบบข้อความ, ตาราง, รูปภาพ, ลิงก์ และเครื่องหมายคณิตศาสตร์
+     * 4. โหมดอ่าน (Read Mode) / แก้ไข (Edit Mode) และระบบสองภาษา (TH / EN)
+     * 5. นำเข้าและส่งออกหลายฟอร์แมต (PDF, DOC, HTML, MD, TXT, JSON)
+     * 6. ซิงค์กับ GitHub REST API และ Google Drive REST API
+     * =====================================================================
+     */
+
+    const PAPER_SIZES_MM = {
+      A4: { w: 210, h: 297 },
+      Letter: { w: 216, h: 279 },
+      A5: { w: 148, h: 210 },
+      Legal: { w: 216, h: 356 },
+    };
+
+    const MATH_SYMBOLS = {
+      basic: ['+', '−', '×', '÷', '±', '∓', '=', '≠', '≈', '≡', '<', '>', '≤', '≥', '∞', '∝', '%', '‰', '°', '′', '″', '√', '∛', '∜'],
+      algebra: ['α', 'β', 'γ', 'δ', 'ε', 'θ', 'λ', 'μ', 'π', 'ρ', 'σ', 'τ', 'φ', 'ω', 'Δ', 'Θ', 'Λ', 'Π', 'Σ', 'Φ', 'Ω', 'ƒ', '𝑥', '𝑦'],
+      calculus: ['∑', '∏', '∫', '∬', '∮', '∂', '∇', '∈', '∉', '⊂', '⊃', '⊆', '⊇', '∪', '∩', '∅', '∀', '∃', '¬', '∧', '∨', '⇒', '⇔', '∴', '∵', 'ℝ', 'ℤ', 'ℕ', 'ℚ', 'ℂ'],
+      fractions: ['½', '⅓', '⅔', '¼', '¾', '⅕', '⅛', '⁰', '¹', '²', '³', '⁴', '⁵', 'ⁿ', '₀', '₁', '₂', '₃', '→', '←', '↔', '↑', '↓', '∠', '⊥', '∥', '△', '□'],
+    };
+
+    const I18N = {
+      th: {
+        modeEdit: 'แก้ไข',
+        modeRead: 'โหมดอ่าน',
+        open: 'เปิด',
+        saveExport: 'บันทึก',
+        math: 'คณิตศาสตร์',
+        table: 'ตาราง',
+        image: 'รูป',
+        link: 'ลิงก์',
+        pagesPanel: 'จัดการหน้า',
+        addPage: 'เพิ่มหน้า',
+        newDoc: 'สร้างเอกสารใหม่',
+        addPageBottom: 'เพิ่มหน้ากระดาษใหม่',
+      },
+      en: {
+        modeEdit: 'Edit',
+        modeRead: 'Read',
+        open: 'Open',
+        saveExport: 'Save',
+        math: 'Math',
+        table: 'Table',
+        image: 'Image',
+        link: 'Link',
+        pagesPanel: 'Pages',
+        addPage: 'Add Page',
+        newDoc: 'New Document',
+        addPageBottom: 'Add New Page',
+      },
+    };
+
+    // สถานะหลักของแอปพลิเคชัน
+    const docState = {
+      title: 'เอกสารไม่มีชื่อ',
+      lang: 'th',
+      readMode: false,
+      zoom: 100,
+      activePageIndex: 0,
+      settings: {
+        paperSize: 'A4',
+        orientation: 'portrait',
+        marginTop: 20,
+        marginBottom: 20,
+        marginLeft: 22,
+        marginRight: 22,
+        baseFontSize: 16,
+        lineHeight: '1.7',
+        pageBg: '#ffffff',
+        showPageNum: true,
+      },
+      pages: [
+        {
+          id: 'p_' + Date.now(),
+          html: '<p>เริ่มพิมพ์เอกสารของคุณที่นี่... คุณสามารถจัดรูปแบบข้อความ แทรกเครื่องหมายคณิตศาสตร์ (∑√π) ตาราง รูปภาพ ลิงก์ เพิ่มหรือลบหน้ากระดาษ และส่งออกเป็น PDF, Word, Markdown หรือบันทึกขึ้น GitHub / Google Drive ได้ทันที</p>',
+        },
+      ],
+    };
+
+    // เก็บตำแหน่งเคอร์เซอร์ (Selection Range) ก่อนเปิด Modal
+    let savedRange = null;
+    let activeTableCell = null;
+    let selectedImageEl = null;
+    let pendingUploadImageDataUrl = null;
+    let confirmCallback = null;
+
+    // =====================================================================
+    // 1. ฟังก์ชันช่วยทั่วไป (Toast, Confirm Modal, Selection, Save/Load)
+    // =====================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+    }
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function saveSelection() {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        const container = range.commonAncestorContainer;
+        const editorEl =
+          container.nodeType === 1
+            ? container.closest('.doc-editor-content')
+            : container.parentElement?.closest('.doc-editor-content');
+        if (editorEl) {
+          savedRange = range.cloneRange();
+          const idx = parseInt(editorEl.dataset.pageIdx, 10);
+          if (!Number.isNaN(idx)) docState.activePageIndex = idx;
+        }
+      }
+    }
+
+    function restoreSelection() {
+      const sel = window.getSelection();
+      // ถ้ามี savedRange และยังอยู่ใน DOM ให้กู้คืนตำแหน่งเดิม
+      if (savedRange && document.contains(savedRange.commonAncestorContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(savedRange);
+        return savedRange;
+      }
+
+      // หากไม่มีตำแหน่งเดิม ให้วางเคอร์เซอร์ไว้ท้ายสุดของหน้าปัจจุบันอย่างสมบูรณ์
+      const activeEditor = document.querySelector(`.doc-editor-content[data-page-idx="${docState.activePageIndex}"]`);
+      if (activeEditor) {
+        activeEditor.focus();
+        const range = document.createRange();
+        range.selectNodeContents(activeEditor);
+        range.collapse(false); // ไปท้ายสุดของหน้า
+        sel.removeAllRanges();
+        sel.addRange(range);
+        savedRange = range.cloneRange();
+        return range;
+      }
+      return null;
+    }
+
+    function insertHtmlAtCursor(html) {
+      if (docState.readMode) {
+        showToast('กรุณาสลับเป็นโหมดแก้ไขก่อนแทรกเนื้อหา');
+        return;
+      }
+      const range = restoreSelection();
+      if (!range) return;
+
+      // ใช้ DOM Range API โดยตรงเพื่อให้แทรก Data URI ขนาดใหญ่ ตาราง และสัญลักษณ์ได้ 100%
+      try {
+        range.deleteContents();
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        const frag = template.content;
+        const lastNode = frag.lastChild;
+        range.insertNode(frag);
+
+        if (lastNode) {
+          const newRange = document.createRange();
+          newRange.setStartAfter(lastNode);
+          newRange.collapse(true);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+          savedRange = newRange.cloneRange();
+        }
+      } catch (err) {
+        document.execCommand('insertHTML', false, html);
+      }
+
+      syncCurrentPagesFromDOM();
+      scheduleAutoSave();
+    }
+
+    // =====================================================================
+    // 1.1 ระบบจัดรูปแบบขั้นสูง: Align, Superscript/Subscript Exit, Font Size
+    // =====================================================================
+    function applyAlignment(align) {
+      if (docState.readMode) return;
+
+      // ถ้ากำลังคลิกเลือกรูปภาพอยู่ ให้จัดวางรูปภาพทันที
+      if (selectedImageEl && document.contains(selectedImageEl)) {
+        applyImageAlignment(selectedImageEl, align);
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+        updateToolbarActiveStates();
+        return;
+      }
+
+      const range = restoreSelection();
+      if (!range) return;
+
+      const editorEl =
+        range.commonAncestorContainer.nodeType === 1
+          ? range.commonAncestorContainer.closest('.doc-editor-content')
+          : range.commonAncestorContainer.parentElement?.closest('.doc-editor-content');
+
+      if (!editorEl) return;
+
+      // ค้นหาบล็อกทั้งหมดที่อยู่ในช่วง Selection หรือที่เคอร์เซอร์วางอยู่
+      const blockTags = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'LI', 'BLOCKQUOTE', 'PRE']);
+      const targetBlocks = new Set();
+
+      const findParentBlock = (node) => {
+        let curr = node?.nodeType === 1 ? node : node?.parentElement;
+        while (curr && curr !== editorEl) {
+          if (blockTags.has(curr.tagName)) return curr;
+          curr = curr.parentElement;
+        }
+        return null;
+      };
+
+      const startBlock = findParentBlock(range.startContainer);
+      const endBlock = findParentBlock(range.endContainer);
+
+      if (startBlock) targetBlocks.add(startBlock);
+      if (endBlock) targetBlocks.add(endBlock);
+
+      // ตรวจสอบบล็อกทั้งหมดที่อยู่ระหว่าง startContainer และ endContainer
+      editorEl.querySelectorAll('p, div, h1, h2, h3, li, blockquote, pre').forEach((blk) => {
+        try {
+          if (range.intersectsNode(blk)) targetBlocks.add(blk);
+        } catch (e) {}
+      });
+
+      // กรณีเป็นข้อความลอยๆ ที่ยังไม่ได้อยู่ใน <p> ให้ครอบด้วย <p> ก่อนจัดแนว
+      if (targetBlocks.size === 0) {
+        let node = range.startContainer;
+        while (node && node.parentNode !== editorEl) {
+          node = node.parentNode;
+        }
+        const p = document.createElement('p');
+        if (node && node !== editorEl) {
+          node.parentNode.insertBefore(p, node);
+          p.appendChild(node);
+        } else {
+          p.innerHTML = '<br>';
+          editorEl.appendChild(p);
+        }
+        targetBlocks.add(p);
+
+        const newRange = document.createRange();
+        newRange.selectNodeContents(p);
+        newRange.collapse(false);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+        savedRange = newRange.cloneRange();
+      }
+
+      targetBlocks.forEach((blk) => {
+        blk.style.textAlign = align;
+      });
+
+      syncCurrentPagesFromDOM();
+      scheduleAutoSave();
+      updateToolbarActiveStates();
+    }
+
+    // ฟังก์ชันเข้า/ออกจากตัวยก (SUP) และตัวห้อย (SUB) อย่างสมบูรณ์
+    function findAncestorTag(node, tagName) {
+      let curr = node?.nodeType === 1 ? node : node?.parentElement;
+      while (curr && !curr.classList?.contains('doc-editor-content')) {
+        if (curr.tagName === tagName) return curr;
+        curr = curr.parentElement;
+      }
+      return null;
+    }
+
+    function exitSupSub() {
+      if (docState.readMode) return;
+      const range = restoreSelection();
+      if (!range) return;
+
+      const supEl = findAncestorTag(range.commonAncestorContainer, 'SUP');
+      const subEl = findAncestorTag(range.commonAncestorContainer, 'SUB');
+      const targetTag = supEl || subEl;
+
+      if (targetTag) {
+        // สร้างช่องว่างปกติต่อท้ายแท็ก <sup> หรือ <sub> แล้วย้ายเคอร์เซอร์ออกไป
+        const zwsp = document.createTextNode('\u200B');
+        if (targetTag.nextSibling) {
+          targetTag.parentNode.insertBefore(zwsp, targetTag.nextSibling);
+        } else {
+          targetTag.parentNode.appendChild(zwsp);
+        }
+        const newRange = document.createRange();
+        newRange.setStartAfter(zwsp);
+        newRange.collapse(true);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+        savedRange = newRange.cloneRange();
+        showToast('กลับเป็นตัวอักษรปกติแล้ว');
+      } else {
+        // ปิดสถานะผ่าน execCommand เผื่อเบราว์เซอร์ยังค้างสถานะอยู่
+        if (document.queryCommandState('superscript')) document.execCommand('superscript', false, null);
+        if (document.queryCommandState('subscript')) document.execCommand('subscript', false, null);
+      }
+      updateToolbarActiveStates();
+    }
+
+    function toggleSupSub(cmd) {
+      if (docState.readMode) return;
+      const range = restoreSelection();
+      if (!range) return;
+
+      const tagName = cmd === 'superscript' ? 'SUP' : 'SUB';
+      const existing = findAncestorTag(range.commonAncestorContainer, tagName);
+
+      // ถ้าเคอร์เซอร์อยู่ในตัวยก/ตัวห้อยอยู่แล้ว และไม่ได้คลุมดำข้อความ -> กดเพื่อออกทันที!
+      if (existing && range.collapsed) {
+        exitSupSub();
+        return;
+      }
+
+      document.execCommand(cmd, false, null);
+      syncCurrentPagesFromDOM();
+      scheduleAutoSave();
+      updateToolbarActiveStates();
+    }
+
+    function applyFontSizePx(pxValue) {
+      const range = restoreSelection();
+      if (!range) return;
+      if (range.collapsed) {
+        const span = document.createElement('span');
+        span.style.fontSize = pxValue;
+        span.innerHTML = '&#8203;';
+        range.insertNode(span);
+        const newRange = document.createRange();
+        newRange.setStart(span.firstChild, 1);
+        newRange.collapse(true);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+        savedRange = newRange.cloneRange();
+      } else {
+        document.execCommand('fontSize', false, '7');
+        const editorEl = document.querySelector(`.doc-editor-content[data-page-idx="${docState.activePageIndex}"]`);
+        if (editorEl) {
+          editorEl.querySelectorAll('font[size="7"]').forEach((fontEl) => {
+            const span = document.createElement('span');
+            span.style.fontSize = pxValue;
+            span.innerHTML = fontEl.innerHTML;
+            fontEl.replaceWith(span);
+          });
+        }
+      }
+      syncCurrentPagesFromDOM();
+      scheduleAutoSave();
+    }
+
+    // อัปเดตสถานะปุ่ม Active บนแถบเครื่องมือ
+    function updateToolbarActiveStates() {
+      if (docState.readMode) return;
+      const cmds = ['bold', 'italic', 'underline', 'strikeThrough', 'superscript', 'subscript', 'insertUnorderedList', 'insertOrderedList'];
+      cmds.forEach((cmd) => {
+        const btn = document.querySelector(`.fmt-btn[data-cmd="${cmd}"]`);
+        if (!btn) return;
+        let active = false;
+        try {
+          active = document.queryCommandState(cmd);
+        } catch (e) {}
+        btn.classList.toggle('is-active', active);
+      });
+
+      // ตรวจสอบ Align ปัจจุบัน
+      let currentAlign = '';
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        let node = sel.anchorNode;
+        let curr = node?.nodeType === 1 ? node : node?.parentElement;
+        while (curr && !curr.classList?.contains('doc-editor-content')) {
+          if (curr.style && curr.style.textAlign) {
+            currentAlign = curr.style.textAlign;
+            break;
+          }
+          curr = curr.parentElement;
+        }
+      }
+      document.querySelectorAll('.align-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.align === currentAlign);
+      });
+    }
+
+    // =====================================================================
+    // 1.2 จัดการรูปภาพที่แทรกแล้ว (เลือก / ปรับขนาด / จัดวาง / ลากวาง)
+    // =====================================================================
+    function selectImageInDoc(imgEl) {
+      clearSelectedImage();
+      selectedImageEl = imgEl;
+      imgEl.classList.add('selected-img');
+      document.getElementById('imageContextBar').classList.remove('hidden');
+    }
+
+    function clearSelectedImage() {
+      if (selectedImageEl) {
+        selectedImageEl.classList.remove('selected-img');
+        selectedImageEl = null;
+      }
+      document.getElementById('imageContextBar').classList.add('hidden');
+    }
+
+    function applyImageAlignment(imgEl, align) {
+      imgEl.style.display = 'block';
+      if (align === 'center') {
+        imgEl.style.margin = '8px auto';
+      } else if (align === 'right') {
+        imgEl.style.margin = '8px 0 8px auto';
+      } else {
+        imgEl.style.margin = '8px 0';
+      }
+    }
+
+    function handleDroppedOrPastedImageFile(file, targetEditor = null) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        if (targetEditor) {
+          const idx = parseInt(targetEditor.dataset.pageIdx, 10);
+          if (!Number.isNaN(idx)) docState.activePageIndex = idx;
+          targetEditor.focus();
+        }
+        insertHtmlAtCursor(`<img src="${dataUrl}" style="width:75%;margin:8px auto;display:block;" alt="image" /><p><br></p>`);
+        showToast('🖼️ แทรกรูปภาพเรียบร้อยแล้ว');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // บันทึกอัตโนมัติลง LocalStorage
+    let autoSaveTimer = null;
+    function scheduleAutoSave() {
+      document.getElementById('statusSave').textContent = '● กำลังบันทึก...';
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => {
+        try {
+          const payload = {
+            title: docState.title,
+            settings: docState.settings,
+            pages: docState.pages,
+          };
+          localStorage.setItem('docflow_autosave_v1', JSON.stringify(payload));
+          document.getElementById('statusSave').textContent = '● บันทึกอัตโนมัติแล้ว';
+        } catch (e) {
+          document.getElementById('statusSave').textContent = '● พื้นที่เบราว์เซอร์เต็ม (แนะนำส่งออกไฟล์)';
+        }
+        updateStats();
+        renderPageThumbnails();
+      }, 450);
+    }
+
+    function loadAutoSave() {
+      try {
+        const raw = localStorage.getItem('docflow_autosave_v1');
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (data.title) docState.title = data.title;
+          if (data.settings) docState.settings = { ...docState.settings, ...data.settings };
+          if (Array.isArray(data.pages) && data.pages.length > 0) docState.pages = data.pages;
+        }
+        if (localStorage.getItem('docflow_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+        const savedGh = localStorage.getItem('docflow_gh_cfg');
+        if (savedGh) {
+          const cfg = JSON.parse(savedGh);
+          if (cfg.repo) document.getElementById('ghRepo').value = cfg.repo;
+          if (cfg.branch) document.getElementById('ghBranch').value = cfg.branch;
+          if (cfg.path) document.getElementById('ghPath').value = cfg.path;
+        }
+      } catch (e) {}
+      document.getElementById('docTitleInput').value = docState.title;
+      updateThemeIcon();
+    }
+
+    // =====================================================================
+    // 2. การเรนเดอร์หน้ากระดาษและการจัดการหลายหน้า (Multi-Page Engine)
+    // =====================================================================
+    function getPaperDimensionsPx() {
+      const mm = PAPER_SIZES_MM[docState.settings.paperSize] || PAPER_SIZES_MM.A4;
+      const isLandscape = docState.settings.orientation === 'landscape';
+      const wMm = isLandscape ? mm.h : mm.w;
+      const hMm = isLandscape ? mm.w : mm.h;
+      // อัตราส่วน 1 mm ≈ 3.78 px ที่ 96 DPI
+      return {
+        wPx: Math.round(wMm * 3.78),
+        hPx: Math.round(hMm * 3.78),
+      };
+    }
+
+    function syncCurrentPagesFromDOM() {
+      document.querySelectorAll('.doc-editor-content').forEach((el) => {
+        const idx = parseInt(el.dataset.pageIdx, 10);
+        if (docState.pages[idx]) {
+          docState.pages[idx].html = el.innerHTML;
+        }
+      });
+    }
+
+    function renderPages() {
+      const container = document.getElementById('pagesContainer');
+      const { wPx, hPx } = getPaperDimensionsPx();
+      const s = docState.settings;
+      container.innerHTML = '';
+
+      docState.pages.forEach((page, idx) => {
+        const sheet = document.createElement('article');
+        sheet.className =
+          'doc-page-sheet relative shadow-lg border border-slate-200 dark:border-slate-700 rounded-sm transition-shadow flex flex-col shrink-0';
+        sheet.style.width = `min(100%, ${wPx}px)`;
+        sheet.style.minHeight = `${hPx}px`;
+        sheet.style.backgroundColor = s.pageBg;
+        sheet.style.color = '#1e293b';
+        sheet.dataset.pageIdx = idx;
+
+        // พื้นที่เนื้อหาที่พิมพ์ได้
+        const content = document.createElement('div');
+        content.className = 'doc-editor-content flex-1';
+        content.contentEditable = !docState.readMode;
+        content.spellcheck = true;
+        content.dataset.pageIdx = idx;
+        content.style.padding = `${s.marginTop}mm ${s.marginRight}mm ${s.marginBottom}mm ${s.marginLeft}mm`;
+        content.style.fontSize = `${s.baseFontSize}px`;
+        content.style.lineHeight = s.lineHeight;
+        content.style.fontFamily = 'Sarabun, Inter, sans-serif';
+        content.innerHTML = page.html;
+
+        // เหตุการณ์เมื่อพิมพ์หรือโฟกัสหน้านี้
+        content.addEventListener('focus', () => {
+          docState.activePageIndex = idx;
+          updateStats();
+          highlightActiveThumb();
+        });
+        content.addEventListener('input', () => {
+          docState.pages[idx].html = content.innerHTML;
+          scheduleAutoSave();
+        });
+        content.addEventListener('keyup', handleSelectionChange);
+        content.addEventListener('mouseup', handleSelectionChange);
+
+        // คลิกลิงก์ในโหมดอ่าน หรือ Ctrl+Click ในโหมดแก้ไข
+        content.addEventListener('click', (e) => {
+          const anchor = e.target.closest('a');
+          if (anchor && anchor.href && (docState.readMode || e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            window.open(anchor.href, '_blank', 'noopener,noreferrer');
+            return;
+          }
+          // คลิกที่รูปภาพเพื่อเปิดแถบปรับขนาดและจัดวาง
+          const img = e.target.closest('img');
+          if (img && !docState.readMode) {
+            selectImageInDoc(img);
+          } else {
+            clearSelectedImage();
+          }
+        });
+
+        // รองรับการลากไฟล์รูปภาพมาวางบนหน้ากระดาษโดยตรง (Drag & Drop)
+        content.addEventListener('dragover', (e) => {
+          if (docState.readMode) return;
+          if (e.dataTransfer?.types?.includes('Files')) {
+            e.preventDefault();
+            content.classList.add('drag-over');
+          }
+        });
+        content.addEventListener('dragleave', () => {
+          content.classList.remove('drag-over');
+        });
+        content.addEventListener('drop', (e) => {
+          content.classList.remove('drag-over');
+          if (docState.readMode) return;
+          const files = e.dataTransfer?.files;
+          if (files && files.length > 0) {
+            const imageFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
+            if (imageFiles.length > 0) {
+              e.preventDefault();
+              imageFiles.forEach((f) => handleDroppedOrPastedImageFile(f, content));
+            }
+          }
+        });
+
+        // รองรับการวางรูปภาพจากคลิปบอร์ด (Ctrl+V)
+        content.addEventListener('paste', (e) => {
+          if (docState.readMode) return;
+          const items = e.clipboardData?.items;
+          if (!items) return;
+          for (const item of items) {
+            if (item.type.startsWith('image/')) {
+              e.preventDefault();
+              const file = item.getAsFile();
+              if (file) handleDroppedOrPastedImageFile(file, content);
+              break;
+            }
+          }
+        });
+
+        sheet.appendChild(content);
+
+        // เลขหน้าด้านล่าง (ถ้าเปิดใช้งาน)
+        if (s.showPageNum) {
+          const footer = document.createElement('div');
+          footer.className = 'text-center text-xs text-slate-400 pb-3 select-none font-mono';
+          footer.textContent = `${idx + 1} / ${docState.pages.length}`;
+          sheet.appendChild(footer);
+        }
+
+        container.appendChild(sheet);
+      });
+
+      applyZoom();
+      renderPageThumbnails();
+      updateStats();
+    }
+
+    // สร้างรายการจัดการหน้าใน Sidebar
+    function renderPageThumbnails() {
+      const list = document.getElementById('pageThumbList');
+      list.innerHTML = '';
+
+      docState.pages.forEach((page, idx) => {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = page.html;
+        const snippet = (tmp.textContent || '').trim().slice(0, 55) || '(หน้าว่าง)';
+
+        const item = document.createElement('div');
+        item.dataset.thumbIdx = idx;
+        const isActive = idx === docState.activePageIndex;
+        item.className = `p-2.5 rounded-xl border text-xs cursor-pointer transition-all space-y-2 ${
+          isActive
+            ? 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/50'
+            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+        }`;
+
+        item.innerHTML = `
+          <div class="flex items-center justify-between font-bold">
+            <span>หน้า ${idx + 1}</span>
+            <div class="flex items-center gap-0.5">
+              <button type="button" data-act="up" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700" title="เลื่อนขึ้น">↑</button>
+              <button type="button" data-act="down" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700" title="เลื่อนลง">↓</button>
+              <button type="button" data-act="dup" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700" title="ทำสำเนาหน้า">⧉</button>
+              <button type="button" data-act="del" class="p-1 rounded hover:bg-rose-100 text-rose-500" title="ลบหน้านี้">✕</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 break-words">${escapeHtml(snippet)}</p>
+        `;
+
+        // คลิกเพื่อเลื่อนไปยังหน้านั้น
+        item.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-act]');
+          if (btn) {
+            e.stopPropagation();
+            const act = btn.dataset.act;
+            if (act === 'up') movePage(idx, -1);
+            if (act === 'down') movePage(idx, 1);
+            if (act === 'dup') duplicatePage(idx);
+            if (act === 'del') requestDeletePage(idx);
+            return;
+          }
+          docState.activePageIndex = idx;
+          highlightActiveThumb();
+          const targetSheet = document.querySelector(`.doc-page-sheet[data-page-idx="${idx}"]`);
+          if (targetSheet) {
+            targetSheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          updateStats();
+        });
+
+        list.appendChild(item);
+      });
+    }
+
+    function highlightActiveThumb() {
+      document.querySelectorAll('#pageThumbList > div').forEach((el) => {
+        const idx = parseInt(el.dataset.thumbIdx, 10);
+        if (idx === docState.activePageIndex) {
+          el.classList.add('border-indigo-500', 'bg-indigo-50/80', 'dark:bg-indigo-950/50');
+        } else {
+          el.classList.remove('border-indigo-500', 'bg-indigo-50/80', 'dark:bg-indigo-950/50');
+        }
+      });
+    }
+
+    function addPage(afterIndex = docState.pages.length - 1) {
+      syncCurrentPagesFromDOM();
+      const newPage = { id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), html: '<p><br></p>' };
+      docState.pages.splice(afterIndex + 1, 0, newPage);
+      docState.activePageIndex = afterIndex + 1;
+      renderPages();
+      scheduleAutoSave();
+      showToast(`เพิ่มหน้า ${docState.activePageIndex + 1} แล้ว`);
+      const target = document.querySelector(`.doc-editor-content[data-page-idx="${docState.activePageIndex}"]`);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (!docState.readMode) target.focus();
+      }
+    }
+
+    function duplicatePage(idx) {
+      syncCurrentPagesFromDOM();
+      const copy = { id: 'p_' + Date.now(), html: docState.pages[idx].html };
+      docState.pages.splice(idx + 1, 0, copy);
+      docState.activePageIndex = idx + 1;
+      renderPages();
+      scheduleAutoSave();
+      showToast(`ทำสำเนาหน้า ${idx + 1} แล้ว`);
+    }
+
+    function movePage(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= docState.pages.length) return;
+      syncCurrentPagesFromDOM();
+      const [moved] = docState.pages.splice(idx, 1);
+      docState.pages.splice(target, 0, moved);
+      docState.activePageIndex = target;
+      renderPages();
+      scheduleAutoSave();
+    }
+
+    function requestDeletePage(idx) {
+      if (docState.pages.length <= 1) {
+        showToast('ต้องมีอย่างน้อย 1 หน้าในเอกสาร');
+        return;
+      }
+      openConfirm('ลบหน้ากระดาษ', `คุณต้องการลบหน้า ${idx + 1} ใช่หรือไม่?`, () => {
+        syncCurrentPagesFromDOM();
+        docState.pages.splice(idx, 1);
+        docState.activePageIndex = Math.max(0, idx - 1);
+        renderPages();
+        scheduleAutoSave();
+        showToast('ลบหน้ากระดาษเรียบร้อย');
+      });
+    }
+
+    function updateStats() {
+      let fullText = '';
+      docState.pages.forEach((p) => {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = p.html;
+        fullText += ' ' + (tmp.textContent || '');
+      });
+      const cleaned = fullText.replace(/\s+/g, ' ').trim();
+      const chars = cleaned.length;
+      // นับคำรองรับทั้งไทยและอังกฤษด้วย Intl.Segmenter ถ้าเบราว์เซอร์รองรับ
+      let words = 0;
+      if (cleaned.length > 0) {
+        if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+          const segmenter = new Intl.Segmenter(docState.lang === 'th' ? 'th' : 'en', { granularity: 'word' });
+          for (const seg of segmenter.segment(cleaned)) {
+            if (seg.isWordLike) words++;
+          }
+        } else {
+          words = cleaned.split(/\s+/).length;
+        }
+      }
+
+      document.getElementById('statusPages').textContent = `หน้า ${docState.activePageIndex + 1} / ${docState.pages.length}`;
+      document.getElementById('statusWords').textContent = `${words.toLocaleString()} คำ`;
+      document.getElementById('statusChars').textContent = `${chars.toLocaleString()} ตัวอักษร`;
+    }
+
+    function applyZoom() {
+      const container = document.getElementById('pagesContainer');
+      const scale = docState.zoom / 100;
+      container.style.transform = `scale(${scale})`;
+      document.getElementById('zoomLabel').textContent = `${docState.zoom}%`;
+    }
+
+    // =====================================================================
+    // 3. การจัดการตารางแบบ Contextual (เพิ่ม/ลบแถวและคอลัมน์)
+    // =====================================================================
+    function handleSelectionChange() {
+      saveSelection();
+      const sel = window.getSelection();
+      const bar = document.getElementById('tableContextBar');
+      if (sel && sel.rangeCount > 0 && !docState.readMode) {
+        const node = sel.anchorNode;
+        const cell = node?.nodeType === 1 ? node.closest('td, th') : node?.parentElement?.closest('td, th');
+        if (cell) {
+          activeTableCell = cell;
+          bar.classList.remove('hidden');
+          return;
+        }
+      }
+      activeTableCell = null;
+      bar.classList.add('hidden');
+    }
+
+    function insertCustomTable() {
+      const rows = Math.max(1, Math.min(30, parseInt(document.getElementById('tblRowsInput').value, 10) || 3));
+      const cols = Math.max(1, Math.min(12, parseInt(document.getElementById('tblColsInput').value, 10) || 3));
+      const hasHeader = document.getElementById('tblHeaderCheck').checked;
+
+      let html = '<table>';
+      for (let r = 0; r < rows; r++) {
+        html += '<tr>';
+        for (let c = 0; c < cols; c++) {
+          if (r === 0 && hasHeader) {
+            html += `<th>หัวข้อ ${c + 1}</th>`;
+          } else {
+            html += `<td>&nbsp;</td>`;
+          }
+        }
+        html += '</tr>';
+      }
+      html += '</table><p><br></p>';
+      closeAllModals();
+      insertHtmlAtCursor(html);
+    }
+
+    // =====================================================================
+    // 4. เครื่องหมายคณิตศาสตร์ (Math Symbols Modal)
+    // =====================================================================
+    function renderMathCategory(cat) {
+      const grid = document.getElementById('mathSymbolsGrid');
+      const symbols = MATH_SYMBOLS[cat] || MATH_SYMBOLS.basic;
+
+      document.querySelectorAll('.math-cat-btn').forEach((btn) => {
+        const active = btn.dataset.mathCat === cat;
+        btn.className = `math-cat-btn px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+          active ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }`;
+      });
+
+      grid.innerHTML = '';
+      symbols.forEach((sym) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          'py-2 rounded-xl bg-slate-50 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-900/60 font-mono text-lg font-semibold transition-colors';
+        btn.textContent = sym;
+        btn.addEventListener('click', () => {
+          insertHtmlAtCursor(sym);
+          showToast(`แทรก ${sym} แล้ว`);
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // =====================================================================
+    // 5. นำเข้าและส่งออกไฟล์ (PDF, DOC, HTML, Markdown, TXT, JSON)
+    // =====================================================================
+    function safeFileName(ext) {
+      const base = (docState.title || 'document').replace(/[\\/:*?"<>|]/g, '_').trim() || 'document';
+      return `${base}.${ext}`;
+    }
+
+    function downloadBlob(content, mimeType, filename) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function buildStandaloneHtml(forWord = false) {
+      syncCurrentPagesFromDOM();
+      const s = docState.settings;
+      const pagesHtml = docState.pages
+        .map(
+          (p, i) =>
+            `<div class="page" style="page-break-after:${i < docState.pages.length - 1 ? 'always' : 'auto'};">${p.html}</div>`
+        )
+        .join('\n');
+
+      const xmlns = forWord ? ' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"' : '';
+      return `<!DOCTYPE html>
+<html lang="th"${xmlns}>
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(docState.title)}</title>
+<style>
+  body { font-family: 'Sarabun', 'TH SarabunPSK', Arial, sans-serif; font-size: ${s.baseFontSize}px; line-height: ${s.lineHeight}; color: #1e293b; background: ${s.pageBg}; margin: ${s.marginTop}mm ${s.marginRight}mm ${s.marginBottom}mm ${s.marginLeft}mm; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #94a3b8; padding: 6px 10px; }
+  th { background: #f1f5f9; }
+  blockquote { border-left: 4px solid #6366f1; padding-left: 12px; color: #475569; }
+  img { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+${pagesHtml}
+</body>
+</html>`;
+    }
+
+    // แปลง HTML เป็น Markdown แบบสะอาด
+    function buildMarkdown() {
+      syncCurrentPagesFromDOM();
+      return docState.pages
+        .map((p, idx) => {
+          const div = document.createElement('div');
+          div.innerHTML = p.html;
+          const md = htmlNodeToMd(div).trim();
+          return docState.pages.length > 1 ? `<!-- Page ${idx + 1} -->\n\n${md}` : md;
+        })
+        .join('\n\n---\n\n');
+    }
+
+    function htmlNodeToMd(node) {
+      let out = '';
+      node.childNodes.forEach((child) => {
+        if (child.nodeType === 3) {
+          out += child.textContent;
+        } else if (child.nodeType === 1) {
+          const tag = child.tagName.toLowerCase();
+          const inner = htmlNodeToMd(child);
+          if (tag === 'h1') out += `\n# ${inner.trim()}\n\n`;
+          else if (tag === 'h2') out += `\n## ${inner.trim()}\n\n`;
+          else if (tag === 'h3') out += `\n### ${inner.trim()}\n\n`;
+          else if (tag === 'p' || tag === 'div') out += `${inner.trim()}\n\n`;
+          else if (tag === 'br') out += '\n';
+          else if (tag === 'strong' || tag === 'b') out += `**${inner}**`;
+          else if (tag === 'em' || tag === 'i') out += `*${inner}*`;
+          else if (tag === 'del' || tag === 's' || tag === 'strike') out += `~~${inner}~~`;
+          else if (tag === 'a') out += `[${inner}](${child.getAttribute('href') || ''})`;
+          else if (tag === 'img') out += `![image](${child.getAttribute('src') || ''})\n`;
+          else if (tag === 'hr') out += `\n---\n\n`;
+          else if (tag === 'blockquote') out += `\n> ${inner.trim().replace(/\n/g, '\n> ')}\n\n`;
+          else if (tag === 'pre') out += `\n\`\`\`\n${child.textContent}\n\`\`\`\n\n`;
+          else if (tag === 'ul') {
+            child.querySelectorAll(':scope > li').forEach((li) => (out += `- ${htmlNodeToMd(li).trim()}\n`));
+            out += '\n';
+          } else if (tag === 'ol') {
+            child.querySelectorAll(':scope > li').forEach((li, i) => (out += `${i + 1}. ${htmlNodeToMd(li).trim()}\n`));
+            out += '\n';
+          } else if (tag === 'table') {
+            const rows = Array.from(child.querySelectorAll('tr'));
+            rows.forEach((tr, rIdx) => {
+              const cells = Array.from(tr.children).map((td) => td.textContent.trim().replace(/\|/g, '\\|'));
+              out += `| ${cells.join(' | ')} |\n`;
+              if (rIdx === 0) out += `| ${cells.map(() => '---').join(' | ')} |\n`;
+            });
+            out += '\n';
+          } else {
+            out += inner;
+          }
+        }
+      });
+      return out.replace(/\n{3,}/g, '\n\n');
+    }
+
+    function buildPlainText() {
+      syncCurrentPagesFromDOM();
+      return docState.pages
+        .map((p) => {
+          const div = document.createElement('div');
+          div.innerHTML = p.html;
+          return (div.innerText || div.textContent || '').trim();
+        })
+        .join('\n\n------------------------------\n\n');
+    }
+
+    function buildProjectJson() {
+      syncCurrentPagesFromDOM();
+      return JSON.stringify(
+        {
+          app: 'DocFlow',
+          version: 1,
+          title: docState.title,
+          settings: docState.settings,
+          pages: docState.pages,
+        },
+        null,
+        2
+      );
+    }
+
+    // แปลง Markdown เบื้องต้นกลับเป็น HTML เมื่อเปิดไฟล์ .md
+    function simpleMdToHtml(md) {
+      return md
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+        .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+        .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>')
+        .replace(/^---$/gm, '<hr>')
+        .replace(/\n\n+/g, '</p><p>')
+        .replace(/\n/g, '<br>')
+        .replace(/^/, '<p>')
+        .replace(/$/, '</p>');
+    }
+
+    function importFileContent(filename, text) {
+      const lower = filename.toLowerCase();
+      const baseName = filename.replace(/\.[^.]+$/, '');
+      if (lower.endsWith('.json')) {
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed.pages) && parsed.pages.length > 0) {
+          docState.title = parsed.title || baseName;
+          if (parsed.settings) docState.settings = { ...docState.settings, ...parsed.settings };
+          docState.pages = parsed.pages;
+        } else {
+          throw new Error('โครงสร้าง JSON ไม่ใช่ไฟล์ DocFlow');
+        }
+      } else if (lower.endsWith('.html') || lower.endsWith('.htm')) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(text, 'text/html');
+        const pageDivs = doc.querySelectorAll('.page');
+        docState.title = doc.title || baseName;
+        if (pageDivs.length > 0) {
+          docState.pages = Array.from(pageDivs).map((el, i) => ({ id: 'p_' + Date.now() + '_' + i, html: el.innerHTML }));
+        } else {
+          docState.pages = [{ id: 'p_' + Date.now(), html: doc.body.innerHTML || '<p></p>' }];
+        }
+      } else if (lower.endsWith('.md')) {
+        docState.title = baseName;
+        const parts = text.split(/\n---\n/);
+        docState.pages = parts.map((part, i) => ({ id: 'p_' + Date.now() + '_' + i, html: simpleMdToHtml(part.trim()) }));
+      } else {
+        docState.title = baseName;
+        const escaped = escapeHtml(text).replace(/\n/g, '<br>');
+        docState.pages = [{ id: 'p_' + Date.now(), html: `<p>${escaped}</p>` }];
+      }
+
+      docState.activePageIndex = 0;
+      document.getElementById('docTitleInput').value = docState.title;
+      renderPages();
+      scheduleAutoSave();
+      showToast(`📂 เปิดไฟล์ "${filename}" เรียบร้อยแล้ว`);
+    }
+
+    // =====================================================================
+    // 6. การเชื่อมต่อ GitHub REST API และ Google Drive REST API
+    // =====================================================================
+    // เข้ารหัส/ถอดรหัส Base64 แบบรองรับ UTF-8 ภาษาไทยสมบูรณ์
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach((b) => (bin += String.fromCharCode(b)));
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\s/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function pushToGitHub() {
+      const token = document.getElementById('ghToken').value.trim();
+      const repo = document.getElementById('ghRepo').value.trim();
+      const branch = document.getElementById('ghBranch').value.trim() || 'main';
+      const path = document.getElementById('ghPath').value.trim();
+      const format = document.getElementById('ghFormat').value;
+      const status = document.getElementById('ghStatusMsg');
+
+      if (!token || !repo || !path) {
+        status.textContent = '⚠️ กรุณากรอก Token, Repository และที่อยู่ไฟล์ให้ครบ';
+        return;
+      }
+
+      try {
+        localStorage.setItem('docflow_gh_cfg', JSON.stringify({ repo, branch, path }));
+      } catch (e) {}
+
+      let contentStr = '';
+      if (format === 'md') contentStr = buildMarkdown();
+      else if (format === 'html') contentStr = buildStandaloneHtml(false);
+      else contentStr = buildProjectJson();
+
+      status.textContent = '⏳ กำลังเชื่อมต่อและอัปโหลดขึ้น GitHub...';
+      const apiUrl = `https://api.github.com/repos/${repo}/contents/${path}`;
+
+      try {
+        // ตรวจสอบว่ามีไฟล์อยู่แล้วหรือไม่เพื่อดึง SHA สำหรับอัปเดต
+        let existingSha = undefined;
+        const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+        });
+        if (checkRes.ok) {
+          const existing = await checkRes.json();
+          existingSha = existing.sha;
+        }
+
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: `Update ${docState.title} via DocFlow`,
+            content: utf8ToBase64(contentStr),
+            branch,
+            sha: existingSha,
+          }),
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${putRes.status}`);
+        }
+
+        status.textContent = `✅ บันทึกไฟล์ "${path}" ขึ้น GitHub สำเร็จแล้ว!`;
+        showToast('✅ บันทึกขึ้น GitHub สำเร็จ');
+      } catch (err) {
+        status.textContent = `❌ เกิดข้อผิดพลาด: ${err.message}`;
+      }
+    }
+
+    async function pullFromGitHub() {
+      const token = document.getElementById('ghToken').value.trim();
+      const repo = document.getElementById('ghRepo').value.trim();
+      const branch = document.getElementById('ghBranch').value.trim() || 'main';
+      const path = document.getElementById('ghPath').value.trim();
+      const status = document.getElementById('ghStatusMsg');
+
+      if (!repo || !path) {
+        status.textContent = '⚠️ กรุณากรอก Repository และที่อยู่ไฟล์';
+        return;
+      }
+
+      status.textContent = '⏳ กำลังดึงไฟล์จาก GitHub...';
+      const headers = { Accept: 'application/vnd.github+json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`, {
+          headers,
+        });
+        if (!res.ok) throw new Error(`ไม่พบไฟล์หรือไม่มีสิทธิ์เข้าถึง (HTTP ${res.status})`);
+        const data = await res.json();
+        const decoded = base64ToUtf8(data.content || '');
+        importFileContent(path.split('/').pop(), decoded);
+        status.textContent = `✅ โหลดไฟล์ "${path}" จาก GitHub เรียบร้อย`;
+        closeAllModals();
+      } catch (err) {
+        status.textContent = `❌ โหลดไม่สำเร็จ: ${err.message}`;
+      }
+    }
+
+    async function uploadToGoogleDrive() {
+      const token = document.getElementById('gdToken').value.trim();
+      const format = document.getElementById('gdFormat').value;
+      const customName = document.getElementById('gdFileName').value.trim() || docState.title;
+      const status = document.getElementById('gdStatusMsg');
+
+      if (!token) {
+        status.textContent = '⚠️ กรุณาวาง Google OAuth Access Token หรือใช้ปุ่มวิธีด่วนด้านบน';
+        return;
+      }
+
+      let bodyContent = '';
+      let mimeType = 'text/html';
+      let ext = format;
+      if (format === 'doc') {
+        bodyContent = buildStandaloneHtml(true);
+        mimeType = 'application/msword';
+      } else if (format === 'html') {
+        bodyContent = buildStandaloneHtml(false);
+        mimeType = 'text/html';
+      } else {
+        bodyContent = buildProjectJson();
+        mimeType = 'application/json';
+      }
+
+      const fileName = customName.endsWith(`.${ext}`) ? customName : `${customName}.${ext}`;
+      const metadata = { name: fileName, mimeType };
+      const boundary = 'docflow_boundary_' + Date.now();
+      const multipartBody =
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+        JSON.stringify(metadata) +
+        `\r\n--${boundary}\r\nContent-Type: ${mimeType}; charset=UTF-8\r\n\r\n` +
+        bodyContent +
+        `\r\n--${boundary}--`;
+
+      status.textContent = '⏳ กำลังอัปโหลดขึ้น Google Drive...';
+      try {
+        const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`,
+          },
+          body: multipartBody,
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error?.message || `HTTP ${res.status}`);
+        }
+        status.textContent = `✅ อัปโหลด "${fileName}" ขึ้น Google Drive สำเร็จ!`;
+        showToast('✅ บันทึกขึ้น Google Drive สำเร็จ');
+      } catch (err) {
+        status.textContent = `❌ อัปโหลดไม่สำเร็จ: ${err.message}`;
+      }
+    }
+
+    // =====================================================================
+    // 7. ภาษา, ธีม, โหมดอ่าน/แก้ไข และ Modal Helpers
+    // =====================================================================
+    function applyLanguage() {
+      const dict = I18N[docState.lang];
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.getElementById('langToggleBtn').textContent = docState.lang.toUpperCase();
+      updateReadModeUI();
+    }
+
+    function updateReadModeUI() {
+      const dict = I18N[docState.lang];
+      document.getElementById('readModeIcon').textContent = docState.readMode ? '📖' : '✏️';
+      document.getElementById('readModeLabel').textContent = docState.readMode ? dict.modeRead : dict.modeEdit;
+      document.getElementById('formatToolbar').classList.toggle('hidden', docState.readMode);
+      document.getElementById('bottomAddPageBtn').classList.toggle('hidden', docState.readMode);
+      if (docState.readMode) document.getElementById('tableContextBar').classList.add('hidden');
+
+      document.querySelectorAll('.doc-editor-content').forEach((el) => {
+        el.contentEditable = !docState.readMode;
+      });
+    }
+
+    function updateThemeIcon() {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('themeToggleBtn').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.add('hidden'));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =====================================================================
+    // 8. ผูกเหตุการณ์ทั้งหมด (Event Bindings)
+    // =====================================================================
+    function bindEvents() {
+      // เปิด/ปิด Sidebar จัดการหน้า
+      document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+        const sb = document.getElementById('pagesSidebar');
+        sb.classList.toggle('hidden');
+      });
+
+      // แก้ไขชื่อเอกสาร
+      document.getElementById('docTitleInput').addEventListener('input', (e) => {
+        docState.title = e.target.value;
+        document.title = `${docState.title || 'DocFlow'} — DocFlow`;
+        scheduleAutoSave();
+      });
+
+      // สลับโหมดอ่าน / แก้ไข
+      document.getElementById('toggleReadModeBtn').addEventListener('click', () => {
+        docState.readMode = !docState.readMode;
+        updateReadModeUI();
+        showToast(docState.readMode ? '📖 เข้าสู่โหมดอ่าน (Read-only)' : '✏️ เข้าสู่โหมดแก้ไข');
+      });
+
+      // สลับภาษา TH / EN
+      document.getElementById('langToggleBtn').addEventListener('click', () => {
+        docState.lang = docState.lang === 'th' ? 'en' : 'th';
+        applyLanguage();
+      });
+
+      // สลับธีมมืด/สว่าง
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        updateThemeIcon();
+        try {
+          localStorage.setItem('docflow_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        } catch (e) {}
+      });
+
+      // ปุ่มจัดรูปแบบข้อความ (execCommand)
+      document.querySelectorAll('.fmt-btn').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => {
+          const cmd = btn.dataset.cmd;
+          if (cmd === 'superscript' || cmd === 'subscript') {
+            toggleSupSub(cmd);
+            return;
+          }
+          restoreSelection();
+          document.execCommand(cmd, false, null);
+          syncCurrentPagesFromDOM();
+          scheduleAutoSave();
+          updateToolbarActiveStates();
+        });
+      });
+
+      // ปุ่มออกจากตัวยก / ตัวห้อย และปุ่มล้างรูปแบบ
+      document.getElementById('exitSupSubBtn').addEventListener('mousedown', (e) => e.preventDefault());
+      document.getElementById('exitSupSubBtn').addEventListener('click', exitSupSub);
+
+      document.getElementById('clearFormatBtn').addEventListener('mousedown', (e) => e.preventDefault());
+      document.getElementById('clearFormatBtn').addEventListener('click', () => {
+        exitSupSub();
+        document.execCommand('removeFormat', false, null);
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+        updateToolbarActiveStates();
+        showToast('🧹 ล้างการจัดรูปแบบแล้ว');
+      });
+
+      // ปุ่มจัดแนวข้อความ (Align Left / Center / Right / Justify)
+      document.querySelectorAll('.align-btn').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => {
+          applyAlignment(btn.dataset.align);
+        });
+      });
+
+      // ปุ่มเพิ่มหน้าด่วนบน Toolbar
+      document.getElementById('quickAddPageBtn').addEventListener('click', () => addPage(docState.activePageIndex));
+
+      // ติดตามตำแหน่งเคอร์เซอร์ทั่วทั้งเอกสารเพื่อให้ Selection ไม่หลุดเมื่อกดปุ่มต่างๆ
+      document.addEventListener('selectionchange', () => {
+        saveSelection();
+        updateToolbarActiveStates();
+      });
+
+      document.getElementById('blockFormatSelect').addEventListener('change', (e) => {
+        restoreSelection();
+        document.execCommand('formatBlock', false, e.target.value);
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+      });
+
+      document.getElementById('fontFamilySelect').addEventListener('change', (e) => {
+        restoreSelection();
+        document.execCommand('fontName', false, e.target.value);
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+      });
+
+      document.getElementById('fontSizeSelect').addEventListener('change', (e) => {
+        applyFontSizePx(e.target.value);
+      });
+
+      document.getElementById('applyTextColorBtn').addEventListener('mousedown', (e) => e.preventDefault());
+      document.getElementById('applyTextColorBtn').addEventListener('click', () => {
+        restoreSelection();
+        document.execCommand('foreColor', false, document.getElementById('textColorPicker').value);
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+      });
+      document.getElementById('textColorPicker').addEventListener('input', (e) => {
+        restoreSelection();
+        document.execCommand('foreColor', false, e.target.value);
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+      });
+
+      document.getElementById('applyBgColorBtn').addEventListener('mousedown', (e) => e.preventDefault());
+      document.getElementById('applyBgColorBtn').addEventListener('click', () => {
+        restoreSelection();
+        document.execCommand('hiliteColor', false, document.getElementById('bgColorPicker').value);
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+      });
+      document.getElementById('bgColorPicker').addEventListener('input', (e) => {
+        restoreSelection();
+        document.execCommand('hiliteColor', false, e.target.value);
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+      });
+
+      // ปุ่มควบคุมรูปภาพใน Image Context Bar
+      document.querySelectorAll('.img-size-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!selectedImageEl) return;
+          selectedImageEl.style.width = btn.dataset.imgW;
+          syncCurrentPagesFromDOM();
+          scheduleAutoSave();
+        });
+      });
+      document.querySelectorAll('.img-align-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!selectedImageEl) return;
+          applyImageAlignment(selectedImageEl, btn.dataset.imgAlign);
+          syncCurrentPagesFromDOM();
+          scheduleAutoSave();
+        });
+      });
+      document.getElementById('imgDeleteBtn').addEventListener('click', () => {
+        if (!selectedImageEl) return;
+        selectedImageEl.remove();
+        clearSelectedImage();
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+        showToast('🗑️ ลบรูปภาพแล้ว');
+      });
+
+      // เพิ่มหน้าและเอกสารใหม่
+      document.getElementById('sidebarAddPageBtn').addEventListener('click', () => addPage(docState.activePageIndex));
+      document.getElementById('bottomAddPageBtn').addEventListener('click', () => addPage(docState.pages.length - 1));
+      document.getElementById('newDocBtn').addEventListener('click', () => {
+        openConfirm('สร้างเอกสารใหม่', 'ล้างเนื้อหาทั้งหมดและเริ่มเอกสารเปล่าใหม่ใช่หรือไม่?', () => {
+          docState.title = 'เอกสารไม่มีชื่อ';
+          docState.pages = [{ id: 'p_' + Date.now(), html: '<p><br></p>' }];
+          docState.activePageIndex = 0;
+          document.getElementById('docTitleInput').value = docState.title;
+          renderPages();
+          scheduleAutoSave();
+          showToast('📄 สร้างเอกสารใหม่แล้ว');
+        });
+      });
+
+      // ซูมหน้ากระดาษ
+      document.getElementById('zoomRange').addEventListener('input', (e) => {
+        docState.zoom = parseInt(e.target.value, 10);
+        applyZoom();
+      });
+
+      // ปิด Modal ทั้งหมด
+      document.querySelectorAll('.close-modal-btn').forEach((btn) => btn.addEventListener('click', closeAllModals));
+      document.querySelectorAll('.modal-backdrop').forEach((bg) => {
+        bg.addEventListener('click', (e) => {
+          if (e.target === bg) closeAllModals();
+        });
+      });
+
+      // ปุ่มยืนยันใน Confirm Modal
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeAllModals);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        const fn = confirmCallback;
+        closeAllModals();
+        if (typeof fn === 'function') fn();
+      });
+
+      // เปิด Modal เครื่องหมายคณิตศาสตร์ (Math Symbols)
+      document.getElementById('openMathBtn').addEventListener('click', () => {
+        saveSelection();
+        renderMathCategory('basic');
+        document.getElementById('mathModal').classList.remove('hidden');
+      });
+      document.querySelectorAll('.math-cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => renderMathCategory(btn.dataset.mathCat));
+      });
+      document.querySelectorAll('.math-snippet-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          closeAllModals();
+          insertHtmlAtCursor(btn.dataset.snippet + '&nbsp;');
+          showToast('แทรกสมการเรียบร้อย');
+        });
+      });
+
+      // เปิด Modal แทรกตาราง และจัดการแถว/คอลัมน์ในตาราง
+      document.getElementById('openTableBtn').addEventListener('click', () => {
+        saveSelection();
+        document.getElementById('tableModal').classList.remove('hidden');
+      });
+      document.getElementById('confirmInsertTableBtn').addEventListener('click', insertCustomTable);
+
+      document.getElementById('tblAddRowBtn').addEventListener('click', () => {
+        if (!activeTableCell) return;
+        const tr = activeTableCell.closest('tr');
+        const table = activeTableCell.closest('table');
+        if (!tr || !table) return;
+        const colCount = tr.children.length;
+        const newRow = document.createElement('tr');
+        for (let i = 0; i < colCount; i++) {
+          const td = document.createElement('td');
+          td.innerHTML = '&nbsp;';
+          newRow.appendChild(td);
+        }
+        tr.after(newRow);
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+      });
+
+      document.getElementById('tblDelRowBtn').addEventListener('click', () => {
+        if (!activeTableCell) return;
+        const tr = activeTableCell.closest('tr');
+        const table = activeTableCell.closest('table');
+        if (!tr || !table) return;
+        if (table.querySelectorAll('tr').length <= 1) {
+          table.remove();
+          document.getElementById('tableContextBar').classList.add('hidden');
+        } else {
+          tr.remove();
+        }
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+      });
+
+      document.getElementById('tblAddColBtn').addEventListener('click', () => {
+        if (!activeTableCell) return;
+        const table = activeTableCell.closest('table');
+        const colIdx = activeTableCell.cellIndex;
+        if (!table) return;
+        table.querySelectorAll('tr').forEach((row) => {
+          const refCell = row.children[colIdx];
+          const isHeader = refCell && refCell.tagName === 'TH';
+          const newCell = document.createElement(isHeader ? 'th' : 'td');
+          newCell.innerHTML = isHeader ? 'หัวข้อใหม่' : '&nbsp;';
+          if (refCell) refCell.after(newCell);
+          else row.appendChild(newCell);
+        });
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+      });
+
+      document.getElementById('tblDelColBtn').addEventListener('click', () => {
+        if (!activeTableCell) return;
+        const table = activeTableCell.closest('table');
+        const colIdx = activeTableCell.cellIndex;
+        if (!table) return;
+        const firstRow = table.querySelector('tr');
+        if (firstRow && firstRow.children.length <= 1) {
+          table.remove();
+          document.getElementById('tableContextBar').classList.add('hidden');
+        } else {
+          table.querySelectorAll('tr').forEach((row) => {
+            if (row.children[colIdx]) row.children[colIdx].remove();
+          });
+        }
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+      });
+
+      document.getElementById('tblDeleteBtn').addEventListener('click', () => {
+        if (!activeTableCell) return;
+        const table = activeTableCell.closest('table');
+        if (table) table.remove();
+        activeTableCell = null;
+        document.getElementById('tableContextBar').classList.add('hidden');
+        syncCurrentPagesFromDOM();
+        scheduleAutoSave();
+        showToast('🗑️ ลบตารางแล้ว');
+      });
+
+      // เปิด Modal รูปภาพ (รองรับ File, Drag & Drop, Data URI และ URL)
+      const updateImageModalPreview = () => {
+        const previewWrap = document.getElementById('imgModalPreviewWrap');
+        const previewImg = document.getElementById('imgModalPreview');
+        let rawDataUri = document.getElementById('imgDataUriInput').value.trim();
+        const urlVal = document.getElementById('imgUrlInput').value.trim();
+
+        // ถ้าผู้ใช้คัดลอกแท็ก <img src="data:image/..."> มาวาง ให้ดึงเฉพาะค่า src ออกมาให้อัตโนมัติ
+        const imgTagMatch = rawDataUri.match(/src=["'](data:image\/[^"']+)["']/i);
+        if (imgTagMatch) {
+          rawDataUri = imgTagMatch[1];
+          document.getElementById('imgDataUriInput').value = rawDataUri;
+        }
+
+        const src = pendingUploadImageDataUrl || rawDataUri || urlVal;
+        if (src) {
+          previewImg.onerror = () => {
+            previewWrap.classList.add('hidden');
+          };
+          previewImg.src = src;
+          previewWrap.classList.remove('hidden');
+        } else {
+          previewWrap.classList.add('hidden');
+        }
+      };
+
+      const loadModalImageFile = (file) => {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          pendingUploadImageDataUrl = ev.target.result;
+          document.getElementById('imgFileStatus').textContent = `✅ โหลดไฟล์แล้ว: ${file.name}`;
+          updateImageModalPreview();
+        };
+        reader.readAsDataURL(file);
+      };
+
+      document.getElementById('openImageBtn').addEventListener('click', () => {
+        saveSelection();
+        pendingUploadImageDataUrl = null;
+        document.getElementById('imgUrlInput').value = '';
+        document.getElementById('imgDataUriInput').value = '';
+        document.getElementById('imgFileInput').value = '';
+        document.getElementById('imgFileStatus').textContent = '';
+        document.getElementById('imgModalPreviewWrap').classList.add('hidden');
+        document.getElementById('imageModal').classList.remove('hidden');
+      });
+
+      document.getElementById('imgFileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) loadModalImageFile(file);
+      });
+
+      // ลากไฟล์รูปมาวางใน Modal แทรกรูปภาพ
+      const modalDropZone = document.getElementById('imageModalDropZone');
+      modalDropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        modalDropZone.classList.add('border-indigo-600', 'bg-indigo-100/70', 'dark:bg-indigo-900/40');
+      });
+      modalDropZone.addEventListener('dragleave', () => {
+        modalDropZone.classList.remove('border-indigo-600', 'bg-indigo-100/70', 'dark:bg-indigo-900/40');
+      });
+      modalDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        modalDropZone.classList.remove('border-indigo-600', 'bg-indigo-100/70', 'dark:bg-indigo-900/40');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) loadModalImageFile(file);
+      });
+
+      document.getElementById('imgDataUriInput').addEventListener('input', () => {
+        pendingUploadImageDataUrl = null;
+        updateImageModalPreview();
+      });
+      document.getElementById('imgUrlInput').addEventListener('input', () => {
+        pendingUploadImageDataUrl = null;
+        updateImageModalPreview();
+      });
+      document.getElementById('clearImgInputsBtn').addEventListener('click', () => {
+        pendingUploadImageDataUrl = null;
+        document.getElementById('imgDataUriInput').value = '';
+        document.getElementById('imgUrlInput').value = '';
+        document.getElementById('imgFileInput').value = '';
+        document.getElementById('imgFileStatus').textContent = '';
+        updateImageModalPreview();
+      });
+
+      document.getElementById('confirmInsertImageBtn').addEventListener('click', () => {
+        let dataUri = document.getElementById('imgDataUriInput').value.trim();
+        const imgTagMatch = dataUri.match(/src=["'](data:image\/[^"']+)["']/i);
+        if (imgTagMatch) dataUri = imgTagMatch[1];
+
+        const src = pendingUploadImageDataUrl || dataUri || document.getElementById('imgUrlInput').value.trim();
+        if (!src) {
+          showToast('⚠️ กรุณาเลือกรูปภาพ วาง Data URI หรือใส่ลิงก์ URL');
+          return;
+        }
+        const width = document.getElementById('imgWidthSelect').value;
+        const align = document.getElementById('imgAlignSelect').value;
+        const marginStyle =
+          align === 'center'
+            ? 'margin:8px auto;display:block;'
+            : align === 'right'
+            ? 'margin:8px 0 8px auto;display:block;'
+            : 'margin:8px 0;display:block;';
+        closeAllModals();
+        insertHtmlAtCursor(`<img src="${src}" style="width:${width};${marginStyle}" alt="image" /><p><br></p>`);
+        showToast('🖼️ แทรกรูปภาพลงเอกสารเรียบร้อย');
+      });
+
+      // เปิด Modal ลิงก์
+      document.getElementById('openLinkBtn').addEventListener('click', () => {
+        saveSelection();
+        const selText = window.getSelection()?.toString() || '';
+        document.getElementById('linkTextInput').value = selText;
+        document.getElementById('linkUrlInput').value = 'https://';
+        document.getElementById('linkModal').classList.remove('hidden');
+      });
+      document.getElementById('confirmInsertLinkBtn').addEventListener('click', () => {
+        const url = document.getElementById('linkUrlInput').value.trim();
+        const text = document.getElementById('linkTextInput').value.trim() || url;
+        if (!url || url === 'https://') {
+          showToast('กรุณากรอก URL ให้ถูกต้อง');
+          return;
+        }
+        closeAllModals();
+        insertHtmlAtCursor(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>&nbsp;`);
+      });
+
+      // ค้นหาและแทนที่
+      document.getElementById('openFindBtn').addEventListener('click', () => {
+        document.getElementById('findModal').classList.remove('hidden');
+        document.getElementById('findQueryInput').focus();
+      });
+      document.getElementById('replaceAllBtn').addEventListener('click', () => {
+        const query = document.getElementById('findQueryInput').value;
+        const replacement = document.getElementById('replaceQueryInput').value;
+        if (!query) return;
+        syncCurrentPagesFromDOM();
+        let count = 0;
+        const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(escapedQuery, 'g');
+        docState.pages.forEach((p) => {
+          const div = document.createElement('div');
+          div.innerHTML = p.html;
+          const walker = document.createTreeWalker(div, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            const matches = node.nodeValue.match(regex);
+            if (matches) {
+              count += matches.length;
+              node.nodeValue = node.nodeValue.replace(regex, replacement);
+            }
+          }
+          p.html = div.innerHTML;
+        });
+        renderPages();
+        scheduleAutoSave();
+        showToast(count > 0 ? `✅ แทนที่ทั้งหมด ${count} จุดแล้ว` : 'ไม่พบคำที่ค้นหา');
+      });
+
+      // ตั้งค่าหน้ากระดาษ
+      document.getElementById('openSettingsModalBtn').addEventListener('click', () => {
+        const s = docState.settings;
+        document.getElementById('setPaperSize').value = s.paperSize;
+        document.getElementById('setOrientation').value = s.orientation;
+        document.getElementById('setMarginTop').value = s.marginTop;
+        document.getElementById('setMarginBottom').value = s.marginBottom;
+        document.getElementById('setMarginLeft').value = s.marginLeft;
+        document.getElementById('setMarginRight').value = s.marginRight;
+        document.getElementById('setBaseFontSize').value = s.baseFontSize;
+        document.getElementById('setLineHeight').value = s.lineHeight;
+        document.getElementById('setPageBg').value = s.pageBg;
+        document.getElementById('setShowPageNum').checked = s.showPageNum;
+        document.getElementById('settingsModal').classList.remove('hidden');
+      });
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        syncCurrentPagesFromDOM();
+        docState.settings = {
+          paperSize: document.getElementById('setPaperSize').value,
+          orientation: document.getElementById('setOrientation').value,
+          marginTop: parseInt(document.getElementById('setMarginTop').value, 10) || 20,
+          marginBottom: parseInt(document.getElementById('setMarginBottom').value, 10) || 20,
+          marginLeft: parseInt(document.getElementById('setMarginLeft').value, 10) || 22,
+          marginRight: parseInt(document.getElementById('setMarginRight').value, 10) || 22,
+          baseFontSize: parseInt(document.getElementById('setBaseFontSize').value, 10) || 16,
+          lineHeight: document.getElementById('setLineHeight').value,
+          pageBg: document.getElementById('setPageBg').value,
+          showPageNum: document.getElementById('setShowPageNum').checked,
+        };
+        closeAllModals();
+        renderPages();
+        scheduleAutoSave();
+        showToast('⚙️ บันทึกการตั้งค่าหน้ากระดาษแล้ว');
+      });
+
+      // เปิดไฟล์จากเครื่อง
+      document.getElementById('openFileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            importFileContent(file.name, ev.target.result);
+          } catch (err) {
+            showToast(`❌ ไม่สามารถเปิดไฟล์ได้: ${err.message}`);
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+        e.target.value = '';
+      });
+
+      // Modal ส่งออกไฟล์
+      document.getElementById('openExportModalBtn').addEventListener('click', () => {
+        document.getElementById('exportModal').classList.remove('hidden');
+      });
+      document.getElementById('expPdfBtn').addEventListener('click', () => {
+        closeAllModals();
+        setTimeout(() => window.print(), 150);
+      });
+      document.getElementById('expDocBtn').addEventListener('click', () => {
+        downloadBlob('\ufeff' + buildStandaloneHtml(true), 'application/msword;charset=utf-8', safeFileName('doc'));
+        closeAllModals();
+        showToast('⬇️ บันทึกไฟล์ Word (.doc) แล้ว');
+      });
+      document.getElementById('expHtmlBtn').addEventListener('click', () => {
+        downloadBlob(buildStandaloneHtml(false), 'text/html;charset=utf-8', safeFileName('html'));
+        closeAllModals();
+        showToast('⬇️ บันทึกไฟล์ HTML แล้ว');
+      });
+      document.getElementById('expMdBtn').addEventListener('click', () => {
+        downloadBlob(buildMarkdown(), 'text/markdown;charset=utf-8', safeFileName('md'));
+        closeAllModals();
+        showToast('⬇️ บันทึกไฟล์ Markdown (.md) แล้ว');
+      });
+      document.getElementById('expTxtBtn').addEventListener('click', () => {
+        downloadBlob(buildPlainText(), 'text/plain;charset=utf-8', safeFileName('txt'));
+        closeAllModals();
+        showToast('⬇️ บันทึกไฟล์ข้อความ (.txt) แล้ว');
+      });
+      document.getElementById('expJsonBtn').addEventListener('click', () => {
+        downloadBlob(buildProjectJson(), 'application/json;charset=utf-8', safeFileName('json'));
+        closeAllModals();
+        showToast('⬇️ บันทึกไฟล์โปรเจกต์ (.json) แล้ว');
+      });
+
+      // Modal ซิงค์คลาวด์ (GitHub & Google Drive)
+      document.getElementById('openCloudModalBtn').addEventListener('click', () => {
+        document.getElementById('gdFileName').value = docState.title;
+        document.getElementById('cloudModal').classList.remove('hidden');
+      });
+      document.querySelectorAll('.cloud-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.cloudTab;
+          document.querySelectorAll('.cloud-tab-btn').forEach((b) => {
+            const active = b.dataset.cloudTab === target;
+            b.className = `cloud-tab-btn pb-2.5 px-3 text-sm font-bold border-b-2 ${
+              active ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500'
+            }`;
+          });
+          document.getElementById('cloudPanel-github').classList.toggle('hidden', target !== 'github');
+          document.getElementById('cloudPanel-gdrive').classList.toggle('hidden', target !== 'gdrive');
+        });
+      });
+
+      document.getElementById('ghPushBtn').addEventListener('click', pushToGitHub);
+      document.getElementById('ghPullBtn').addEventListener('click', pullFromGitHub);
+      document.getElementById('gdUploadBtn').addEventListener('click', uploadToGoogleDrive);
+      document.getElementById('quickDriveSaveBtn').addEventListener('click', () => {
+        downloadBlob('\ufeff' + buildStandaloneHtml(true), 'application/msword;charset=utf-8', safeFileName('doc'));
+        window.open('https://drive.google.com/drive/my-drive', '_blank', 'noopener,noreferrer');
+        showToast('📥 ดาวน์โหลด .doc และเปิด Google Drive แล้ว');
+      });
+
+      // คีย์ลัด Ctrl+S (เปิดหน้าต่างบันทึก) และ Ctrl+F (ค้นหาและแทนที่)
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          document.getElementById('exportModal').classList.remove('hidden');
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+          e.preventDefault();
+          document.getElementById('findModal').classList.remove('hidden');
+          document.getElementById('findQueryInput').focus();
+        } else if (e.key === 'Escape') {
+          closeAllModals();
+        }
+      });
+    }
+
+    // เริ่มต้นระบบเมื่อโหลดหน้าเว็บเสร็จ
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        document.execCommand('defaultParagraphSeparator', false, 'p');
+      } catch (e) {}
+      loadAutoSave();
+      bindEvents();
+      applyLanguage();
+      renderPages();
+    });
+  </script>
+
+</body></html>

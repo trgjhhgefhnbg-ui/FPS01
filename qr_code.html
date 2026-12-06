@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR & Barcode Studio — สร้างและสแกนครบวงจร</title>
+
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- ตั้งค่า Tailwind สำหรับ Dark Mode และฟอนต์ -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- โหลดฟอนต์ภาษาไทย Prompt และ JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Prompt:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- ไลบรารีสำหรับสร้าง QR Code (รองรับภาษาไทย UTF-8, Canvas และ SVG) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <!-- ไลบรารีสำหรับสร้าง Barcode หลายมาตรฐาน -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <!-- ไลบรารีสำหรับสแกน QR Code และ Barcode (กล้อง + ไฟล์รูปภาพ) -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    /* ปรับแต่งกรอบวิดีโอของเครื่องสแกนให้โค้งมนและพอดีกับหน้าจอ */
+    #cameraReader video {
+      border-radius: 1rem;
+      object-fit: cover;
+      width: 100% !important;
+    }
+    #cameraReader {
+      border: none !important;
+    }
+    /* ซ่อนพื้นที่สแกนไฟล์ที่สร้างโดยไลบรารี */
+    #fileScannerHidden {
+      display: none;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+  <!-- แถบนำทางด้านบน (Header) -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <!-- โลโก้ -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white flex items-center justify-center shadow-md font-bold text-lg">
+          ⊞
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight text-slate-900 dark:text-white">
+            QR & Barcode Studio
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            สร้าง ส่งออก และสแกนครบจบในหน้าเดียว
+          </p>
+        </div>
+      </div>
+
+      <!-- ปุ่มสลับธีม สว่าง/มืด -->
+      <button
+        id="themeToggleBtn"
+        type="button"
+        class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+        aria-label="สลับโหมดสว่างและมืด"
+        title="สลับโหมดสี"
+      >
+        🌙
+      </button>
+    </div>
+  </header>
+
+  <!-- พื้นที่หลัก -->
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- กล่องแจ้งเตือนแบบ Toast (แทน alert) -->
+    <div
+      id="toastBox"
+      class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl shadow-xl text-sm font-medium bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all max-w-[90vw] text-center"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <!-- แถบเมนูสลับ 3 ฟีเจอร์หลัก -->
+    <nav class="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm max-w-2xl mx-auto">
+      <button
+        type="button"
+        data-tab="qr"
+        class="main-tab-btn py-3 px-2 sm:px-4 rounded-xl font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5"
+      >
+        <span>📱</span>
+        <span>สร้าง QR Code</span>
+      </button>
+      <button
+        type="button"
+        data-tab="barcode"
+        class="main-tab-btn py-3 px-2 sm:px-4 rounded-xl font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5"
+      >
+        <span>📊</span>
+        <span>สร้างบาร์โค้ด</span>
+      </button>
+      <button
+        type="button"
+        data-tab="scanner"
+        class="main-tab-btn py-3 px-2 sm:px-4 rounded-xl font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5"
+      >
+        <span>📷</span>
+        <span>สแกน / อ่านโค้ด</span>
+      </button>
+    </nav>
+
+    <!-- =================================================================
+         แท็บที่ 1: สร้าง QR Code (QR Code Generator)
+         ================================================================= -->
+    <section id="tab-qr" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- ฝั่งซ้าย: ตั้งค่าข้อมูลและดีไซน์ -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-5">
+        <h2 class="text-lg font-bold flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-sm">1</span>
+          ข้อมูลสำหรับสร้าง QR Code
+        </h2>
+
+        <!-- เลือกประเภทข้อมูล -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-qr-type="url" class="qr-type-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all">
+            🌐 ลิงก์ / เว็บไซต์
+          </button>
+          <button type="button" data-qr-type="text" class="qr-type-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all">
+            📝 ข้อความทั่วไป
+          </button>
+          <button type="button" data-qr-type="wifi" class="qr-type-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all">
+            📶 Wi-Fi
+          </button>
+          <button type="button" data-qr-type="contact" class="qr-type-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all">
+            📞 เบอร์โทร / อีเมล
+          </button>
+        </div>
+
+        <!-- ช่องกรอกข้อมูลแบบ ลิงก์/เว็บไซต์ -->
+        <div id="qrInput-url" class="qr-input-group space-y-2">
+          <label for="qrUrlField" class="block text-sm font-medium text-slate-700 dark:text-slate-300">
+            ลิงก์เว็บไซต์ หรือ ลิงก์รูปภาพ (URL)
+          </label>
+          <input
+            id="qrUrlField"
+            type="url"
+            value="https://www.google.com"
+            placeholder="https://example.com"
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm"
+          />
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            ใส่ลิงก์เว็บไซต์, ลิงก์ไฟล์, หรือลิงก์รูปภาพที่ต้องการให้เปิดเมื่อสแกน
+          </p>
+        </div>
+
+        <!-- ช่องกรอกข้อมูลแบบ ข้อความ -->
+        <div id="qrInput-text" class="qr-input-group hidden space-y-2">
+          <label for="qrTextField" class="block text-sm font-medium text-slate-700 dark:text-slate-300">
+            ข้อความที่ต้องการแปลงเป็น QR Code
+          </label>
+          <textarea
+            id="qrTextField"
+            rows="3"
+            placeholder="พิมพ์ข้อความภาษาไทยหรืออังกฤษที่นี่..."
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm"
+          >สวัสดี! นี่คือข้อความจาก QR & Barcode Studio</textarea>
+        </div>
+
+        <!-- ช่องกรอกข้อมูลแบบ Wi-Fi -->
+        <div id="qrInput-wifi" class="qr-input-group hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label for="qrWifiSsid" class="block text-xs font-medium mb-1">ชื่อเครือข่าย Wi-Fi (SSID)</label>
+            <input id="qrWifiSsid" type="text" placeholder="เช่น MyHomeWiFi" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm" />
+          </div>
+          <div>
+            <label for="qrWifiPass" class="block text-xs font-medium mb-1">รหัสผ่าน</label>
+            <input id="qrWifiPass" type="text" placeholder="รหัสผ่าน Wi-Fi" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm" />
+          </div>
+          <div>
+            <label for="qrWifiEnc" class="block text-xs font-medium mb-1">ความปลอดภัย</label>
+            <select id="qrWifiEnc" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm">
+              <option value="WPA">WPA / WPA2</option>
+              <option value="WEP">WEP</option>
+              <option value="nopass">ไม่มีรหัสผ่าน</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ช่องกรอกข้อมูลแบบ เบอร์โทร/อีเมล -->
+        <div id="qrInput-contact" class="qr-input-group hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="qrContactType" class="block text-xs font-medium mb-1">ประเภท</label>
+            <select id="qrContactType" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm">
+              <option value="tel:">📞 โทรศัพท์ (tel:)</option>
+              <option value="mailto:">✉️ อีเมล (mailto:)</option>
+            </select>
+          </div>
+          <div>
+            <label for="qrContactValue" class="block text-xs font-medium mb-1">เบอร์โทร หรือ อีเมล</label>
+            <input id="qrContactValue" type="text" placeholder="0812345678 หรือ name@email.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm" />
+          </div>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800" />
+
+        <!-- ส่วนเพิ่มรูปภาพ / โลโก้ตรงกลาง QR Code -->
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <span>🖼️ เพิ่มรูปภาพ / โลโก้ตรงกลาง QR Code (ไม่บังคับ)</span>
+          </h3>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs sm:text-sm font-semibold transition-colors">
+              📁 เลือกรูปภาพจากเครื่อง
+              <input id="qrLogoInput" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button
+              id="removeLogoBtn"
+              type="button"
+              class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 text-xs sm:text-sm font-medium transition-colors"
+            >
+              ✕ ลบรูปออก
+            </button>
+            <span id="logoFileName" class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[200px]">
+              ยังไม่ได้เลือกรูป
+            </span>
+          </div>
+
+          <!-- ปรับขนาดโลโก้ -->
+          <div id="logoSizeControl" class="hidden flex items-center gap-3 pt-1">
+            <label for="qrLogoSize" class="text-xs text-slate-600 dark:text-slate-400 shrink-0">ขนาดรูปตรงกลาง:</label>
+            <input id="qrLogoSize" type="range" min="15" max="30" value="22" class="flex-1 accent-indigo-600" />
+            <span id="qrLogoSizeLabel" class="text-xs font-mono w-10 text-right">22%</span>
+          </div>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800" />
+
+        <!-- ส่วนปรับแต่งสี ขนาด และข้อความใต้ QR -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label for="qrFgColor" class="block text-xs font-medium mb-1">สี QR Code</label>
+            <div class="flex items-center gap-2 p-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+              <input id="qrFgColor" type="color" value="#0f172a" class="w-7 h-7 rounded-lg cursor-pointer border-0 bg-transparent" />
+              <span id="qrFgHex" class="text-xs font-mono">#0f172a</span>
+            </div>
+          </div>
+          <div>
+            <label for="qrBgColor" class="block text-xs font-medium mb-1">สีพื้นหลัง</label>
+            <div class="flex items-center gap-2 p-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+              <input id="qrBgColor" type="color" value="#ffffff" class="w-7 h-7 rounded-lg cursor-pointer border-0 bg-transparent" />
+              <span id="qrBgHex" class="text-xs font-mono">#ffffff</span>
+            </div>
+          </div>
+          <div>
+            <label for="qrSizeSelect" class="block text-xs font-medium mb-1">ความละเอียดส่งออก</label>
+            <select id="qrSizeSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+              <option value="300">300 × 300 px</option>
+              <option value="512" selected>512 × 512 px</option>
+              <option value="1024">1024 × 1024 px</option>
+            </select>
+          </div>
+          <div>
+            <label for="qrEccSelect" class="block text-xs font-medium mb-1">ความทนทาน (ECC)</label>
+            <select id="qrEccSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+              <option value="L">L (7%)</option>
+              <option value="M">M (15%)</option>
+              <option value="Q">Q (25%)</option>
+              <option value="H" selected>H (30% ดีสุดสำหรับโลโก้)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="qrCaptionField" class="block text-xs font-medium mb-1">ข้อความกำกับใต้ QR Code (ไม่บังคับ)</label>
+          <input
+            id="qrCaptionField"
+            type="text"
+            placeholder="เช่น สแกนเพื่อเปิดเว็บไซต์ หรือ ชื่อร้านของคุณ"
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm"
+          />
+        </div>
+      </div>
+
+      <!-- ฝั่งขวา: พรีวิว QR Code และปุ่มส่งออก -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-between gap-5">
+        <div class="w-full flex items-center justify-between">
+          <h3 class="font-bold text-base">ตัวอย่าง QR Code</h3>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-medium">
+            อัปเดตอัตโนมัติ
+          </span>
+        </div>
+
+        <!-- กล่องแสดง Canvas -->
+        <div class="w-full flex items-center justify-center p-5 rounded-3xl bg-slate-100 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-slate-700 min-h-[280px]">
+          <canvas id="qrCanvas" class="max-w-full h-auto rounded-2xl shadow-md"></canvas>
+        </div>
+
+        <!-- ปุ่มส่งออกไฟล์ -->
+        <div class="w-full space-y-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              id="downloadQrPngBtn"
+              type="button"
+              class="py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold text-sm shadow-md shadow-indigo-500/20 transition-all"
+            >
+              ⬇️ ส่งออก PNG
+            </button>
+            <button
+              id="downloadQrSvgBtn"
+              type="button"
+              class="py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 active:scale-[0.98] text-white font-bold text-sm transition-all"
+            >
+              ⬇️ ส่งออก SVG
+            </button>
+          </div>
+          <p class="text-[11px] text-center text-slate-500 dark:text-slate-400">
+            *ไฟล์ PNG จะรวมรูปโลโก้ตรงกลางและข้อความกำกับใต้ภาพครบถ้วน
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         แท็บที่ 2: สร้างบาร์โค้ด (Barcode Generator)
+         ================================================================= -->
+    <section id="tab-barcode" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- ฝั่งซ้าย: ตั้งค่าบาร์โค้ด -->
+      <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-5">
+        <h2 class="text-lg font-bold flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-cyan-100 dark:bg-cyan-900/50 text-cyan-700 dark:text-cyan-300 flex items-center justify-center text-sm">📊</span>
+          ตั้งค่าข้อมูลบาร์โค้ด
+        </h2>
+
+        <div class="space-y-3">
+          <div>
+            <label for="barcodeFormat" class="block text-sm font-medium mb-1">มาตรฐานบาร์โค้ด (Format)</label>
+            <select id="barcodeFormat" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-cyan-500 focus:outline-none text-sm">
+              <option value="CODE128" selected>CODE128 (รองรับตัวเลขและตัวอักษรภาษาอังกฤษ)</option>
+              <option value="EAN13">EAN-13 (ตัวเลข 12 หรือ 13 หลัก สำหรับสินค้า)</option>
+              <option value="UPC">UPC-A (ตัวเลข 11 หรือ 12 หลัก)</option>
+              <option value="CODE39">CODE39 (ตัวเลขและตัวพิมพ์ใหญ่ A-Z)</option>
+              <option value="ITF14">ITF-14 (ตัวเลข 13 หรือ 14 หลัก สำหรับลังสินค้า)</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="barcodeValue" class="block text-sm font-medium">รหัสข้อมูลบาร์โค้ด</label>
+              <button id="barcodeSampleBtn" type="button" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
+                ใส่รหัสตัวอย่าง
+              </button>
+            </div>
+            <input
+              id="barcodeValue"
+              type="text"
+              value="PROD-2026-8899"
+              placeholder="กรอกรหัสสินค้าหรือข้อความ"
+              class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-cyan-500 focus:outline-none font-mono text-base"
+            />
+            <p id="barcodeErrorMsg" class="hidden text-xs text-rose-600 dark:text-rose-400 mt-1.5 font-medium"></p>
+          </div>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800" />
+
+        <!-- ปรับแต่งรูปลักษณ์บาร์โค้ด -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="bcLineColor" class="block text-xs font-medium mb-1">สีเส้นบาร์โค้ด</label>
+            <div class="flex items-center gap-2 p-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+              <input id="bcLineColor" type="color" value="#0f172a" class="w-7 h-7 rounded-lg cursor-pointer border-0 bg-transparent" />
+              <span id="bcLineHex" class="text-xs font-mono">#0f172a</span>
+            </div>
+          </div>
+          <div>
+            <label for="bcBgColor" class="block text-xs font-medium mb-1">สีพื้นหลัง</label>
+            <div class="flex items-center gap-2 p-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+              <input id="bcBgColor" type="color" value="#ffffff" class="w-7 h-7 rounded-lg cursor-pointer border-0 bg-transparent" />
+              <span id="bcBgHex" class="text-xs font-mono">#ffffff</span>
+            </div>
+          </div>
+          <div>
+            <label for="bcWidth" class="block text-xs font-medium mb-1">ความหนาเส้น: <span id="bcWidthVal" class="font-mono">2</span></label>
+            <input id="bcWidth" type="range" min="1" max="4" step="0.5" value="2" class="w-full accent-cyan-600" />
+          </div>
+          <div>
+            <label for="bcHeight" class="block text-xs font-medium mb-1">ความสูง: <span id="bcHeightVal" class="font-mono">90</span> px</label>
+            <input id="bcHeight" type="range" min="40" max="160" step="5" value="90" class="w-full accent-cyan-600" />
+          </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none pt-1">
+          <input id="bcShowText" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-600" />
+          <span class="text-sm">แสดงรหัสข้อความใต้แท่งบาร์โค้ด</span>
+        </label>
+      </div>
+
+      <!-- ฝั่งขวา: พรีวิวบาร์โค้ดและปุ่มส่งออก -->
+      <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-between gap-5">
+        <div class="w-full flex items-center justify-between">
+          <h3 class="font-bold text-base">ตัวอย่างบาร์โค้ด</h3>
+          <span id="bcFormatBadge" class="text-xs font-mono px-2.5 py-1 rounded-full bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 font-semibold">
+            CODE128
+          </span>
+        </div>
+
+        <div class="w-full flex items-center justify-center p-6 rounded-3xl bg-slate-100 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-slate-700 min-h-[240px] overflow-x-auto">
+          <svg id="barcodeSvg" class="max-w-full h-auto rounded-xl shadow-sm"></svg>
+        </div>
+
+        <div class="w-full grid grid-cols-2 gap-2.5">
+          <button
+            id="downloadBcPngBtn"
+            type="button"
+            class="py-3.5 px-4 rounded-2xl bg-cyan-600 hover:bg-cyan-500 active:scale-[0.98] text-white font-bold text-sm shadow-md shadow-cyan-500/20 transition-all"
+          >
+            ⬇️ ส่งออก PNG
+          </button>
+          <button
+            id="downloadBcSvgBtn"
+            type="button"
+            class="py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 active:scale-[0.98] text-white font-bold text-sm transition-all"
+          >
+            ⬇️ ส่งออก SVG
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         แท็บที่ 3: สแกน / อ่าน QR Code และบาร์โค้ด (กล้อง + แนบรูปภาพ)
+         ================================================================= -->
+    <section id="tab-scanner" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- ฝั่งซ้าย: กล้องสแกน และ แนบรูปภาพ -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <span>📷</span> สแกน QR Code และบาร์โค้ด
+          </h2>
+          <!-- ปุ่มสลับโหมดกล้อง / แนบรูป -->
+          <div class="flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+            <button id="scanModeCameraBtn" type="button" class="px-3 py-1.5 rounded-lg transition-all">
+              📹 เปิดกล้อง
+            </button>
+            <button id="scanModeFileBtn" type="button" class="px-3 py-1.5 rounded-lg transition-all">
+              🖼️ แนบรูปภาพ
+            </button>
+          </div>
+        </div>
+
+        <!-- โหมด A: เปิดกล้องสแกนสด -->
+        <div id="cameraScanPanel" class="space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              id="cameraSelect"
+              class="flex-1 min-w-[180px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm"
+            >
+              <option value="">กำลังค้นหากล้อง หรือกดเปิดกล้องได้เลย...</option>
+            </select>
+            <button
+              id="startCameraBtn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-sm transition-colors"
+            >
+              ▶ เปิดกล้องสแกน
+            </button>
+            <button
+              id="stopCameraBtn"
+              type="button"
+              class="hidden px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-sm transition-colors"
+            >
+              ⏹ ปิดกล้อง
+            </button>
+          </div>
+
+          <!-- กรอบแสดงภาพกล้อง -->
+          <div class="relative rounded-2xl overflow-hidden bg-slate-900 min-h-[280px] flex items-center justify-center border border-slate-200 dark:border-slate-800">
+            <div id="cameraReader" class="w-full"></div>
+            <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-6 text-center space-y-2">
+              <div class="text-4xl">📸</div>
+              <p class="text-sm font-medium text-slate-300">กดปุ่ม "เปิดกล้องสแกน" เพื่อเริ่มอ่าน QR Code หรือบาร์โค้ด</p>
+              <p class="text-xs text-slate-500">รองรับกล้องหน้า-กล้องหลัง และอ่านได้ทั้ง QR Code, EAN-13, CODE128, UPC</p>
+            </div>
+          </div>
+          <p id="cameraStatusMsg" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+
+        <!-- โหมด B: แนบรูปภาพเพื่อสแกน -->
+        <div id="fileScanPanel" class="hidden space-y-4">
+          <div
+            id="dropZone"
+            class="rounded-3xl border-2 border-dashed border-indigo-300 dark:border-indigo-700 bg-indigo-50/40 dark:bg-indigo-950/20 p-8 text-center space-y-3 cursor-pointer hover:bg-indigo-50/80 dark:hover:bg-indigo-950/40 transition-colors"
+          >
+            <div class="text-4xl">🖼️</div>
+            <div>
+              <p class="font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100">
+                คลิกเพื่อเลือกรูปภาพ หรือ ลากไฟล์รูปมาวางที่นี่
+              </p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                รองรับไฟล์ภาพ PNG, JPG, WEBP ที่มี QR Code หรือบาร์โค้ด
+              </p>
+            </div>
+            <label class="inline-block px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold cursor-pointer shadow-sm transition-colors">
+              📁 แนบรูปภาพเพื่อสแกน
+              <input id="scanFileInput" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <!-- พรีวิวรูปที่แนบมาสแกน -->
+          <div id="uploadedPreviewWrap" class="hidden p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col items-center gap-3">
+            <div class="w-full flex items-center justify-between text-xs text-slate-500">
+              <span>รูปภาพที่แนบมาสแกน:</span>
+              <button id="clearUploadScanBtn" type="button" class="text-rose-500 hover:underline">ล้างรูป</button>
+            </div>
+            <img id="uploadedScanImg" alt="ภาพที่แนบเพื่อสแกน" class="max-h-56 rounded-xl shadow-sm object-contain" />
+          </div>
+
+          <!-- Element ซ่อนสำหรับไลบรารี html5-qrcode อ่านไฟล์ -->
+          <div id="fileScannerHidden"></div>
+        </div>
+      </div>
+
+      <!-- ฝั่งขวา: ผลลัพธ์การสแกน และประวัติ -->
+      <div class="lg:col-span-5 space-y-5">
+        <!-- กล่องผลลัพธ์ล่าสุด -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base">ผลลัพธ์ที่อ่านได้</h3>
+            <span id="scanResultFormat" class="hidden text-xs font-mono px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-semibold">
+              QR_CODE
+            </span>
+          </div>
+
+          <!-- ยังไม่มีผลลัพธ์ -->
+          <div id="scanResultEmpty" class="py-8 text-center text-slate-400 text-sm space-y-1">
+            <div class="text-3xl">🔍</div>
+            <p>ยังไม่มีข้อมูลที่สแกนได้</p>
+            <p class="text-xs">เปิดกล้องหรือแนบรูปภาพทางด้านซ้ายได้เลย</p>
+          </div>
+
+          <!-- มีผลลัพธ์ -->
+          <div id="scanResultContent" class="hidden space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 break-all font-mono text-sm leading-relaxed" id="scanResultText"></div>
+
+            <!-- ปุ่มจัดการผลลัพธ์ -->
+            <div class="flex flex-wrap gap-2">
+              <a
+                id="openLinkBtn"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hidden flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center shadow-sm transition-colors"
+              >
+                🌐 เปิดลิงก์เว็บไซต์
+              </a>
+              <button
+                id="copyScanResultBtn"
+                type="button"
+                class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition-colors"
+              >
+                📋 คัดลอกข้อความ
+              </button>
+              <button
+                id="sendToQrGenBtn"
+                type="button"
+                class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-xs sm:text-sm transition-colors"
+              >
+                ✨ นำข้อมูลนี้ไปสร้าง QR Code ใหม่
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ประวัติการสแกน -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-slate-700 dark:text-slate-300">📜 ประวัติการสแกนล่าสุด</h3>
+            <button id="clearScanHistoryBtn" type="button" class="text-xs text-slate-400 hover:text-rose-500 transition-colors">
+              ล้างประวัติ
+            </button>
+          </div>
+          <div id="scanHistoryList" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs">
+            <p class="text-slate-400 text-center py-4">ยังไม่มีประวัติการสแกน</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * =====================================================================
+     * QR & Barcode Studio — ระบบจัดการทั้งหมด
+     * 1. การจัดการ UI, ธีม และ Toast Notification
+     * 2. เครื่องมือสร้าง QR Code พร้อมโลโก้ตรงกลาง และส่งออก PNG / SVG
+     * 3. เครื่องมือสร้าง Barcode หลายมาตรฐาน และส่งออก PNG / SVG
+     * 4. เครื่องสแกน QR Code & Barcode ผ่านกล้องสด และแนบรูปภาพ
+     * =====================================================================
+     */
+
+    const appState = {
+      activeTab: 'qr',
+      qrType: 'url',
+      logoImage: null, // เก็บอ็อบเจกต์ Image สำหรับวาดลงกลาง QR
+      lastScanText: '',
+      scanHistory: [],
+      html5QrCode: null,
+      isCameraRunning: false,
+    };
+
+    // =====================================================================
+    // 1. ฟังก์ชันช่วยเหลือทั่วไป (Toast, Clipboard, URL Detection, Download)
+    // =====================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const box = document.getElementById('toastBox');
+      box.textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+    }
+
+    // คัดลอกข้อความด้วย execCommand เพื่อรองรับการทำงานภายใน iFrame
+    function copyTextToClipboard(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const success = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (success) {
+          showToast('✅ คัดลอกข้อความเรียบร้อยแล้ว');
+        } else {
+          showToast('ไม่สามารถคัดลอกได้ กรุณาเลือกข้อความเพื่อคัดลอกเอง');
+        }
+      } catch (err) {
+        showToast('ไม่สามารถคัดลอกข้อความได้');
+      }
+    }
+
+    // ตรวจสอบว่าข้อความเป็นลิงก์เว็บไซต์หรือไม่
+    function normalizeUrlIfValid(text) {
+      const trimmed = String(text || '').trim();
+      if (/^https?:\/\/\S+/i.test(trimmed)) return trimmed;
+      if (/^www\.\S+\.\S+/i.test(trimmed)) return 'https://' + trimmed;
+      return null;
+    }
+
+    // ดาวน์โหลดไฟล์จาก Data URL หรือ Blob
+    function triggerDownload(href, filename) {
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // =====================================================================
+    // 2. ระบบสลับแท็บหลักและธีมสี
+    // =====================================================================
+    function switchMainTab(tabName) {
+      // ถ้ากำลังเปิดกล้องอยู่แล้วสลับไปแท็บอื่น ให้ปิดกล้องเพื่อประหยัดทรัพยากร
+      if (appState.activeTab === 'scanner' && tabName !== 'scanner' && appState.isCameraRunning) {
+        stopCameraScanner();
+      }
+      appState.activeTab = tabName;
+
+      document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.main-tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `main-tab-btn py-3 px-2 sm:px-4 rounded-xl font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5 ${
+          active
+            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+      });
+
+      if (tabName === 'barcode') {
+        renderBarcode();
+      } else if (tabName === 'scanner') {
+        loadCameraList();
+      }
+    }
+
+    function initTheme() {
+      try {
+        if (localStorage.getItem('qrstudio_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+      updateThemeBtn();
+    }
+
+    function updateThemeBtn() {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('themeToggleBtn').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    // =====================================================================
+    // 3. ระบบสร้าง QR Code (รองรับข้อความ ลิงก์ Wi-Fi โลโก้ และแคปชัน)
+    // =====================================================================
+    function getQrPayload() {
+      if (appState.qrType === 'url') {
+        return document.getElementById('qrUrlField').value.trim() || 'https://www.google.com';
+      }
+      if (appState.qrType === 'text') {
+        return document.getElementById('qrTextField').value.trim() || 'Hello QR Studio';
+      }
+      if (appState.qrType === 'wifi') {
+        const ssid = document.getElementById('qrWifiSsid').value.trim() || 'MyWiFi';
+        const pass = document.getElementById('qrWifiPass').value.trim();
+        const enc = document.getElementById('qrWifiEnc').value;
+        return `WIFI:T:${enc};S:${ssid};P:${pass};;`;
+      }
+      if (appState.qrType === 'contact') {
+        const prefix = document.getElementById('qrContactType').value;
+        const val = document.getElementById('qrContactValue').value.trim() || '0812345678';
+        return `${prefix}${val}`;
+      }
+      return 'https://www.google.com';
+    }
+
+    function setQrType(type) {
+      appState.qrType = type;
+      document.querySelectorAll('.qr-input-group').forEach((g) => g.classList.add('hidden'));
+      document.getElementById(`qrInput-${type}`).classList.remove('hidden');
+
+      document.querySelectorAll('.qr-type-btn').forEach((btn) => {
+        const active = btn.dataset.qrType === type;
+        btn.className = `qr-type-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all ${
+          active
+            ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-400'
+            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+        }`;
+      });
+      renderQRCode();
+    }
+
+    // สร้างข้อมูลตาราง QR Matrix โดยรองรับอักขระภาษาไทย (UTF-8)
+    function createQrMatrix(payload, ecc) {
+      if (typeof qrcode === 'undefined') {
+        throw new Error('ยังไม่สามารถโหลดไลบรารีสร้าง QR Code ได้');
+      }
+      if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
+        qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+      }
+      const qr = qrcode(0, ecc || 'H');
+      qr.addData(payload, 'Byte');
+      qr.make();
+      return qr;
+    }
+
+    // วาด QR Code ลงบน Canvas พร้อมโลโก้ตรงกลางและข้อความด้านล่าง
+    function renderQRCode() {
+      const canvas = document.getElementById('qrCanvas');
+      const payload = getQrPayload();
+      const size = parseInt(document.getElementById('qrSizeSelect').value, 10) || 512;
+      const fgColor = document.getElementById('qrFgColor').value;
+      const bgColor = document.getElementById('qrBgColor').value;
+      const ecc = document.getElementById('qrEccSelect').value;
+      const caption = document.getElementById('qrCaptionField').value.trim();
+
+      document.getElementById('qrFgHex').textContent = fgColor;
+      document.getElementById('qrBgHex').textContent = bgColor;
+
+      try {
+        const qr = createQrMatrix(payload, ecc);
+        const moduleCount = qr.getModuleCount();
+
+        // คำนวณความสูงรวมเผื่อพื้นที่ข้อความกำกับด้านล่าง
+        const extraHeight = caption ? Math.round(size * 0.13) : 0;
+        canvas.width = size;
+        canvas.height = size + extraHeight;
+
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // วาดแต่ละจุด (Module) ของ QR Code ให้คมชัดไร้รอยต่อ
+        const margin = Math.round(size * 0.06);
+        const qrArea = size - margin * 2;
+        const cellSize = qrArea / moduleCount;
+
+        ctx.fillStyle = fgColor;
+        for (let r = 0; r < moduleCount; r++) {
+          for (let c = 0; c < moduleCount; c++) {
+            if (qr.isDark(r, c)) {
+              const x = Math.floor(margin + c * cellSize);
+              const y = Math.floor(margin + r * cellSize);
+              const w = Math.ceil(margin + (c + 1) * cellSize) - x;
+              const h = Math.ceil(margin + (r + 1) * cellSize) - y;
+              ctx.fillRect(x, y, w, h);
+            }
+          }
+        }
+
+        // ถ้าผู้ใช้แนบรูปโลโก้ ให้วาดไว้ตรงกลางพร้อมกรอบพื้นหลังโค้งมน
+        if (appState.logoImage) {
+          const logoPct = parseInt(document.getElementById('qrLogoSize').value, 10) / 100;
+          const logoSize = Math.round(size * logoPct);
+          const pad = Math.round(logoSize * 0.14);
+          const boxSize = logoSize + pad * 2;
+          const boxX = Math.round((size - boxSize) / 2);
+          const boxY = Math.round((size - boxSize) / 2);
+          const radius = Math.round(boxSize * 0.18);
+
+          // วาดกรอบสีพื้นหลังรองใต้โลโก้เพื่อช่วยให้สแกนติดง่าย
+          ctx.fillStyle = bgColor;
+          drawRoundedRect(ctx, boxX, boxY, boxSize, boxSize, radius);
+          ctx.fill();
+
+          // วาดรูปโลโก้แบบตัดขอบโค้งมน
+          ctx.save();
+          drawRoundedRect(ctx, boxX + pad, boxY + pad, logoSize, logoSize, Math.round(radius * 0.7));
+          ctx.clip();
+          ctx.drawImage(appState.logoImage, boxX + pad, boxY + pad, logoSize, logoSize);
+          ctx.restore();
+        }
+
+        // วาดข้อความกำกับใต้ QR Code (ถ้ามี)
+        if (caption) {
+          ctx.fillStyle = fgColor;
+          const fontSize = Math.max(16, Math.round(size * 0.055));
+          ctx.font = `600 ${fontSize}px Prompt, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(caption, size / 2, size + extraHeight / 2 - 4, size - 32);
+        }
+      } catch (err) {
+        console.error('QR generation error:', err);
+        showToast('ข้อมูลยาวเกินไปสำหรับระดับความทนทานนี้ ลองลดระดับ ECC หรือย่อข้อความ');
+      }
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // ส่งออก QR Code เป็น PNG
+    function exportQrPng() {
+      const canvas = document.getElementById('qrCanvas');
+      const dataUrl = canvas.toDataURL('image/png');
+      triggerDownload(dataUrl, `qrcode-${Date.now()}.png`);
+      showToast('⬇️ ดาวน์โหลด QR Code (PNG) แล้ว');
+    }
+
+    // ส่งออก QR Code เป็น SVG
+    function exportQrSvg() {
+      try {
+        const payload = getQrPayload();
+        const fgColor = document.getElementById('qrFgColor').value;
+        const bgColor = document.getElementById('qrBgColor').value;
+        const ecc = document.getElementById('qrEccSelect').value;
+
+        const qr = createQrMatrix(payload, ecc);
+        const count = qr.getModuleCount();
+        const marginModules = 2;
+        const totalModules = count + marginModules * 2;
+
+        // รวมจุดทั้งหมดเป็น SVG path เดียวเพื่อให้ไฟล์เล็กและคมชัด
+        let pathData = '';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+              const x = c + marginModules;
+              const y = r + marginModules;
+              pathData += `M${x},${y}h1v1h-1z`;
+            }
+          }
+        }
+
+        const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalModules} ${totalModules}" width="512" height="512" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="${bgColor}"/><path d="${pathData}" fill="${fgColor}"/></svg>`;
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, `qrcode-${Date.now()}.svg`);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('⬇️ ดาวน์โหลด QR Code (SVG) แล้ว');
+      } catch (err) {
+        showToast('ไม่สามารถส่งออก SVG ได้');
+      }
+    }
+
+    // =====================================================================
+    // 4. ระบบสร้างบาร์โค้ด (Barcode Generator)
+    // =====================================================================
+    const BARCODE_SAMPLES = {
+      CODE128: 'PROD-2026-8899',
+      EAN13: '885123456789',
+      UPC: '01234567890',
+      CODE39: 'ITEM-12345',
+      ITF14: '1001234567890',
+    };
+
+    function renderBarcode() {
+      const format = document.getElementById('barcodeFormat').value;
+      const value = document.getElementById('barcodeValue').value.trim();
+      const lineColor = document.getElementById('bcLineColor').value;
+      const bgColor = document.getElementById('bcBgColor').value;
+      const width = parseFloat(document.getElementById('bcWidth').value);
+      const height = parseInt(document.getElementById('bcHeight').value, 10);
+      const displayValue = document.getElementById('bcShowText').checked;
+      const errEl = document.getElementById('barcodeErrorMsg');
+
+      document.getElementById('bcFormatBadge').textContent = format;
+      document.getElementById('bcLineHex').textContent = lineColor;
+      document.getElementById('bcBgHex').textContent = bgColor;
+      document.getElementById('bcWidthVal').textContent = width;
+      document.getElementById('bcHeightVal').textContent = height;
+
+      if (!value) {
+        errEl.textContent = 'กรุณากรอกรหัสข้อมูลเพื่อสร้างบาร์โค้ด';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        JsBarcode('#barcodeSvg', value, {
+          format,
+          lineColor,
+          background: bgColor,
+          width,
+          height,
+          displayValue,
+          margin: 16,
+          font: 'JetBrains Mono',
+          fontSize: 16,
+        });
+        errEl.classList.add('hidden');
+      } catch (err) {
+        errEl.textContent = `รูปแบบรหัสไม่ตรงตามมาตรฐาน ${format} (กด "ใส่รหัสตัวอย่าง" เพื่อดูรูปแบบที่ถูกต้อง)`;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    // ส่งออกบาร์โค้ดเป็น SVG
+    function exportBarcodeSvg() {
+      const svg = document.getElementById('barcodeSvg');
+      const serializer = new XMLSerializer();
+      const svgStr = serializer.serializeToString(svg);
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, `barcode-${Date.now()}.svg`);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('⬇️ ดาวน์โหลดบาร์โค้ด (SVG) แล้ว');
+    }
+
+    // ส่งออกบาร์โค้ดเป็น PNG ความละเอียดสูง
+    function exportBarcodePng() {
+      try {
+        const svg = document.getElementById('barcodeSvg');
+        const serializer = new XMLSerializer();
+        const svgStr = serializer.serializeToString(svg);
+        const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+
+        const img = new Image();
+        img.onload = () => {
+          const scale = 2; // คูณ 2 เพื่อให้ภาพคมชัด
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(scale, scale);
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+
+          triggerDownload(canvas.toDataURL('image/png'), `barcode-${Date.now()}.png`);
+          showToast('⬇️ ดาวน์โหลดบาร์โค้ด (PNG) แล้ว');
+        };
+        img.src = url;
+      } catch (err) {
+        showToast('ไม่สามารถส่งออกบาร์โค้ดเป็น PNG ได้');
+      }
+    }
+
+    // =====================================================================
+    // 5. ระบบสแกน QR Code และบาร์โค้ด (กล้องสด + แนบรูปภาพ)
+    // =====================================================================
+    function setScanMode(mode) {
+      const camBtn = document.getElementById('scanModeCameraBtn');
+      const fileBtn = document.getElementById('scanModeFileBtn');
+      const camPanel = document.getElementById('cameraScanPanel');
+      const filePanel = document.getElementById('fileScanPanel');
+
+      if (mode === 'camera') {
+        camPanel.classList.remove('hidden');
+        filePanel.classList.add('hidden');
+        camBtn.className = 'px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all';
+        fileBtn.className = 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 transition-all';
+      } else {
+        if (appState.isCameraRunning) stopCameraScanner();
+        camPanel.classList.add('hidden');
+        filePanel.classList.remove('hidden');
+        fileBtn.className = 'px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all';
+        camBtn.className = 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 transition-all';
+      }
+    }
+
+    // ค้นหารายชื่อกล้องที่มีในอุปกรณ์
+    async function loadCameraList() {
+      const select = document.getElementById('cameraSelect');
+      try {
+        const devices = await Html5Qrcode.getCameras();
+        if (devices && devices.length > 0) {
+          select.innerHTML = devices
+            .map((d, i) => `<option value="${d.id}">${d.label || `กล้องตัวที่ ${i + 1}`}</option>`)
+            .join('');
+          // พยายามเลือกกล้องหลังเป็นค่าเริ่มต้นบนมือถือ
+          const backCam = devices.find((d) => /back|rear|environment/i.test(d.label));
+          if (backCam) select.value = backCam.id;
+        } else {
+          select.innerHTML = '<option value="">ไม่พบกล้องในอุปกรณ์นี้ (ใช้โหมดแนบรูปแทนได้)</option>';
+        }
+      } catch (err) {
+        select.innerHTML = '<option value="">กด "เปิดกล้องสแกน" เพื่อขอสิทธิ์เข้าถึงกล้อง</option>';
+      }
+    }
+
+    // เริ่มเปิดกล้องสแกน
+    async function startCameraScanner() {
+      const statusEl = document.getElementById('cameraStatusMsg');
+      const placeholder = document.getElementById('cameraPlaceholder');
+      const startBtn = document.getElementById('startCameraBtn');
+      const stopBtn = document.getElementById('stopCameraBtn');
+      const selectedCameraId = document.getElementById('cameraSelect').value;
+
+      try {
+        if (!appState.html5QrCode) {
+          appState.html5QrCode = new Html5Qrcode('cameraReader', {
+            formatsToSupport: [
+              Html5QrcodeSupportedFormats.QR_CODE,
+              Html5QrcodeSupportedFormats.EAN_13,
+              Html5QrcodeSupportedFormats.EAN_8,
+              Html5QrcodeSupportedFormats.CODE_128,
+              Html5QrcodeSupportedFormats.CODE_39,
+              Html5QrcodeSupportedFormats.UPC_A,
+              Html5QrcodeSupportedFormats.UPC_E,
+              Html5QrcodeSupportedFormats.ITF,
+              Html5QrcodeSupportedFormats.CODABAR,
+            ],
+            verbose: false,
+          });
+        }
+
+        const cameraConfig = selectedCameraId ? { deviceId: { exact: selectedCameraId } } : { facingMode: 'environment' };
+        statusEl.textContent = 'กำลังเปิดกล้อง...';
+
+        await appState.html5QrCode.start(
+          cameraConfig,
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          (decodedText, decodedResult) => {
+            const formatName = decodedResult?.result?.format?.formatName || 'CODE';
+            handleScanSuccess(decodedText, formatName);
+          },
+          () => {
+            // ข้ามเฟรมที่ยังสแกนไม่เจอโค้ด
+          }
+        );
+
+        appState.isCameraRunning = true;
+        placeholder.classList.add('hidden');
+        startBtn.classList.add('hidden');
+        stopBtn.classList.remove('hidden');
+        statusEl.textContent = '🟢 กล้องทำงานอยู่ — ส่องไปที่ QR Code หรือบาร์โค้ดได้เลย';
+        loadCameraList();
+      } catch (err) {
+        statusEl.textContent =
+          '⚠️ ไม่สามารถเปิดกล้องได้ (อาจไม่ได้อนุญาตสิทธิ์กล้อง หรือเปิดในสภาพแวดล้อมที่จำกัดกล้อง) คุณสามารถใช้แท็บ "🖼️ แนบรูปภาพ" แทนได้ทันที';
+        showToast('ไม่สามารถเปิดกล้องได้ ลองใช้โหมดแนบรูปภาพแทน');
+      }
+    }
+
+    // หยุดการทำงานของกล้อง
+    async function stopCameraScanner() {
+      const placeholder = document.getElementById('cameraPlaceholder');
+      const startBtn = document.getElementById('startCameraBtn');
+      const stopBtn = document.getElementById('stopCameraBtn');
+      const statusEl = document.getElementById('cameraStatusMsg');
+
+      if (appState.html5QrCode && appState.isCameraRunning) {
+        try {
+          await appState.html5QrCode.stop();
+        } catch (err) {}
+      }
+      appState.isCameraRunning = false;
+      placeholder.classList.remove('hidden');
+      startBtn.classList.remove('hidden');
+      stopBtn.classList.add('hidden');
+      statusEl.textContent = 'ปิดกล้องเรียบร้อยแล้ว';
+    }
+
+    // สแกนจากไฟล์รูปภาพที่แนบเข้ามา
+    async function scanImageFile(file) {
+      if (!file) return;
+
+      // แสดงพรีวิวรูปที่แนบ
+      const previewWrap = document.getElementById('uploadedPreviewWrap');
+      const previewImg = document.getElementById('uploadedScanImg');
+      const objectUrl = URL.createObjectURL(file);
+      previewImg.src = objectUrl;
+      previewWrap.classList.remove('hidden');
+
+      try {
+        const fileScanner = new Html5Qrcode('fileScannerHidden', { verbose: false });
+        const decodedResult = await fileScanner.scanFileV2(file, false);
+        const formatName = decodedResult?.result?.format?.formatName || 'IMAGE_CODE';
+        handleScanSuccess(decodedResult.decodedText, formatName);
+        fileScanner.clear();
+      } catch (err) {
+        showToast('❌ ไม่พบ QR Code หรือบาร์โค้ดที่ชัดเจนในรูปภาพนี้');
+      }
+    }
+
+    // จัดการเมื่อสแกนสำเร็จ (ทั้งจากกล้องและรูปภาพ)
+    let lastScanTimestamp = 0;
+    function handleScanSuccess(text, formatName) {
+      const now = Date.now();
+      // ป้องกันการอ่านซ้ำรัวๆ ภายใน 1.8 วินาที
+      if (text === appState.lastScanText && now - lastScanTimestamp < 1800) return;
+
+      appState.lastScanText = text;
+      lastScanTimestamp = now;
+
+      // อัปเดตกล่องแสดงผลลัพธ์
+      document.getElementById('scanResultEmpty').classList.add('hidden');
+      document.getElementById('scanResultContent').classList.remove('hidden');
+      document.getElementById('scanResultText').textContent = text;
+
+      const formatBadge = document.getElementById('scanResultFormat');
+      formatBadge.textContent = formatName;
+      formatBadge.classList.remove('hidden');
+
+      // ตรวจสอบว่าผลลัพธ์เป็นลิงก์เว็บไซต์หรือไม่
+      const url = normalizeUrlIfValid(text);
+      const openLinkBtn = document.getElementById('openLinkBtn');
+      if (url) {
+        openLinkBtn.href = url;
+        openLinkBtn.classList.remove('hidden');
+      } else {
+        openLinkBtn.classList.add('hidden');
+      }
+
+      // เพิ่มลงประวัติการสแกน
+      appState.scanHistory.unshift({
+        text,
+        format: formatName,
+        url,
+        time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      });
+      renderScanHistory();
+      showToast(`✅ สแกนสำเร็จ (${formatName})`);
+    }
+
+    function renderScanHistory() {
+      const list = document.getElementById('scanHistoryList');
+      if (appState.scanHistory.length === 0) {
+        list.innerHTML = '<p class="text-slate-400 text-center py-4">ยังไม่มีประวัติการสแกน</p>';
+        return;
+      }
+
+      list.innerHTML = appState.scanHistory
+        .slice(0, 15)
+        .map(
+          (item, idx) => `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">${item.format}</span>
+              <span>${item.time}</span>
+            </div>
+            <div class="font-mono text-xs break-all text-slate-800 dark:text-slate-200">${escapeHtml(item.text)}</div>
+            <div class="flex items-center gap-2 pt-1">
+              ${
+                item.url
+                  ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">🌐 เปิดลิงก์</a>`
+                  : ''
+              }
+              <button type="button" data-copy-idx="${idx}" class="history-copy-btn text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">📋 คัดลอก</button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      list.querySelectorAll('.history-copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = appState.scanHistory[parseInt(btn.dataset.copyIdx, 10)];
+          if (item) copyTextToClipboard(item.text);
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =====================================================================
+    // 6. การผูกเหตุการณ์ (Event Listeners) ทั้งหมด
+    // =====================================================================
+    function bindAllEvents() {
+      // สลับธีม
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        updateThemeBtn();
+        try {
+          localStorage.setItem('qrstudio_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        } catch (e) {}
+      });
+
+      // แท็บหลัก 3 แท็บ
+      document.querySelectorAll('.main-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchMainTab(btn.dataset.tab));
+      });
+
+      // ปุ่มเลือกประเภทข้อมูล QR
+      document.querySelectorAll('.qr-type-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setQrType(btn.dataset.qrType));
+      });
+
+      // อัปเดต QR แบบเรียลไทม์เมื่อกรอกข้อมูลหรือเปลี่ยนสี/ขนาด
+      [
+        'qrUrlField',
+        'qrTextField',
+        'qrWifiSsid',
+        'qrWifiPass',
+        'qrWifiEnc',
+        'qrContactType',
+        'qrContactValue',
+        'qrFgColor',
+        'qrBgColor',
+        'qrSizeSelect',
+        'qrEccSelect',
+        'qrCaptionField',
+      ].forEach((id) => {
+        const node = document.getElementById(id);
+        node.addEventListener('input', renderQRCode);
+        node.addEventListener('change', renderQRCode);
+      });
+
+      // อัปโหลดโลโก้ตรงกลาง QR Code
+      document.getElementById('qrLogoInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            appState.logoImage = img;
+            document.getElementById('logoFileName').textContent = file.name;
+            document.getElementById('removeLogoBtn').classList.remove('hidden');
+            document.getElementById('logoSizeControl').classList.remove('hidden');
+            // แนะนำ ECC ระดับ H อัตโนมัติเพื่อให้สแกนติดง่ายเมื่อมีรูปตรงกลาง
+            document.getElementById('qrEccSelect').value = 'H';
+            renderQRCode();
+            showToast('🖼️ เพิ่มรูปภาพตรงกลาง QR Code แล้ว');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // ลบรูปโลโก้
+      document.getElementById('removeLogoBtn').addEventListener('click', () => {
+        appState.logoImage = null;
+        document.getElementById('qrLogoInput').value = '';
+        document.getElementById('logoFileName').textContent = 'ยังไม่ได้เลือกรูป';
+        document.getElementById('removeLogoBtn').classList.add('hidden');
+        document.getElementById('logoSizeControl').classList.add('hidden');
+        renderQRCode();
+      });
+
+      // ปรับขนาดโลโก้
+      document.getElementById('qrLogoSize').addEventListener('input', (e) => {
+        document.getElementById('qrLogoSizeLabel').textContent = `${e.target.value}%`;
+        renderQRCode();
+      });
+
+      // ปุ่มส่งออก QR
+      document.getElementById('downloadQrPngBtn').addEventListener('click', exportQrPng);
+      document.getElementById('downloadQrSvgBtn').addEventListener('click', exportQrSvg);
+
+      // อัปเดตบาร์โค้ดแบบเรียลไทม์
+      ['barcodeFormat', 'barcodeValue', 'bcLineColor', 'bcBgColor', 'bcWidth', 'bcHeight', 'bcShowText'].forEach(
+        (id) => {
+          const node = document.getElementById(id);
+          node.addEventListener('input', renderBarcode);
+          node.addEventListener('change', renderBarcode);
+        }
+      );
+
+      // ปุ่มใส่รหัสตัวอย่างบาร์โค้ด
+      document.getElementById('barcodeSampleBtn').addEventListener('click', () => {
+        const format = document.getElementById('barcodeFormat').value;
+        document.getElementById('barcodeValue').value = BARCODE_SAMPLES[format] || '1234567890';
+        renderBarcode();
+      });
+
+      // ปุ่มส่งออกบาร์โค้ด
+      document.getElementById('downloadBcPngBtn').addEventListener('click', exportBarcodePng);
+      document.getElementById('downloadBcSvgBtn').addEventListener('click', exportBarcodeSvg);
+
+      // แท็บสแกน: สลับกล้อง / แนบรูป
+      document.getElementById('scanModeCameraBtn').addEventListener('click', () => setScanMode('camera'));
+      document.getElementById('scanModeFileBtn').addEventListener('click', () => setScanMode('file'));
+
+      document.getElementById('startCameraBtn').addEventListener('click', startCameraScanner);
+      document.getElementById('stopCameraBtn').addEventListener('click', stopCameraScanner);
+
+      // แนบไฟล์รูปเพื่อสแกน (คลิกและลากวาง)
+      const scanFileInput = document.getElementById('scanFileInput');
+      const dropZone = document.getElementById('dropZone');
+
+      scanFileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) scanImageFile(file);
+      });
+
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-indigo-500', 'bg-indigo-100/60', 'dark:bg-indigo-900/40');
+      });
+
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-100/60', 'dark:bg-indigo-900/40');
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-100/60', 'dark:bg-indigo-900/40');
+        const file = e.dataTransfer?.files?.[0];
+        if (file && file.type.startsWith('image/')) {
+          scanImageFile(file);
+        } else {
+          showToast('กรุณาลากวางไฟล์รูปภาพเท่านั้น');
+        }
+      });
+
+      document.getElementById('clearUploadScanBtn').addEventListener('click', () => {
+        scanFileInput.value = '';
+        document.getElementById('uploadedPreviewWrap').classList.add('hidden');
+      });
+
+      // ปุ่มจัดการผลลัพธ์การสแกน
+      document.getElementById('copyScanResultBtn').addEventListener('click', () => {
+        if (appState.lastScanText) copyTextToClipboard(appState.lastScanText);
+      });
+
+      document.getElementById('sendToQrGenBtn').addEventListener('click', () => {
+        if (!appState.lastScanText) return;
+        const isUrl = Boolean(normalizeUrlIfValid(appState.lastScanText));
+        switchMainTab('qr');
+        if (isUrl) {
+          setQrType('url');
+          document.getElementById('qrUrlField').value = appState.lastScanText;
+        } else {
+          setQrType('text');
+          document.getElementById('qrTextField').value = appState.lastScanText;
+        }
+        renderQRCode();
+        showToast('✨ นำข้อมูลมาสร้าง QR Code เรียบร้อย');
+      });
+
+      document.getElementById('clearScanHistoryBtn').addEventListener('click', () => {
+        appState.scanHistory = [];
+        renderScanHistory();
+      });
+    }
+
+    // เริ่มต้นเมื่อโหลดหน้าเว็บเสร็จ
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      bindAllEvents();
+      setQrType('url');
+      setScanMode('camera');
+      switchMainTab('qr');
+      renderQRCode();
+      renderBarcode();
+    });
+  </script>
+</body>
+</html>

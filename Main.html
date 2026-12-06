@@ -1,0 +1,1169 @@
+
+
+Index · HTML
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Infinite Math Canvas</title>
+<style>
+  :root {
+    --paper: #fbfbfc;
+    --ink: #1c2230;
+    --muted: #6b7385;
+    --line: #e1e4ea;
+    --panel: #ffffff;
+    --accent: #2f5bea;
+    --accent-soft: #e6ecff;
+    --ok: #1f9d55;
+    --warn: #d99a06;
+    --bad: #d93636;
+    --ui-font: "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+    --text-font: "Cambria Math", Cambria, "Times New Roman", "Noto Serif Thai", "Leelawadee UI", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%; margin: 0; overflow: hidden;
+    background: var(--paper); color: var(--ink);
+    font-family: var(--ui-font); font-size: 14px;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #board { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #board[data-tool="select"] { cursor: default; }
+  #board[data-tool="text"] { cursor: text; }
+  #board[data-tool="eraser"] { cursor: none; }
+  #board[data-tool="hand"], #board.pan-ready { cursor: grab; }
+  #board.panning { cursor: grabbing; }
+  #board[data-tool="pen"], #board[data-tool="highlighter"], #board[data-tool="line"],
+  #board[data-tool="arrow"], #board[data-tool="rect"], #board[data-tool="ellipse"] { cursor: crosshair; }
+ 
+  button { font: inherit; color: inherit; }
+  .btn {
+    width: 36px; height: 36px; flex: none;
+    display: inline-grid; place-items: center;
+    border: 0; border-radius: 9px; background: transparent; color: var(--ink);
+    cursor: pointer;
+  }
+  .btn:hover { background: #f0f2f6; }
+  .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+  .btn:disabled { opacity: .35; cursor: default; background: transparent; }
+  .btn.wide { width: auto; padding: 0 12px; gap: 6px; grid-auto-flow: column; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+ 
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 6px 24px rgba(28, 34, 48, .08), 0 1px 2px rgba(28, 34, 48, .06);
+  }
+ 
+  #toolbar {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    max-width: calc(100% - 24px);
+    display: flex; align-items: center; gap: 4px; padding: 5px 6px;
+    overflow-x: auto; scrollbar-width: none; z-index: 10;
+  }
+  #toolbar::-webkit-scrollbar { display: none; }
+  .sep { width: 1px; height: 22px; background: var(--line); margin: 0 5px; flex: none; }
+  .group { display: flex; align-items: center; gap: 2px; flex: none; }
+ 
+  .swatch {
+    width: 22px; height: 22px; border-radius: 50%; border: 0; padding: 0; margin: 0 3px; flex: none;
+    cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18);
+  }
+  .swatch[aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgba(0,0,0,.18), 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+  #customColor { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; margin: 0 4px; flex: none; }
+  #width { width: 84px; accent-color: var(--accent); flex: none; }
+  #widthLabel { width: 24px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+ 
+  #hud {
+    position: fixed; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 2px; padding: 4px 6px; z-index: 10;
+  }
+  #zoomLabel { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+  #status {
+    position: fixed; right: 12px; bottom: 12px; padding: 8px 12px; z-index: 10;
+    display: flex; align-items: center; gap: 8px; color: var(--muted);
+  }
+  #statusDot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+  #status[data-state="dirty"] #statusDot, #status[data-state="saving"] #statusDot { background: var(--warn); }
+  #status[data-state="error"] #statusDot { background: var(--bad); }
+ 
+  #menu {
+    position: fixed; z-index: 30; min-width: 230px; padding: 6px; display: none;
+  }
+  #menu.open { display: block; }
+  #menu button {
+    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; text-align: left;
+  }
+  #menu button:hover { background: #f0f2f6; }
+  #menu kbd { color: var(--muted); font: inherit; font-size: 12px; }
+  #menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
+ 
+  #hint {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    text-align: center; color: var(--muted); line-height: 1.8; pointer-events: none;
+    max-width: 90%; z-index: 1;
+  }
+  #hint strong { display: block; font-size: 18px; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+ 
+  #toast {
+    position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 10px; z-index: 40;
+    opacity: 0; pointer-events: none; transition: opacity .18s;
+  }
+  #toast.show { opacity: 1; }
+ 
+  .text-editor {
+    position: fixed; z-index: 20; margin: 0; padding: 0; border: 0; resize: none; overflow: hidden;
+    background: rgba(255,255,255,.55); outline: 1.5px solid var(--accent); outline-offset: 4px; border-radius: 1px;
+    font-family: var(--text-font); line-height: 1.35; white-space: pre;
+    -webkit-user-select: text; user-select: text;
+  }
+ 
+  @media (max-width: 640px) {
+    #zoomReset span, #fitBtn span { display: none; }
+    #status span.t { display: none; }
+  }
+</style>
+</head>
+<body>
+ 
+<canvas id="board" data-tool="pen"></canvas>
+ 
+<div id="hint">
+  <strong>กระดานว่างไม่จำกัดพื้นที่</strong>
+  เริ่มวาดได้เลย · เลื่อนลูกกลิ้งเมาส์เพื่อซูม · กด Space ค้างแล้วลากเพื่อเลื่อนกระดาน
+</div>
+ 
+<header id="toolbar" class="panel" role="toolbar" aria-label="เครื่องมือ">
+  <div class="group" id="tools">
+    <button class="btn" data-tool="select" data-icon="select" title="เลือก/ย้าย (V)" aria-label="เลือกและย้าย"></button>
+    <button class="btn" data-tool="hand" data-icon="hand" title="เลื่อนกระดาน (G)" aria-label="เลื่อนกระดาน"></button>
+    <span class="sep"></span>
+    <button class="btn" data-tool="pen" data-icon="pen" title="ปากกา (P)" aria-label="ปากกา"></button>
+    <button class="btn" data-tool="highlighter" data-icon="highlighter" title="ไฮไลต์ (H)" aria-label="ไฮไลต์"></button>
+    <button class="btn" data-tool="eraser" data-icon="eraser" title="ยางลบ (E)" aria-label="ยางลบ"></button>
+    <span class="sep"></span>
+    <button class="btn" data-tool="line" data-icon="line" title="เส้นตรง (L) — กด Shift ล็อกมุม" aria-label="เส้นตรง"></button>
+    <button class="btn" data-tool="arrow" data-icon="arrow" title="ลูกศร (A)" aria-label="ลูกศร"></button>
+    <button class="btn" data-tool="rect" data-icon="rect" title="สี่เหลี่ยม (R) — กด Shift ให้เป็นจัตุรัส" aria-label="สี่เหลี่ยม"></button>
+    <button class="btn" data-tool="ellipse" data-icon="ellipse" title="วงกลม/วงรี (O) — กด Shift ให้เป็นวงกลม" aria-label="วงกลม"></button>
+    <button class="btn" data-tool="text" data-icon="text" title="กล่องข้อความ (T)" aria-label="กล่องข้อความ"></button>
+  </div>
+ 
+  <span class="sep"></span>
+ 
+  <div class="group" id="styleGroup">
+    <button class="swatch" data-color="#1c2230" style="background:#1c2230" title="ดำ" aria-label="สีดำ"></button>
+    <button class="swatch" data-color="#2f5bea" style="background:#2f5bea" title="น้ำเงิน" aria-label="สีน้ำเงิน"></button>
+    <button class="swatch" data-color="#dc2626" style="background:#dc2626" title="แดง" aria-label="สีแดง"></button>
+    <button class="swatch" data-color="#16a34a" style="background:#16a34a" title="เขียว" aria-label="สีเขียว"></button>
+    <button class="swatch" data-color="#facc15" style="background:#facc15" title="เหลือง (เหมาะกับไฮไลต์)" aria-label="สีเหลือง"></button>
+    <input type="color" id="customColor" value="#1c2230" title="เลือกสีเอง" aria-label="เลือกสีเอง">
+    <input type="range" id="width" min="1" max="24" value="3" title="ความหนา" aria-label="ความหนาเส้น">
+    <span id="widthLabel">3</span>
+    <button class="btn" id="dashBtn" data-icon="dash" title="เส้นประ (ใช้กับเส้นตรง ลูกศร และรูปทรง)" aria-label="เส้นประ" aria-pressed="false"></button>
+  </div>
+ 
+  <span class="sep"></span>
+ 
+  <div class="group">
+    <button class="btn" id="undoBtn" data-icon="undo" title="เลิกทำ (Ctrl+Z)" aria-label="เลิกทำ"></button>
+    <button class="btn" id="redoBtn" data-icon="redo" title="ทำซ้ำ (Ctrl+Y)" aria-label="ทำซ้ำ"></button>
+    <button class="btn" id="clearBtn" data-icon="trash" title="ล้างกระดาน" aria-label="ล้างกระดาน"></button>
+  </div>
+ 
+  <span class="sep"></span>
+ 
+  <div class="group">
+    <button class="btn" id="gridBtn" data-icon="grid" title="แสดงตาราง/จุด" aria-label="แสดงตาราง" aria-pressed="true"></button>
+    <button class="btn" id="snapBtn" data-icon="snap" title="เกาะจุดตาราง (Snap)" aria-label="เกาะจุดตาราง" aria-pressed="false"></button>
+  </div>
+ 
+  <span class="sep"></span>
+ 
+  <div class="group">
+    <button class="btn wide" id="fileBtn" aria-haspopup="true" aria-expanded="false"><span data-icon="file" style="display:grid"></span><span>ไฟล์</span></button>
+  </div>
+</header>
+ 
+<div id="menu" class="panel" role="menu">
+  <button role="menuitem" id="miSave">บันทึกเป็นไฟล์ (.json) <kbd>Ctrl+S</kbd></button>
+  <button role="menuitem" id="miOpen">เปิดไฟล์โปรเจกต์ <kbd>.json</kbd></button>
+  <hr>
+  <button role="menuitem" id="miPng">ส่งออกเป็นรูป PNG</button>
+  <button role="menuitem" id="miPdf">ส่งออกเป็น PDF (A4 แนวนอน)</button>
+</div>
+<input type="file" id="fileInput" accept=".json,.mathcanvas,application/json" hidden>
+ 
+<footer id="hud" class="panel">
+  <button class="btn" id="zoomOut" data-icon="minus" title="ซูมออก" aria-label="ซูมออก"></button>
+  <span id="zoomLabel">100%</span>
+  <button class="btn" id="zoomIn" data-icon="plus" title="ซูมเข้า" aria-label="ซูมเข้า"></button>
+  <button class="btn wide" id="zoomReset" title="รีเซ็ตมุมมอง (Ctrl+0)"><span>รีเซ็ตมุมมอง</span></button>
+  <button class="btn" id="fitBtn" data-icon="fit" title="ซูมให้เห็นงานทั้งหมด (Shift+1)" aria-label="ซูมให้พอดีกับงาน"></button>
+</footer>
+ 
+<div id="status" class="panel" data-state="saved" role="status" aria-live="polite">
+  <span id="statusDot"></span><span class="t" id="statusText">พร้อมใช้งาน</span>
+</div>
+ 
+<div id="toast" role="alert"></div>
+ 
+<script>
+(() => {
+'use strict';
+ 
+/* =====================================================================
+   1. Config
+   ===================================================================== */
+const CONFIG = {
+  VERSION: 1,
+  AUTOSAVE_MS: 30 * 60 * 1000,   // บันทึกสำรองเป็นรอบ (ทุก 30 นาที)
+  SAVE_DEBOUNCE_MS: 1500,        // บันทึกอัตโนมัติหลังหยุดแก้ไข
+  MIN_ZOOM: 0.05,
+  MAX_ZOOM: 20,
+  GRID: 20,
+  HISTORY_LIMIT: 150,
+  DEFAULTS: { color: '#1c2230', width: 3, alpha: 1, dash: false, textSize: 24 }
+};
+const PAPER = '#fbfbfc';
+const DOT = '#c3c9d4';
+const ACCENT = '#2f5bea';
+const TEXT_FONT = '"Cambria Math", Cambria, "Times New Roman", "Noto Serif Thai", "Leelawadee UI", serif';
+const LINE_H = 1.35;
+const ERASER_R = 10;
+ 
+const ICONS = {
+  select: '<path d="M5 3l12 6.5-5.2 1.6L9.5 17 5 3z"/>',
+  hand: '<path d="M7 11V5.5a1 1 0 012 0V10M9 9.5V4a1 1 0 012 0v5.5M11 9.5V5a1 1 0 012 0v5M13 10V7.5a1 1 0 012 0V12a5 5 0 01-5 5H9.5a4 4 0 01-3.2-1.6L3.6 12a1 1 0 011.5-1.3L7 13"/>',
+  pen: '<path d="M4 16l.8-3.6L13.3 3.9a1.8 1.8 0 012.5 2.5l-8.5 8.5L4 16z"/><path d="M12 5.2l2.8 2.8"/>',
+  highlighter: '<path d="M3.5 17h6"/><path d="M6.5 13.5l7.2-7.2 3 3-7.2 7.2-3.8.8z"/><path d="M11.5 8.5l3 3"/>',
+  eraser: '<path d="M3.8 12.2l7.6-7.6a1.6 1.6 0 012.3 0l3 3a1.6 1.6 0 010 2.3L10 16.5H7l-3.2-3.2a1.6 1.6 0 010-1.1z"/><path d="M8.2 8l5.2 5.2M10 16.5h7"/>',
+  line: '<path d="M4 16L16 4"/>',
+  arrow: '<path d="M4 16L16 4M9 4h7v7"/>',
+  rect: '<rect x="3.5" y="5" width="13" height="10" rx="1"/>',
+  ellipse: '<ellipse cx="10" cy="10" rx="7" ry="5.5"/>',
+  text: '<path d="M5 5.5V4h10v1.5M10 4v12M8 16h4"/>',
+  dash: '<path d="M3 10h3M8.5 10h3M14 10h3"/>',
+  undo: '<path d="M7.5 5.5L4 9l3.5 3.5"/><path d="M4.5 9H12a4 4 0 010 8H9"/>',
+  redo: '<path d="M12.5 5.5L16 9l-3.5 3.5"/><path d="M15.5 9H8a4 4 0 000 8h3"/>',
+  trash: '<path d="M4 6h12M8 6V4h4v2M6 6l.8 11h6.4L14 6"/>',
+  grid: '<g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.2"/><circle cx="10" cy="5" r="1.2"/><circle cx="15" cy="5" r="1.2"/><circle cx="5" cy="10" r="1.2"/><circle cx="10" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/><circle cx="5" cy="15" r="1.2"/><circle cx="10" cy="15" r="1.2"/><circle cx="15" cy="15" r="1.2"/></g>',
+  snap: '<path d="M5 3.5v6.5a5 5 0 0010 0V3.5h-3V10a2 2 0 01-4 0V3.5H5z"/><path d="M5 6.5h3M12 6.5h3"/>',
+  file: '<path d="M5 3h6l4 4v10H5z"/><path d="M11 3v4h4"/>',
+  fit: '<path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4"/>',
+  plus: '<path d="M10 4v12M4 10h12"/>',
+  minus: '<path d="M4 10h12"/>'
+};
+document.querySelectorAll('[data-icon]').forEach(el => {
+  el.innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[el.dataset.icon] + '</svg>';
+});
+ 
+/* =====================================================================
+   2. State
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const board = $('#board');
+const ctx = board.getContext('2d');
+const mctx = document.createElement('canvas').getContext('2d'); // ใช้วัดขนาดข้อความ
+ 
+const state = {
+  objects: [],
+  view: { x: 0, y: 0, z: 1 },
+  tool: 'pen',
+  color: CONFIG.DEFAULTS.color,
+  width: CONFIG.DEFAULTS.width,
+  dash: false,
+  grid: true,
+  snap: false,
+  selectedId: null,
+  editingId: null,
+  draft: null,
+  spaceDown: false,
+  hover: null
+};
+let W = 0, H = 0, dpr = 1;
+let drag = null, gesture = null, editor = null, lastPen = 0;
+const pointers = new Map();
+ 
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
+ 
+/* =====================================================================
+   3. Geometry helpers
+   ===================================================================== */
+const toWorld = (sx, sy) => ({ x: (sx - state.view.x) / state.view.z, y: (sy - state.view.y) / state.view.z });
+const toScreen = p => ({ x: p.x * state.view.z + state.view.x, y: p.y * state.view.z + state.view.y });
+const snapP = p => ({ x: Math.round(p.x / CONFIG.GRID) * CONFIG.GRID, y: Math.round(p.y / CONFIG.GRID) * CONFIG.GRID });
+const headLen = o => Math.max(12, o.width * 4);
+ 
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const l2 = dx * dx + dy * dy;
+  let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+  t = clamp(t, 0, 1);
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+ 
+function textMetrics(o) {
+  mctx.font = o.size + 'px ' + TEXT_FONT;
+  const lines = String(o.text).split('\n');
+  let w = 0;
+  for (const l of lines) w = Math.max(w, mctx.measureText(l).width);
+  return { w, h: lines.length * o.size * LINE_H, lines };
+}
+ 
+const boundsCache = new WeakMap();
+function getBounds(o) {
+  let b = boundsCache.get(o);
+  if (b) return b;
+  if (o.type === 'text') {
+    const m = textMetrics(o);
+    b = { x: o.x, y: o.y, w: m.w, h: m.h };
+  } else {
+    let x1, y1, x2, y2;
+    if (o.type === 'stroke') {
+      x1 = y1 = Infinity; x2 = y2 = -Infinity;
+      for (const p of o.pts) {
+        if (p[0] < x1) x1 = p[0]; if (p[0] > x2) x2 = p[0];
+        if (p[1] < y1) y1 = p[1]; if (p[1] > y2) y2 = p[1];
+      }
+    } else {
+      x1 = Math.min(o.x1, o.x2); x2 = Math.max(o.x1, o.x2);
+      y1 = Math.min(o.y1, o.y2); y2 = Math.max(o.y1, o.y2);
+    }
+    const pad = o.width / 2 + (o.type === 'arrow' ? headLen(o) : 0);
+    b = { x: x1 - pad, y: y1 - pad, w: x2 - x1 + 2 * pad, h: y2 - y1 + 2 * pad };
+  }
+  if (o !== state.draft) boundsCache.set(o, b);
+  return b;
+}
+ 
+function contentBounds() {
+  if (!state.objects.length) return null;
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const o of state.objects) {
+    const b = getBounds(o);
+    x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y);
+    x2 = Math.max(x2, b.x + b.w); y2 = Math.max(y2, b.y + b.h);
+  }
+  return { x: x1, y: y1, w: Math.max(x2 - x1, 1), h: Math.max(y2 - y1, 1) };
+}
+ 
+function hit(o, p, tol) {
+  const b = getBounds(o);
+  if (p.x < b.x - tol || p.x > b.x + b.w + tol || p.y < b.y - tol || p.y > b.y + b.h + tol) return false;
+  const r = tol + o.width / 2;
+  switch (o.type) {
+    case 'stroke': {
+      const pts = o.pts;
+      if (pts.length === 1) return Math.hypot(p.x - pts[0][0], p.y - pts[0][1]) <= r;
+      for (let i = 1; i < pts.length; i++) {
+        if (segDist(p.x, p.y, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) <= r) return true;
+      }
+      return false;
+    }
+    case 'line': case 'arrow':
+      return segDist(p.x, p.y, o.x1, o.y1, o.x2, o.y2) <= r;
+    case 'rect': {
+      const x1 = Math.min(o.x1, o.x2), x2 = Math.max(o.x1, o.x2);
+      const y1 = Math.min(o.y1, o.y2), y2 = Math.max(o.y1, o.y2);
+      return segDist(p.x, p.y, x1, y1, x2, y1) <= r || segDist(p.x, p.y, x2, y1, x2, y2) <= r ||
+             segDist(p.x, p.y, x2, y2, x1, y2) <= r || segDist(p.x, p.y, x1, y2, x1, y1) <= r;
+    }
+    case 'ellipse': {
+      const cx = (o.x1 + o.x2) / 2, cy = (o.y1 + o.y2) / 2;
+      const rx = Math.max(Math.abs(o.x2 - o.x1) / 2, .5), ry = Math.max(Math.abs(o.y2 - o.y1) / 2, .5);
+      const n = Math.hypot((p.x - cx) / rx, (p.y - cy) / ry);
+      return Math.abs(n - 1) * Math.min(rx, ry) <= r;
+    }
+    case 'text': return true;
+  }
+  return false;
+}
+ 
+function translated(o, dx, dy) {
+  const n = Object.assign({}, o);
+  if (o.type === 'stroke') n.pts = o.pts.map(p => [p[0] + dx, p[1] + dy]);
+  else if (o.type === 'text') { n.x += dx; n.y += dy; }
+  else { n.x1 += dx; n.x2 += dx; n.y1 += dy; n.y2 += dy; }
+  return n;
+}
+ 
+const selObj = () => state.selectedId ? state.objects.find(o => o.id === state.selectedId) || null : null;
+const indexOfId = id => state.objects.findIndex(o => o.id === id);
+ 
+/* =====================================================================
+   4. Rendering
+   ===================================================================== */
+let raf = 0;
+function requestDraw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+ 
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  board.width = Math.round(W * dpr);
+  board.height = Math.round(H * dpr);
+  requestDraw();
+}
+ 
+function drawGrid() {
+  const v = state.view;
+  let mult = 1;
+  while (CONFIG.GRID * v.z * mult < 14) mult *= 5;
+  const s = CONFIG.GRID * v.z * mult;
+  const x0 = ((v.x % s) + s) % s, y0 = ((v.y % s) + s) % s;
+  const r = clamp(v.z * 1.2, 1, 2);
+  ctx.fillStyle = DOT;
+  for (let x = x0; x < W; x += s) for (let y = y0; y < H; y += s) ctx.fillRect(x - r / 2, y - r / 2, r, r);
+}
+ 
+function drawObject(c, o) {
+  c.save();
+  c.globalAlpha = o.alpha;
+  c.strokeStyle = o.color; c.fillStyle = o.color;
+  c.lineWidth = o.width; c.lineCap = 'round'; c.lineJoin = 'round';
+  const d = Math.max(o.width, 2);
+  c.setLineDash(o.dash && o.type !== 'stroke' && o.type !== 'text' ? [d * 3, d * 2.2] : []);
+  switch (o.type) {
+    case 'stroke': {
+      const pts = o.pts;
+      c.beginPath();
+      if (pts.length === 1) { c.arc(pts[0][0], pts[0][1], o.width / 2, 0, Math.PI * 2); c.fill(); break; }
+      c.moveTo(pts[0][0], pts[0][1]);
+      if (pts.length === 2) c.lineTo(pts[1][0], pts[1][1]);
+      else {
+        for (let i = 1; i < pts.length - 1; i++) {
+          c.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+        }
+        c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+      }
+      c.stroke();
+      break;
+    }
+    case 'line': case 'arrow': {
+      c.beginPath(); c.moveTo(o.x1, o.y1); c.lineTo(o.x2, o.y2); c.stroke();
+      if (o.type === 'arrow') {
+        const a = Math.atan2(o.y2 - o.y1, o.x2 - o.x1), L = headLen(o);
+        c.setLineDash([]);
+        c.beginPath();
+        c.moveTo(o.x2 - L * Math.cos(a - .5), o.y2 - L * Math.sin(a - .5));
+        c.lineTo(o.x2, o.y2);
+        c.lineTo(o.x2 - L * Math.cos(a + .5), o.y2 - L * Math.sin(a + .5));
+        c.stroke();
+      }
+      break;
+    }
+    case 'rect':
+      c.strokeRect(Math.min(o.x1, o.x2), Math.min(o.y1, o.y2), Math.abs(o.x2 - o.x1), Math.abs(o.y2 - o.y1));
+      break;
+    case 'ellipse':
+      c.beginPath();
+      c.ellipse((o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2, Math.max(Math.abs(o.x2 - o.x1) / 2, .01), Math.max(Math.abs(o.y2 - o.y1) / 2, .01), 0, 0, Math.PI * 2);
+      c.stroke();
+      break;
+    case 'text': {
+      c.font = o.size + 'px ' + TEXT_FONT; c.textBaseline = 'top';
+      const off = (o.size * LINE_H - o.size) / 2;
+      String(o.text).split('\n').forEach((l, i) => c.fillText(l, o.x, o.y + i * o.size * LINE_H + off));
+      break;
+    }
+  }
+  c.restore();
+}
+ 
+function draw() {
+  const v = state.view;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+  if (state.grid) drawGrid();
+ 
+  ctx.setTransform(dpr * v.z, 0, 0, dpr * v.z, dpr * v.x, dpr * v.y);
+  const vx0 = -v.x / v.z, vy0 = -v.y / v.z, vx1 = vx0 + W / v.z, vy1 = vy0 + H / v.z;
+  for (const o of state.objects) {
+    if (o.id === state.editingId) continue;
+    const b = getBounds(o);
+    if (b.x > vx1 || b.y > vy1 || b.x + b.w < vx0 || b.y + b.h < vy0) continue;
+    drawObject(ctx, o);
+  }
+  if (state.draft) drawObject(ctx, state.draft);
+ 
+  const s = selObj();
+  if (s && s.id !== state.editingId) {
+    const b = getBounds(s), pad = 6 / v.z;
+    ctx.save();
+    ctx.strokeStyle = ACCENT; ctx.lineWidth = 1.25 / v.z; ctx.setLineDash([5 / v.z, 4 / v.z]);
+    ctx.strokeRect(b.x - pad, b.y - pad, b.w + 2 * pad, b.h + 2 * pad);
+    ctx.restore();
+  }
+ 
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (state.tool === 'eraser' && state.hover && !drag?.panning) {
+    ctx.beginPath(); ctx.arc(state.hover.x, state.hover.y, ERASER_R, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(28,34,48,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  $('#hint').style.display = (state.objects.length || state.draft || editor) ? 'none' : '';
+  placeEditor();
+}
+ 
+/* =====================================================================
+   5. View (zoom / pan)
+   ===================================================================== */
+function updateHud() { $('#zoomLabel').textContent = Math.round(state.view.z * 100) + '%'; }
+function setView(v, silent) {
+  state.view = { x: v.x, y: v.y, z: clamp(v.z, CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM) };
+  updateHud(); requestDraw(); if (!silent) scheduleSave(true);
+}
+function zoomAt(sx, sy, factor) {
+  const v = state.view, z = clamp(v.z * factor, CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM), k = z / v.z;
+  setView({ x: sx - (sx - v.x) * k, y: sy - (sy - v.y) * k, z });
+}
+function resetView() { setView({ x: W / 2, y: H / 2, z: 1 }); }
+function fitView() {
+  const b = contentBounds();
+  if (!b) return resetView();
+  const z = clamp(Math.min((W - 120) / b.w, (H - 200) / b.h), CONFIG.MIN_ZOOM, 4);
+  setView({ z, x: W / 2 - (b.x + b.w / 2) * z, y: H / 2 - (b.y + b.h / 2) * z });
+}
+ 
+board.addEventListener('wheel', e => {
+  e.preventDefault();
+  let dy = e.deltaY;
+  if (e.deltaMode === 1) dy *= 16; else if (e.deltaMode === 2) dy *= 400;
+  zoomAt(e.clientX, e.clientY, Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)));
+}, { passive: false });
+ 
+/* =====================================================================
+   6. History (undo / redo) — objects are immutable once committed,
+      so a snapshot is only a cheap shallow copy of the array.
+   ===================================================================== */
+const hist = { stack: [[]], idx: 0 };
+function commit() {
+  hist.stack.length = hist.idx + 1;
+  hist.stack.push(state.objects.slice());
+  if (hist.stack.length > CONFIG.HISTORY_LIMIT) hist.stack.shift();
+  hist.idx = hist.stack.length - 1;
+  afterChange();
+}
+function restore(i) {
+  hist.idx = i;
+  state.objects = hist.stack[i].slice();
+  if (state.selectedId && indexOfId(state.selectedId) < 0) state.selectedId = null;
+  afterChange();
+}
+const undo = () => { finishText(); if (hist.idx > 0) restore(hist.idx - 1); };
+const redo = () => { finishText(); if (hist.idx < hist.stack.length - 1) restore(hist.idx + 1); };
+function afterChange() {
+  $('#undoBtn').disabled = hist.idx <= 0;
+  $('#redoBtn').disabled = hist.idx >= hist.stack.length - 1;
+  requestDraw(); scheduleSave(false);
+}
+ 
+/* =====================================================================
+   7. Storage (IndexedDB, with localStorage fallback) + file I/O
+   ===================================================================== */
+let dbp = null;
+function getDB() {
+  if (!dbp) dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('mathcanvas', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }).catch(e => { dbp = null; throw e; });
+  return dbp;
+}
+async function kvSet(k, v) {
+  try {
+    const db = await getDB();
+    await new Promise((res, rej) => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(v, k);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+    return true;
+  } catch (e) {
+    try { localStorage.setItem('mathcanvas:' + k, JSON.stringify(v)); return true; } catch (_) { return false; }
+  }
+}
+async function kvGet(k) {
+  try {
+    const db = await getDB();
+    return await new Promise((res, rej) => {
+      const r = db.transaction('kv').objectStore('kv').get(k);
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  } catch (e) {
+    try { const s = localStorage.getItem('mathcanvas:' + k); return s ? JSON.parse(s) : undefined; } catch (_) { return undefined; }
+  }
+}
+ 
+function serialize() {
+  return {
+    app: 'mathcanvas', version: CONFIG.VERSION, savedAt: new Date().toISOString(),
+    view: Object.assign({}, state.view),
+    settings: { grid: state.grid, snap: state.snap },
+    objects: state.objects
+  };
+}
+ 
+/* อ่านไฟล์ทุกเวอร์ชัน: ค่าที่ไม่มีจะเติม default ให้ ไม่ทำให้ไฟล์เก่าพัง */
+function normObject(o) {
+  if (!o || typeof o !== 'object') return null;
+  const D = CONFIG.DEFAULTS;
+  const base = {
+    id: typeof o.id === 'string' ? o.id : uid(),
+    type: o.type,
+    color: typeof o.color === 'string' ? o.color : D.color,
+    width: clamp(num(o.width, D.width), .1, 200),
+    alpha: clamp(num(o.alpha, D.alpha), 0, 1),
+    dash: !!o.dash
+  };
+  switch (o.type) {
+    case 'stroke': {
+      const pts = Array.isArray(o.pts) ? o.pts.filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])).map(p => [+p[0], +p[1]]) : [];
+      return pts.length ? Object.assign(base, { pts }) : null;
+    }
+    case 'line': case 'arrow': case 'rect': case 'ellipse': {
+      if (![o.x1, o.y1, o.x2, o.y2].every(v => typeof v === 'number' && isFinite(v))) return null;
+      return Object.assign(base, { x1: o.x1, y1: o.y1, x2: o.x2, y2: o.y2 });
+    }
+    case 'text': {
+      if (typeof o.text !== 'string' || !isFinite(o.x) || !isFinite(o.y)) return null;
+      return Object.assign(base, { x: o.x, y: o.y, text: o.text, size: clamp(num(o.size, D.textSize), 6, 400) });
+    }
+  }
+  return null;
+}
+function normalize(data) {
+  if (!data || typeof data !== 'object') throw new Error('invalid');
+  const raw = Array.isArray(data) ? data : data.objects;
+  if (!Array.isArray(raw)) throw new Error('invalid');
+  const v = data.view || {};
+  return {
+    objects: raw.map(normObject).filter(Boolean),
+    view: (isFinite(v.x) && isFinite(v.y) && isFinite(v.z)) ? { x: v.x, y: v.y, z: clamp(v.z, CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM) } : null,
+    settings: { grid: data.settings?.grid !== false, snap: !!data.settings?.snap }
+  };
+}
+function applyData(d) {
+  state.objects = d.objects;
+  state.selectedId = null;
+  state.grid = d.settings.grid; state.snap = d.settings.snap;
+  setView(d.view || { x: W / 2, y: H / 2, z: 1 }, true);
+  syncToolbar();
+}
+ 
+/* auto-save */
+let saveTimer = 0, dirty = false, saving = false;
+function setStatus(s, text) {
+  $('#status').dataset.state = s;
+  $('#statusText').textContent = text;
+}
+const hhmm = () => new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+function scheduleSave(real) {
+  if (real) { /* การซูม/เลื่อนอย่างเดียวไม่ถือเป็นการแก้ไข */ if (!dirty) { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, CONFIG.SAVE_DEBOUNCE_MS * 2); } return; }
+  dirty = true;
+  setStatus('dirty', 'กำลังรอบันทึก…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, CONFIG.SAVE_DEBOUNCE_MS);
+}
+async function saveNow() {
+  clearTimeout(saveTimer);
+  if (saving) { saveTimer = setTimeout(saveNow, 400); return; }
+  saving = true;
+  const wasDirty = dirty; dirty = false;
+  if (wasDirty) setStatus('saving', 'กำลังบันทึก…');
+  const ok = await kvSet('current', serialize());
+  saving = false;
+  if (!ok) { dirty = true; setStatus('error', 'บันทึกในเบราว์เซอร์ไม่ได้ — ใช้ Ctrl+S เก็บเป็นไฟล์'); return; }
+  if (wasDirty || $('#status').dataset.state !== 'dirty') setStatus('saved', 'บันทึกในเครื่องแล้ว ' + hhmm());
+}
+setInterval(() => { if (dirty) saveNow(); }, CONFIG.AUTOSAVE_MS);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+window.addEventListener('pagehide', saveNow);
+ 
+/* export / import files */
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function exportJSON() {
+  finishText();
+  download(new Blob([JSON.stringify(serialize())], { type: 'application/json' }), `mathcanvas-${stamp()}.json`);
+  toast('ดาวน์โหลดไฟล์โปรเจกต์แล้ว');
+}
+function importJSON(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const d = normalize(JSON.parse(fr.result));
+      applyData(d); commit();
+      d.view ? 0 : resetView();
+      toast(`เปิดไฟล์แล้ว (${d.objects.length} ชิ้น)`);
+    } catch (e) { toast('ไฟล์ไม่ถูกต้อง เปิดไม่ได้'); }
+  };
+  fr.onerror = () => toast('อ่านไฟล์ไม่ได้');
+  fr.readAsText(file);
+}
+ 
+/* PNG / PDF */
+function renderTo(canvas, scale, tx, ty) {
+  const g = canvas.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, canvas.width, canvas.height);
+  g.setTransform(scale, 0, 0, scale, tx, ty);
+  for (const o of state.objects) drawObject(g, o);
+}
+function canvasBlob(canvas, type, q) { return new Promise(res => canvas.toBlob(res, type, q)); }
+ 
+async function exportPNG() {
+  finishText();
+  const b = contentBounds();
+  if (!b) return toast('กระดานยังว่างอยู่');
+  const pad = 24, w = b.w + pad * 2, h = b.h + pad * 2;
+  const s = Math.min(2, 8000 / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w * s); c.height = Math.ceil(h * s);
+  renderTo(c, s, (-b.x + pad) * s, (-b.y + pad) * s);
+  const blob = await canvasBlob(c, 'image/png');
+  if (!blob) return toast('สร้างรูปไม่สำเร็จ (งานใหญ่เกินไป)');
+  download(blob, `mathcanvas-${stamp()}.png`);
+  toast('ส่งออก PNG แล้ว');
+}
+ 
+/* สร้าง PDF หน้าเดียวเองโดยไม่พึ่งไลบรารี (ฝังภาพ JPEG) */
+function pdfFromJpeg(jpeg, iw, ih, pw, ph) {
+  const enc = new TextEncoder(), chunks = [], offs = [];
+  let len = 0;
+  const add = d => { const b = typeof d === 'string' ? enc.encode(d) : d; chunks.push(b); len += b.length; };
+  const obj = (n, body) => { offs[n] = len; add(`${n} 0 obj\n${body}\nendobj\n`); };
+  add('%PDF-1.4\n');
+  obj(1, '<</Type/Catalog/Pages 2 0 R>>');
+  obj(2, '<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(3, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>`);
+  offs[4] = len;
+  add(`4 0 obj\n<</Type/XObject/Subtype/Image/Width ${iw}/Height ${ih}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpeg.length}>>\nstream\n`);
+  add(jpeg); add('\nendstream\nendobj\n');
+  const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  obj(5, `<</Length ${content.length}>>\nstream\n${content}\nendstream`);
+  const xref = len;
+  let x = 'xref\n0 6\n0000000000 65535 f \n';
+  for (let i = 1; i <= 5; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  add(x); add(`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+async function exportPDF() {
+  finishText();
+  const b = contentBounds();
+  if (!b) return toast('กระดานยังว่างอยู่');
+  const pw = 841.89, ph = 595.28, m = 28, PX = 3;
+  const k = Math.min((pw - 2 * m) / b.w, (ph - 2 * m) / b.h, 3);   // pt ต่อหน่วยกระดาน
+  const s = k * PX;
+  const c = document.createElement('canvas');
+  c.width = Math.round(pw * PX); c.height = Math.round(ph * PX);
+  renderTo(c, s, (c.width - b.w * s) / 2 - b.x * s, (c.height - b.h * s) / 2 - b.y * s);
+  const blob = await canvasBlob(c, 'image/jpeg', 0.92);
+  if (!blob) return toast('สร้าง PDF ไม่สำเร็จ');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  download(pdfFromJpeg(bytes, c.width, c.height, pw.toFixed(2), ph.toFixed(2)), `mathcanvas-${stamp()}.pdf`);
+  toast('ส่งออก PDF แล้ว');
+}
+ 
+/* =====================================================================
+   8. Text editing
+   ===================================================================== */
+function placeEditor() {
+  if (!editor) return;
+  const { ta, size, pos } = editor, z = state.view.z, s = toScreen(pos);
+  ta.style.left = s.x + 'px'; ta.style.top = s.y + 'px';
+  ta.style.fontSize = size * z + 'px';
+  mctx.font = size + 'px ' + TEXT_FONT;
+  const lines = ta.value.split('\n');
+  let w = 0; for (const l of lines) w = Math.max(w, mctx.measureText(l).width);
+  ta.style.width = (Math.max(w + size, size * 4)) * z + 'px';
+  ta.style.height = lines.length * size * LINE_H * z + 'px';
+}
+function openTextEditor(pos, existing) {
+  finishText();
+  const size = existing ? existing.size : 14 + state.width * 3;
+  const color = existing ? existing.color : state.color;
+  const ta = document.createElement('textarea');
+  ta.className = 'text-editor'; ta.value = existing ? existing.text : '';
+  ta.spellcheck = false; ta.setAttribute('wrap', 'off'); ta.setAttribute('aria-label', 'กล่องข้อความ');
+  ta.style.color = color;
+  document.body.appendChild(ta);
+  editor = { ta, pos: { x: pos.x, y: pos.y }, size, color, existing };
+  if (existing) { state.editingId = existing.id; state.selectedId = null; }
+  ta.addEventListener('input', placeEditor);
+  ta.addEventListener('blur', finishText);
+  ta.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); finishText(); }
+  });
+  placeEditor(); requestDraw();
+  setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 0);
+}
+function finishText() {
+  if (!editor) return;
+  const e = editor; editor = null;
+  const text = e.ta.value.replace(/\s+$/, '');
+  e.ta.remove(); state.editingId = null;
+  if (e.existing) {
+    const i = indexOfId(e.existing.id);
+    if (i >= 0) {
+      if (!text) { state.objects.splice(i, 1); commit(); }
+      else if (text !== e.existing.text) { state.objects[i] = Object.assign({}, e.existing, { text }); commit(); }
+    }
+  } else if (text) {
+    const o = { id: uid(), type: 'text', x: e.pos.x, y: e.pos.y, text, size: e.size, color: e.color, width: 1, alpha: 1, dash: false };
+    state.objects.push(o); commit();
+  }
+  requestDraw();
+}
+ 
+/* =====================================================================
+   9. Pointer input
+   ===================================================================== */
+function makeDraft(p) {
+  const t = state.tool;
+  const base = { id: uid(), color: state.color, width: state.width, alpha: 1, dash: state.dash };
+  if (t === 'pen') return Object.assign(base, { type: 'stroke', pts: [[p.x, p.y]], dash: false });
+  if (t === 'highlighter') return Object.assign(base, { type: 'stroke', pts: [[p.x, p.y]], dash: false, width: state.width * 4, alpha: .35 });
+  const q = state.snap ? snapP(p) : p;
+  return Object.assign(base, { type: t, x1: q.x, y1: q.y, x2: q.x, y2: q.y });
+}
+function updateDraft(p, e) {
+  const d = state.draft;
+  if (d.type === 'stroke') {
+    const last = d.pts[d.pts.length - 1];
+    if (Math.hypot(p.x - last[0], p.y - last[1]) * state.view.z >= 1.2) d.pts.push([p.x, p.y]);
+    return;
+  }
+  let q = state.snap ? snapP(p) : p;
+  if (e.shiftKey) {
+    const dx = q.x - d.x1, dy = q.y - d.y1;
+    if (d.type === 'line' || d.type === 'arrow') {
+      const step = Math.PI / 12, a = Math.round(Math.atan2(dy, dx) / step) * step, r = Math.hypot(dx, dy);
+      q = { x: d.x1 + Math.cos(a) * r, y: d.y1 + Math.sin(a) * r };
+    } else {
+      const s = Math.max(Math.abs(dx), Math.abs(dy));
+      q = { x: d.x1 + (dx < 0 ? -s : s), y: d.y1 + (dy < 0 ? -s : s) };
+    }
+  }
+  d.x2 = q.x; d.y2 = q.y;
+}
+ 
+function eraseAt(p) {
+  const tol = ERASER_R / state.view.z, n = state.objects.length;
+  state.objects = state.objects.filter(o => !hit(o, p, tol));
+  if (state.objects.length !== n) {
+    drag.removed = true;
+    if (state.selectedId && indexOfId(state.selectedId) < 0) state.selectedId = null;
+  }
+}
+function eraseLine(a, b) {
+  const step = Math.max(ERASER_R / state.view.z * .7, 0.5), dist = Math.hypot(b.x - a.x, b.y - a.y);
+  const n = Math.max(1, Math.ceil(dist / step));
+  for (let i = 1; i <= n; i++) eraseAt({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n });
+}
+ 
+function beginGesture() {
+  if (drag && ((drag.kind === 'erase' && drag.removed) || (drag.kind === 'move' && drag.moved))) commit();
+  drag = null; state.draft = null;
+  const [a, b] = [...pointers.values()];
+  gesture = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, v: Object.assign({}, state.view) };
+  requestDraw();
+}
+function updateGesture() {
+  const arr = [...pointers.values()];
+  if (arr.length < 2) return;
+  const [a, b] = arr, g = gesture;
+  const z = clamp(g.v.z * Math.hypot(a.x - b.x, a.y - b.y) / g.d0, CONFIG.MIN_ZOOM, CONFIG.MAX_ZOOM);
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const wx = (g.mx - g.v.x) / g.v.z, wy = (g.my - g.v.y) / g.v.z;
+  setView({ z, x: mx - wx * z, y: my - wy * z });
+}
+function setPanning(on) { board.classList.toggle('panning', on); }
+ 
+board.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'pen') lastPen = performance.now();
+  if (e.pointerType === 'touch' && performance.now() - lastPen < 1200) return;   // กันฝ่ามือเวลาใช้ปากกา stylus
+  finishText();
+  board.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  closeMenu();
+  if (e.pointerType === 'touch' && pointers.size === 2) return beginGesture();
+  if (pointers.size > 1 || gesture) return;
+  if (e.button === 1 || (e.button === 0 && (state.spaceDown || state.tool === 'hand'))) {
+    e.preventDefault();
+    drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: state.view.x, vy: state.view.y, panning: true };
+    setPanning(true);
+    return;
+  }
+  if (e.button !== 0) return;
+  const p = toWorld(e.clientX, e.clientY);
+  switch (state.tool) {
+    case 'pen': case 'highlighter': case 'line': case 'arrow': case 'rect': case 'ellipse':
+      state.selectedId = null;
+      state.draft = makeDraft(p);
+      drag = { kind: 'draw' };
+      break;
+    case 'eraser':
+      state.selectedId = null;
+      drag = { kind: 'erase', removed: false, last: p };
+      eraseAt(p);
+      break;
+    case 'text':
+      drag = { kind: 'text', p: state.snap ? snapP(p) : p, sx: e.clientX, sy: e.clientY };
+      break;
+    case 'select': {
+      const tol = 7 / state.view.z;
+      let found = null;
+      for (let i = state.objects.length - 1; i >= 0; i--) if (hit(state.objects[i], p, tol)) { found = state.objects[i]; break; }
+      state.selectedId = found ? found.id : null;
+      if (found) drag = { kind: 'move', id: found.id, orig: found, start: p, moved: false };
+      else drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: state.view.x, vy: state.view.y, panning: true };  // ลากพื้นที่ว่างเพื่อเลื่อนกระดาน
+      if (!found) setPanning(true);
+      syncStyleFromSelection();
+      break;
+    }
+  }
+  requestDraw();
+});
+ 
+board.addEventListener('pointermove', e => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  state.hover = { x: e.clientX, y: e.clientY };
+  if (state.tool === 'eraser') requestDraw();
+  if (gesture) return updateGesture();
+  if (!drag) return;
+  const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+  switch (drag.kind) {
+    case 'pan':
+      setView({ x: drag.vx + e.clientX - drag.sx, y: drag.vy + e.clientY - drag.sy, z: state.view.z });
+      break;
+    case 'draw':
+      for (const ev of evs) updateDraft(toWorld(ev.clientX, ev.clientY), e);
+      requestDraw();
+      break;
+    case 'erase':
+      for (const ev of evs) { const p = toWorld(ev.clientX, ev.clientY); eraseLine(drag.last, p); drag.last = p; }
+      requestDraw();
+      break;
+    case 'move': {
+      const p = toWorld(e.clientX, e.clientY);
+      const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+      if (!drag.moved && Math.hypot(dx, dy) * state.view.z < 3) break;
+      drag.moved = true;
+      const i = indexOfId(drag.id);
+      if (i >= 0) state.objects[i] = translated(drag.orig, dx, dy);
+      requestDraw();
+      break;
+    }
+  }
+});
+ 
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (gesture) { if (pointers.size < 2) gesture = null; if (!pointers.size) drag = null; setPanning(false); scheduleSave(true); return; }
+  if (!drag) return;
+  const d = drag; drag = null;
+  setPanning(false);
+  const cancelled = e.type === 'pointercancel';
+  switch (d.kind) {
+    case 'draw': {
+      const dr = state.draft; state.draft = null;
+      if (cancelled || !dr) break;
+      if (dr.type !== 'stroke' && Math.hypot(dr.x2 - dr.x1, dr.y2 - dr.y1) * state.view.z < 3) break;
+      state.objects.push(dr); commit();
+      break;
+    }
+    case 'erase': if (d.removed) commit(); break;
+    case 'move': if (d.moved) commit(); break;
+    case 'pan': scheduleSave(true); break;
+    case 'text':
+      if (!cancelled && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) openTextEditor(d.p);
+      break;
+  }
+  requestDraw();
+}
+board.addEventListener('pointerup', endPointer);
+board.addEventListener('pointercancel', endPointer);
+board.addEventListener('pointerleave', () => { state.hover = null; if (state.tool === 'eraser') requestDraw(); });
+board.addEventListener('contextmenu', e => e.preventDefault());
+ 
+board.addEventListener('dblclick', e => {
+  const p = toWorld(e.clientX, e.clientY), tol = 7 / state.view.z;
+  for (let i = state.objects.length - 1; i >= 0; i--) {
+    const o = state.objects[i];
+    if (o.type === 'text' && hit(o, p, tol)) { openTextEditor({ x: o.x, y: o.y }, o); return; }
+  }
+});
+ 
+/* =====================================================================
+   10. Selection actions & styling
+   ===================================================================== */
+function deleteSelected() {
+  const o = selObj(); if (!o) return;
+  state.objects = state.objects.filter(x => x.id !== o.id);
+  state.selectedId = null; commit();
+}
+function duplicateSelected() {
+  const o = selObj(); if (!o) return;
+  const n = translated(o, 20, 20); n.id = uid();
+  state.objects.push(n); state.selectedId = n.id; commit();
+}
+function restyleSelected(prop, val, commitNow) {
+  const o = selObj(); if (!o) return;
+  const n = Object.assign({}, o);
+  if (prop === 'color') n.color = val;
+  else if (prop === 'width') { if (o.type === 'text') n.size = 14 + val * 3; else n.width = o.alpha < 1 ? val * 4 : val; }
+  else if (prop === 'dash') { if (o.type === 'stroke' || o.type === 'text') return; n.dash = val; }
+  state.objects[indexOfId(o.id)] = n;
+  if (commitNow) commit(); else requestDraw();
+}
+function syncStyleFromSelection() {
+  const o = selObj(); if (!o) return;
+  state.color = o.color;
+  if (o.type === 'text') state.width = clamp(Math.round((o.size - 14) / 3), 1, 24);
+  else state.width = clamp(Math.round(o.alpha < 1 ? o.width / 4 : o.width), 1, 24);
+  if (o.type !== 'stroke' && o.type !== 'text') state.dash = !!o.dash;
+  syncToolbar();
+}
+ 
+/* =====================================================================
+   11. Toolbar wiring
+   ===================================================================== */
+function syncToolbar() {
+  document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === state.tool)));
+  document.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color.toLowerCase() === state.color.toLowerCase())));
+  $('#customColor').value = /^#[0-9a-f]{6}$/i.test(state.color) ? state.color : '#1c2230';
+  $('#width').value = state.width; $('#widthLabel').textContent = state.width;
+  $('#dashBtn').setAttribute('aria-pressed', String(state.dash));
+  $('#gridBtn').setAttribute('aria-pressed', String(state.grid));
+  $('#snapBtn').setAttribute('aria-pressed', String(state.snap));
+  board.dataset.tool = state.tool;
+  board.classList.toggle('pan-ready', state.spaceDown);
+  requestDraw();
+}
+function setTool(t) {
+  finishText();
+  state.tool = t;
+  if (t !== 'select') state.selectedId = null;
+  if (t === 'highlighter' && state.color.toLowerCase() === CONFIG.DEFAULTS.color) state.color = '#facc15';
+  if (t === 'pen' && state.color.toLowerCase() === '#facc15') state.color = CONFIG.DEFAULTS.color;
+  syncToolbar();
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+ 
+function setColor(c) { state.color = c; syncToolbar(); restyleSelected('color', c, true); }
+document.querySelectorAll('.swatch').forEach(b => b.addEventListener('click', () => setColor(b.dataset.color)));
+$('#customColor').addEventListener('input', e => { state.color = e.target.value; syncToolbar(); restyleSelected('color', e.target.value, false); });
+$('#customColor').addEventListener('change', e => restyleSelected('color', e.target.value, true));
+$('#width').addEventListener('input', e => {
+  state.width = +e.target.value; $('#widthLabel').textContent = state.width;
+  restyleSelected('width', state.width, false);
+});
+$('#width').addEventListener('change', () => restyleSelected('width', state.width, true));
+$('#dashBtn').addEventListener('click', () => { state.dash = !state.dash; syncToolbar(); restyleSelected('dash', state.dash, true); });
+$('#gridBtn').addEventListener('click', () => { state.grid = !state.grid; syncToolbar(); scheduleSave(false); });
+$('#snapBtn').addEventListener('click', () => { state.snap = !state.snap; syncToolbar(); scheduleSave(false); });
+$('#undoBtn').addEventListener('click', undo);
+$('#redoBtn').addEventListener('click', redo);
+$('#clearBtn').addEventListener('click', () => {
+  finishText();
+  if (!state.objects.length) return toast('กระดานว่างอยู่แล้ว');
+  if (confirm('ล้างกระดานทั้งหมด?\n(กด เลิกทำ เพื่อย้อนกลับได้)')) { state.objects = []; state.selectedId = null; commit(); }
+});
+$('#zoomIn').addEventListener('click', () => zoomAt(W / 2, H / 2, 1.25));
+$('#zoomOut').addEventListener('click', () => zoomAt(W / 2, H / 2, 1 / 1.25));
+$('#zoomReset').addEventListener('click', resetView);
+$('#fitBtn').addEventListener('click', fitView);
+ 
+/* file menu */
+const menu = $('#menu');
+function closeMenu() { menu.classList.remove('open'); $('#fileBtn').setAttribute('aria-expanded', 'false'); }
+$('#fileBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  if (menu.classList.contains('open')) return closeMenu();
+  const r = $('#fileBtn').getBoundingClientRect();
+  menu.classList.add('open');
+  menu.style.top = (r.bottom + 8) + 'px';
+  menu.style.left = clamp(r.right - menu.offsetWidth, 8, W - menu.offsetWidth - 8) + 'px';
+  $('#fileBtn').setAttribute('aria-expanded', 'true');
+});
+document.addEventListener('click', e => { if (!menu.contains(e.target)) closeMenu(); });
+$('#miSave').addEventListener('click', () => { closeMenu(); exportJSON(); });
+$('#miOpen').addEventListener('click', () => { closeMenu(); $('#fileInput').click(); });
+$('#miPng').addEventListener('click', () => { closeMenu(); exportPNG(); });
+$('#miPdf').addEventListener('click', () => { closeMenu(); exportPDF(); });
+$('#fileInput').addEventListener('change', e => { const f = e.target.files[0]; if (f) importJSON(f); e.target.value = ''; });
+ 
+let toastTimer = 0;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+ 
+/* =====================================================================
+   12. Keyboard shortcuts
+   ===================================================================== */
+const TOOL_KEYS = { v: 'select', g: 'hand', p: 'pen', h: 'highlighter', e: 'eraser', l: 'line', a: 'arrow', r: 'rect', o: 'ellipse', t: 'text' };
+const typing = t => t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['range', 'color', 'file'].includes(t.type)));
+ 
+window.addEventListener('keydown', e => {
+  if (typing(e.target)) return;
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (e.key === ' ') { e.preventDefault(); if (!state.spaceDown) { state.spaceDown = true; syncToolbar(); } return; }
+  if (mod) {
+    if (k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+    else if (k === 'y') { e.preventDefault(); redo(); }
+    else if (k === 'd') { e.preventDefault(); duplicateSelected(); }
+    else if (k === 's') { e.preventDefault(); exportJSON(); }
+    else if (k === '0') { e.preventDefault(); resetView(); }
+    return;
+  }
+  if (e.altKey) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { if (selObj()) { e.preventDefault(); deleteSelected(); } return; }
+  if (e.key === 'Escape') { state.selectedId = null; closeMenu(); requestDraw(); return; }
+  if (e.key === '!' || (e.shiftKey && e.code === 'Digit1')) { fitView(); return; }
+  if (TOOL_KEYS[k]) setTool(TOOL_KEYS[k]);
+});
+window.addEventListener('keyup', e => {
+  if (e.key === ' ' && !typing(e.target)) { e.preventDefault(); state.spaceDown = false; syncToolbar(); }
+});
+window.addEventListener('blur', () => { if (state.spaceDown) { state.spaceDown = false; syncToolbar(); } });
+ 
+/* =====================================================================
+   13. Boot
+   ===================================================================== */
+async function boot() {
+  resize();
+  state.view = { x: W / 2, y: H / 2, z: 1 };
+  const saved = await kvGet('current');
+  if (saved) {
+    try {
+      const d = normalize(saved);
+      applyData(d);
+      setStatus('saved', 'โหลดงานที่บันทึกไว้แล้ว');
+    } catch (e) { console.warn('โหลดข้อมูลเดิมไม่ได้', e); }
+  }
+  hist.stack = [state.objects.slice()]; hist.idx = 0;
+  $('#undoBtn').disabled = true; $('#redoBtn').disabled = true;
+  updateHud(); syncToolbar(); requestDraw();
+}
+window.addEventListener('resize', resize);
+boot();
+})();
+</script>
+</body>
+</html>
+ 
+Claude เขียนคำตอบเสร็จแล้ว

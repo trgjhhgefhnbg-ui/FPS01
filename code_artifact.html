@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MathCraft — เว็บฝึกคณิตศาสตร์และพีชคณิต</title>
+
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- ตั้งค่า Tailwind สำหรับ Dark Mode และฟอนต์ -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+            math: ['JetBrains Mono', 'Prompt', 'monospace'],
+          },
+          keyframes: {
+            shake: {
+              '0%, 100%': { transform: 'translateX(0)' },
+              '20%': { transform: 'translateX(-8px)' },
+              '40%': { transform: 'translateX(8px)' },
+              '60%': { transform: 'translateX(-6px)' },
+              '80%': { transform: 'translateX(6px)' },
+            },
+            pop: {
+              '0%': { transform: 'scale(0.95)' },
+              '50%': { transform: 'scale(1.04)' },
+              '100%': { transform: 'scale(1)' },
+            },
+          },
+          animation: {
+            shake: 'shake 0.35s ease-in-out',
+            pop: 'pop 0.28s ease-out',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- โหลดฟอนต์ภาษาไทย (Prompt) และฟอนต์ตัวเลข (JetBrains Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Prompt:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* สไตล์เสริมสำหรับเครื่องหมายราก (Square/Cube Root) ให้มีเส้นขีดด้านบนสวยงาม */
+    .math-radicand {
+      border-top: 2px solid currentColor;
+      padding-top: 1px;
+      padding-left: 3px;
+      padding-right: 4px;
+      margin-left: -2px;
+      display: inline-block;
+      line-height: 1.15;
+    }
+    .math-root-index {
+      font-size: 0.55em;
+      vertical-align: super;
+      margin-right: -4px;
+      font-weight: 700;
+    }
+    /* ซ่อนลูกศรขึ้นลงในช่อง input type="number" */
+    input[type='number']::-webkit-inner-spin-button,
+    input[type='number']::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+  <!-- แถบนำทางด้านบน (Navbar) -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <!-- โลโก้และชื่อเว็บ -->
+      <button
+        id="logoHomeBtn"
+        type="button"
+        class="flex items-center gap-2.5 text-left group focus:outline-none"
+        title="กลับหน้าหลัก"
+      >
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-math font-bold text-lg shadow-md group-hover:scale-105 transition-transform">
+          √x
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight text-slate-900 dark:text-white">
+            MathCraft
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            ฝึกคณิตศาสตร์ & พีชคณิต
+          </p>
+        </div>
+      </button>
+
+      <!-- สถิติสูงสุด & ปุ่มควบคุม (เสียง / ธีม) -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div
+          class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-xs font-semibold"
+          title="คะแนนสูงสุดที่เคยทำได้"
+        >
+          <span>🏆 สูงสุด:</span>
+          <span id="navBestScore" class="font-math">0</span>
+        </div>
+
+        <!-- ปุ่มเปิด/ปิดเสียง -->
+        <button
+          id="soundToggleBtn"
+          type="button"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+          aria-label="เปิดหรือปิดเสียงเอฟเฟกต์"
+          title="เปิด/ปิดเสียง"
+        >
+          🔊
+        </button>
+
+        <!-- ปุ่มสลับธีม สว่าง/มืด -->
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+          aria-label="สลับโหมดมืดและสว่าง"
+          title="สลับโหมดสี"
+        >
+          🌙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- พื้นที่เนื้อหาหลัก -->
+  <main class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
+    <!-- กล่องแจ้งเตือนแบบ Toast (ไม่ใช้ alert) -->
+    <div
+      id="toastBox"
+      class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl shadow-xl text-sm font-medium bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <!-- =========================================================
+         หน้าจอที่ 1: หน้าตั้งค่าและเลือกโหมดการฝึก (Setup Screen)
+         ========================================================= -->
+    <section id="setupScreen" class="space-y-6">
+      <!-- ส่วนต้อนรับ -->
+      <div class="rounded-3xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 p-6 sm:p-8 text-white shadow-lg">
+        <div class="max-w-2xl">
+          <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-medium mb-3 backdrop-blur-sm">
+            ✨ ฝึกคิดเลขเร็ว • พีชคณิต • รากและเลขยกกำลัง
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-bold mb-2">
+            ลับสมองให้เฉียบคม ตั้งแต่เลข 1–10 จนถึงระดับเซียน
+          </h2>
+          <p class="text-indigo-100 text-sm sm:text-base">
+            เลือกหัวข้อที่อยากฝึก ปรับระดับความยากได้ตามใจ หรือเปิดโหมดไต่ระดับอัตโนมัติ พร้อมเฉลยวิธีทำทีละขั้นตอนทุกข้อ
+          </p>
+        </div>
+      </div>
+
+      <!-- การ์ดตั้งค่า 2 คอลัมน์บนหน้าจอใหญ่ -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- คอลัมน์ซ้าย: เลือกหมวดหมู่โจทย์ -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-bold flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-sm">1</span>
+              เลือกประเภทโจทย์ (เลือกได้หลายแบบ)
+            </h3>
+            <div class="flex gap-1.5 text-xs">
+              <button
+                type="button"
+                id="selectAllTopicsBtn"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-medium transition-colors"
+              >
+                เลือกทั้งหมด
+              </button>
+              <button
+                type="button"
+                id="clearTopicsBtn"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-medium transition-colors"
+              >
+                ล้างค่า
+              </button>
+            </div>
+          </div>
+
+          <!-- ปุ่มชุดลัด (Quick Presets) -->
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-preset="basic" class="preset-btn text-xs px-3 py-1.5 rounded-full border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors">
+              ➕ พื้นฐาน (+ − × ÷)
+            </button>
+            <button type="button" data-preset="powers" class="preset-btn text-xs px-3 py-1.5 rounded-full border border-violet-200 dark:border-violet-800 bg-violet-50/70 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/60 transition-colors">
+              √ ราก & ยกกำลัง
+            </button>
+            <button type="button" data-preset="algebra" class="preset-btn text-xs px-3 py-1.5 rounded-full border border-fuchsia-200 dark:border-fuchsia-800 bg-fuchsia-50/70 dark:bg-fuchsia-950/40 text-fuchsia-700 dark:text-fuchsia-300 hover:bg-fuchsia-100 dark:hover:bg-fuchsia-900/60 transition-colors">
+              𝑥 พีชคณิตล้วน
+            </button>
+          </div>
+
+          <!-- รายการหัวข้อทั้งหมด (สร้างผ่าน HTML ให้ชัดเจนและคลิกง่ายบนมือถือ) -->
+          <div id="topicGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <!-- JS จะสร้างการ์ดหัวข้อให้ที่นี่ -->
+          </div>
+        </div>
+
+        <!-- คอลัมน์ขวา: ระดับความยาก และ โหมดการเล่น -->
+        <div class="lg:col-span-5 space-y-6">
+          <!-- ระดับความยาก -->
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+            <h3 class="text-lg font-bold flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-sm">2</span>
+              เลือกระดับความยาก
+            </h3>
+            <div id="difficultyList" class="space-y-2">
+              <!-- JS จะสร้างรายการความยากให้ที่นี่ -->
+            </div>
+          </div>
+
+          <!-- โหมดการเล่น & วิธีตอบ -->
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+            <h3 class="text-lg font-bold flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-300 flex items-center justify-center text-sm">3</span>
+              รูปแบบการฝึก
+            </h3>
+
+            <!-- โหมดเวลา -->
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-mode="practice"
+                class="mode-btn p-3 rounded-2xl border-2 text-left transition-all"
+              >
+                <div class="font-semibold text-sm">🧘 ฝึกฝนอิสระ</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">ไม่จำกัดเวลา มีคำใบ้</div>
+              </button>
+              <button
+                type="button"
+                data-mode="timed"
+                class="mode-btn p-3 rounded-2xl border-2 text-left transition-all"
+              >
+                <div class="font-semibold text-sm">⏱️ จับเวลา 60 วิ</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">แข่งทำคะแนนสูงสุด</div>
+              </button>
+            </div>
+
+            <!-- วิธีตอบ -->
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-answer-style="input"
+                class="answer-style-btn p-3 rounded-2xl border-2 text-left transition-all"
+              >
+                <div class="font-semibold text-sm">⌨️ พิมพ์คำตอบ</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">ฝึกคิดเองแม่นยำ</div>
+              </button>
+              <button
+                type="button"
+                data-answer-style="choice"
+                class="answer-style-btn p-3 rounded-2xl border-2 text-left transition-all"
+              >
+                <div class="font-semibold text-sm">🔘 4 ตัวเลือก</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">กดตอบไว สนุกเร็ว</div>
+              </button>
+            </div>
+
+            <!-- ปุ่มเริ่มฝึก -->
+            <button
+              id="startBtn"
+              type="button"
+              class="w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white font-bold text-lg shadow-lg shadow-indigo-500/25 transition-all"
+            >
+              🚀 เริ่มทำโจทย์เลย!
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้าจอที่ 2: หน้าทำโจทย์ (Practice Arena)
+         ========================================================= -->
+    <section id="arenaScreen" class="hidden space-y-5 max-w-3xl mx-auto">
+      <!-- แถบสถานะด้านบน (HUD) -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <button
+            id="backToSetupBtn"
+            type="button"
+            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-medium transition-colors"
+          >
+            ← ตั้งค่า
+          </button>
+          <button
+            id="finishSessionBtn"
+            type="button"
+            class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-300 text-sm font-medium transition-colors"
+          >
+            สรุปผล
+          </button>
+        </div>
+
+        <!-- ตัวเลขสถิติ -->
+        <div class="flex items-center gap-3 sm:gap-5 text-sm">
+          <div class="text-center">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">คะแนน</div>
+            <div id="hudScore" class="font-math font-bold text-indigo-600 dark:text-indigo-400 text-base">0</div>
+          </div>
+          <div class="text-center">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">ต่อเนื่อง</div>
+            <div id="hudStreak" class="font-math font-bold text-amber-500 text-base">🔥 0</div>
+          </div>
+          <div class="text-center">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">ความแม่นยำ</div>
+            <div id="hudAccuracy" class="font-math font-bold text-emerald-600 dark:text-emerald-400 text-base">100%</div>
+          </div>
+          <!-- ตัวจับเวลา (แสดงเฉพาะโหมดจับเวลา) -->
+          <div id="hudTimerWrap" class="hidden text-center px-3 py-1 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">
+            <div class="text-[10px] font-medium">เวลา</div>
+            <div id="hudTimer" class="font-math font-bold text-base">60s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- แถบระดับความยาก (และหลอด XP เมื่อเปิดโหมดไต่ระดับอัตโนมัติ) -->
+      <div class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 text-xs sm:text-sm">
+        <div class="flex items-center gap-2 font-medium text-indigo-800 dark:text-indigo-200">
+          <span>📈 ระดับปัจจุบัน:</span>
+          <span id="hudLevelBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-semibold text-xs">Lv.1 (1-10)</span>
+        </div>
+        <div id="adaptiveProgressWrap" class="hidden items-center gap-2">
+          <span class="text-xs text-slate-600 dark:text-slate-400">เลื่อนระดับ:</span>
+          <div class="w-24 sm:w-32 h-2.5 rounded-full bg-indigo-200 dark:bg-slate-800 overflow-hidden">
+            <div id="adaptiveProgressBar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- การ์ดโจทย์หลัก -->
+      <div
+        id="questionCard"
+        class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200 dark:border-slate-800 space-y-6 transition-all"
+      >
+        <!-- แท็กหมวดหมู่และปุ่มคำใบ้ -->
+        <div class="flex items-center justify-between gap-2">
+          <span
+            id="questionCategoryBadge"
+            class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+          >
+            การบวก
+          </span>
+
+          <div class="flex items-center gap-2">
+            <span id="questionCounter" class="text-xs text-slate-400 font-math">ข้อที่ 1</span>
+            <button
+              id="hintBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 transition-colors"
+            >
+              💡 คำใบ้
+            </button>
+          </div>
+        </div>
+
+        <!-- ข้อความอธิบายโจทย์ย่อย (เช่น "จงหาค่า x") -->
+        <div class="text-center space-y-2 py-2">
+          <p id="questionPrompt" class="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium">
+            จงหาคำตอบ
+          </p>
+          <!-- ตัวโจทย์คณิตศาสตร์ -->
+          <div
+            id="questionDisplay"
+            class="font-math font-bold text-3xl sm:text-5xl tracking-wide text-slate-900 dark:text-white py-3 break-words"
+          >
+            7 + 5 = ?
+          </div>
+        </div>
+
+        <!-- กล่องคำใบ้ (ซ่อนไว้จนกว่าจะกด) -->
+        <div
+          id="hintBox"
+          class="hidden p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-sm"
+        >
+          <span class="font-bold">💡 คำใบ้: </span>
+          <span id="hintText"></span>
+        </div>
+
+        <!-- พื้นที่ตอบคำถามแบบที่ 1: พิมพ์คำตอบ -->
+        <div id="inputAnswerArea" class="space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input
+              id="answerInput"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="พิมพ์คำตอบที่นี่ (เช่น 12 หรือ -5)"
+              class="flex-1 px-5 py-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-700 focus:border-indigo-500 dark:focus:border-indigo-400 focus:outline-none text-center font-math text-2xl font-bold transition-colors"
+            />
+            <button
+              id="submitAnswerBtn"
+              type="button"
+              class="px-8 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold text-lg shadow-md transition-all"
+            >
+              ตรวจคำตอบ
+            </button>
+          </div>
+
+          <!-- แป้นตัวเลขบนหน้าจอ (สะดวกมากสำหรับมือถือและแท็บเล็ต) -->
+          <div class="pt-1">
+            <div class="flex justify-end mb-2">
+              <button
+                id="toggleKeypadBtn"
+                type="button"
+                class="text-xs text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 underline"
+              >
+                ซ่อน/แสดง แป้นตัวเลข
+              </button>
+            </div>
+            <div id="virtualKeypad" class="grid grid-cols-4 gap-2 max-w-sm mx-auto">
+              <button type="button" data-key="7" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-math font-bold text-lg">7</button>
+              <button type="button" data-key="8" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-math font-bold text-lg">8</button>
+              <button type="button" data-key="9" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-math font-bold text-lg">9</button>
+              <button type="button" data-key="BACK" class="keypad-btn py-3 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950 dark:hover:bg-rose-900 text-rose-700 dark:text-rose-300 font-bold text-base">⌫</button>
+
+              <button type="button" data-key="4" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-math font-bold text-lg">4</button>
+              <button type="button" data-key="5" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-math font-bold text-lg">5</button>
+              <button type="button" data-key="6" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-math font-bold text-lg">6</button>
+              <button type="button" data-key="SIGN" class="keypad-btn py-3 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950 dark:hover:bg-amber-900 text-amber-800 dark:text-amber-300 font-math font-bold text-lg">±</button>
+
+              <button type="button" data-key="1" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-math font-bold text-lg">1</button>
+              <button type="button" data-key="2" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-math font-bold text-lg">2</button>
+              <button type="button" data-key="3" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-math font-bold text-lg">3</button>
+              <button type="button" data-key="CLEAR" class="keypad-btn py-3 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-sm font-bold">ล้าง</button>
+
+              <button type="button" data-key="0" class="keypad-btn col-span-2 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-math font-bold text-lg">0</button>
+              <button type="button" data-key="ENTER" class="keypad-btn col-span-2 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-base">ตกลง ↵</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- พื้นที่ตอบคำถามแบบที่ 2: ตัวเลือก 4 ข้อ -->
+        <div id="choiceAnswerArea" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- JS จะสร้างปุ่มตัวเลือก 4 ข้อที่นี่ -->
+        </div>
+
+        <!-- กล่องผลลัพธ์และเฉลยวิธีทำ -->
+        <div id="feedbackBox" class="hidden rounded-2xl p-5 space-y-3 border transition-all">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="feedbackTitle" class="font-bold text-lg flex items-center gap-2"></div>
+            <button
+              id="nextQuestionBtn"
+              type="button"
+              class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 font-bold text-sm transition-colors"
+            >
+              ข้อต่อไป → (Enter)
+            </button>
+          </div>
+          <div id="feedbackExplanation" class="text-sm leading-relaxed opacity-90"></div>
+        </div>
+      </div>
+
+      <!-- ประวัติการทำโจทย์ในรอบนี้ -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm text-slate-700 dark:text-slate-300">
+            📜 ประวัติโจทย์ล่าสุดในรอบนี้
+          </h3>
+          <span id="historyCount" class="text-xs text-slate-400">0 ข้อ</span>
+        </div>
+        <div id="historyList" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-sm">
+          <p class="text-slate-400 text-xs text-center py-4">ยังไม่มีประวัติการตอบ ลองเริ่มทำข้อแรกเลย!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้าจอที่ 3: หน้าสรุปผลการฝึก (Summary Screen)
+         ========================================================= -->
+    <section id="summaryScreen" class="hidden max-w-xl mx-auto">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-lg border border-slate-200 dark:border-slate-800 text-center space-y-6">
+        <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-4xl shadow-lg">
+          🏆
+        </div>
+
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">สรุปผลการฝึกซ้อม</h2>
+          <p id="summarySubtitle" class="text-slate-500 dark:text-slate-400 text-sm mt-1">
+            เยี่ยมมาก! ฝึกฝนสม่ำเสมอจะช่วยให้คิดเลขได้คล่องขึ้น
+          </p>
+        </div>
+
+        <!-- สถิติสรุป 4 ช่อง -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900">
+            <div class="text-xs text-slate-500 dark:text-slate-400">คะแนนรวม</div>
+            <div id="sumScore" class="font-math font-bold text-2xl text-indigo-600 dark:text-indigo-400 mt-1">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100 dark:border-emerald-900">
+            <div class="text-xs text-slate-500 dark:text-slate-400">ตอบถูก / ทั้งหมด</div>
+            <div id="sumCorrect" class="font-math font-bold text-2xl text-emerald-600 dark:text-emerald-400 mt-1">0 / 0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900">
+            <div class="text-xs text-slate-500 dark:text-slate-400">ต่อเนื่องสูงสุด</div>
+            <div id="sumMaxStreak" class="font-math font-bold text-2xl text-amber-600 dark:text-amber-400 mt-1">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-violet-50 dark:bg-violet-950/50 border border-violet-100 dark:border-violet-900">
+            <div class="text-xs text-slate-500 dark:text-slate-400">ความแม่นยำ</div>
+            <div id="sumAccuracy" class="font-math font-bold text-2xl text-violet-600 dark:text-violet-400 mt-1">0%</div>
+          </div>
+        </div>
+
+        <div id="newRecordBadge" class="hidden py-2 px-4 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 font-semibold text-sm">
+          🎉 ทำลายสถิติคะแนนสูงสุดใหม่!
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button
+            id="playAgainBtn"
+            type="button"
+            class="flex-1 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-md transition-colors"
+          >
+            🔄 เล่นรอบใหม่อีกครั้ง
+          </button>
+          <button
+            id="summaryBackBtn"
+            type="button"
+            class="flex-1 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold transition-colors"
+          >
+            ⚙️ เปลี่ยนหัวข้อ/ความยาก
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * =====================================================================
+     * MathCraft — แอปพลิเคชันฝึกคณิตศาสตร์และพีชคณิต
+     * ประกอบด้วย:
+     * 1. ข้อมูลหัวข้อ (Topics) และระดับความยาก (Difficulties)
+     * 2. เครื่องสร้างโจทย์คณิตศาสตร์และพีชคณิตพร้อมเฉลยทีละขั้นตอน
+     * 3. ระบบเสียงเอฟเฟกต์แบบ Web Audio API (ไม่ต้องโหลดไฟล์ภายนอก)
+     * 4. ระบบจัดการสถานะเกม UI และ LocalStorage
+     * =====================================================================
+     */
+
+    // =====================================================================
+    // 1. การตั้งค่าหัวข้อ (Topics) และระดับความยาก (Difficulties)
+    // =====================================================================
+    const TOPICS = [
+      { id: 'add', label: 'การบวก', icon: '➕', group: 'basic', desc: 'a + b' },
+      { id: 'sub', label: 'การลบ', icon: '➖', group: 'basic', desc: 'a − b' },
+      { id: 'mul', label: 'การคูณ', icon: '✖️', group: 'basic', desc: 'a × b' },
+      { id: 'div', label: 'การหารลงตัว', icon: '➗', group: 'basic', desc: 'a ÷ b' },
+      { id: 'power', label: 'เลขยกกำลัง', icon: 'x²', group: 'powers', desc: 'a², a³' },
+      { id: 'root', label: 'รากที่สอง/สาม', icon: '√x', group: 'powers', desc: '√a, ∛a' },
+      { id: 'pemdas', label: 'ลำดับดำเนินการ', icon: '( )', group: 'basic', desc: 'วงเล็บ คูณ หาร' },
+      { id: 'linear', label: 'สมการเชิงเส้น', icon: '𝑥', group: 'algebra', desc: 'ax + b = c' },
+      { id: 'eval', label: 'แทนค่าพหุนาม', icon: 'f(x)', group: 'algebra', desc: 'แทนค่า x ในสูตร' },
+      { id: 'quadratic', label: 'สมการกำลังสอง', icon: 'x²=c', group: 'algebra', desc: 'หารากสมการ' },
+    ];
+
+    const DIFFICULTIES = [
+      { id: 'adaptive', name: '🚀 ไต่ระดับอัตโนมัติ (แนะนำ)', desc: 'เริ่ม 1–10 ตอบถูกต่อเนื่องจะค่อยๆ ยากขึ้นเรื่อยๆ', rangeText: '1–10 → ไร้ขีดจำกัด' },
+      { id: '1', name: '🌱 ระดับ 1: เริ่มต้น', desc: 'ตัวเลข 1–10 เหมาะสำหรับฝึกพื้นฐานและคิดเลขไว', rangeText: '1–10' },
+      { id: '2', name: '📘 ระดับ 2: พื้นฐาน', desc: 'ตัวเลข 1–25 สมการ 2 ขั้นตอน รากและกำลังสอง', rangeText: '1–25' },
+      { id: '3', name: '⚡ ระดับ 3: ระดับกลาง', desc: 'ตัวเลข 1–50 เริ่มมีจำนวนติดลบและวงเล็บซับซ้อน', rangeText: '1–50' },
+      { id: '4', name: '🔥 ระดับ 4: ระดับสูง', desc: 'ตัวเลข 1–100 สมการสองฝั่ง และเลขยกกำลังผสม', rangeText: '1–100' },
+      { id: '5', name: '👑 ระดับ 5: ระดับเซียน', desc: 'ตัวเลข 1–500 โจทย์พีชคณิตและรากระดับท้าทาย', rangeText: '1–500' },
+    ];
+
+    // ค่าพารามิเตอร์ตัวเลขตามระดับความยาก (1 ถึง 5+)
+    function getLevelParams(lv) {
+      if (lv <= 1) return { maxAdd: 10, maxMul: 10, maxRoot: 10, allowNeg: false, label: 'Lv.1 (1–10)' };
+      if (lv === 2) return { maxAdd: 25, maxMul: 12, maxRoot: 15, allowNeg: false, label: 'Lv.2 (1–25)' };
+      if (lv === 3) return { maxAdd: 50, maxMul: 15, maxRoot: 20, allowNeg: true, label: 'Lv.3 (1–50)' };
+      if (lv === 4) return { maxAdd: 100, maxMul: 20, maxRoot: 25, allowNeg: true, label: 'Lv.4 (1–100)' };
+      // ระดับ 5 ขึ้นไปสามารถขยายตัวเลขต่อไปได้เรื่อยๆ ในโหมดไต่ระดับ
+      const scale = lv - 5;
+      const maxAdd = 500 + scale * 250;
+      return {
+        maxAdd,
+        maxMul: 25 + scale * 5,
+        maxRoot: 30 + scale * 5,
+        allowNeg: true,
+        label: `Lv.${lv} (1–${maxAdd})`,
+      };
+    }
+
+    // =====================================================================
+    // 2. สถานะของแอปพลิเคชัน (Application State)
+    // =====================================================================
+    const state = {
+      selectedTopics: ['add', 'sub', 'mul', 'div', 'root', 'linear'],
+      difficultySetting: 'adaptive', // 'adaptive' หรือ '1'..'5'
+      currentLevel: 1,
+      adaptiveXp: 0, // ตอบถูก 4 ข้อในระดับเดิมจะเลื่อนขั้น
+      gameMode: 'practice', // 'practice' | 'timed'
+      answerStyle: 'input', // 'input' | 'choice'
+      soundEnabled: true,
+
+      // สถานะระหว่างเล่น
+      isPlaying: false,
+      awaitingNext: false,
+      score: 0,
+      streak: 0,
+      maxStreak: 0,
+      totalAnswered: 0,
+      correctCount: 0,
+      timeLeft: 60,
+      timerInterval: null,
+      currentQuestion: null,
+      history: [],
+      bestScore: 0,
+    };
+
+    // โหลดข้อมูลที่บันทึกไว้ใน LocalStorage อย่างปลอดภัย
+    function loadSavedData() {
+      try {
+        const savedBest = localStorage.getItem('mathcraft_best_score');
+        if (savedBest) state.bestScore = parseInt(savedBest, 10) || 0;
+
+        const savedTheme = localStorage.getItem('mathcraft_theme');
+        if (savedTheme === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {
+        // กรณีเบราว์เซอร์บล็อก localStorage ให้ข้ามไปอย่างปลอดภัย
+      }
+      updateBestScoreUI();
+      updateThemeIcon();
+    }
+
+    function saveBestScore(newScore) {
+      if (newScore > state.bestScore) {
+        state.bestScore = newScore;
+        updateBestScoreUI();
+        try {
+          localStorage.setItem('mathcraft_best_score', String(newScore));
+        } catch (e) {}
+        return true;
+      }
+      return false;
+    }
+
+    // =====================================================================
+    // 3. ระบบเสียงเอฟเฟกต์ด้วย Web Audio API
+    // =====================================================================
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12); // G5
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'wrong') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'levelup') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(1046.5, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        }
+      } catch (e) {
+        // ไม่ต้องแสดงข้อผิดพลาดหากอุปกรณ์ไม่รองรับเสียง
+      }
+    }
+
+    // =====================================================================
+    // 4. ฟังก์ชันช่วยสุ่มตัวเลขและจัดรูปแบบคณิตศาสตร์
+    // =====================================================================
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // จัดรูปแบบเลขติดลบในสมการให้สวยงาม เช่น + (-3) เป็น - 3
+    function formatSignedTerm(n) {
+      return n >= 0 ? `+ ${n}` : `− ${Math.abs(n)}`;
+    }
+
+    function formatParenIfNeg(n) {
+      return n < 0 ? `(${n})` : `${n}`;
+    }
+
+    // สร้างสัญลักษณ์รากที่สองหรือรากที่สามแบบสวยงาม
+    function radicalHTML(val, index = 2) {
+      const idx = index === 3 ? '<span class="math-root-index">3</span>' : '';
+      return `${idx}√<span class="math-radicand">${val}</span>`;
+    }
+
+    // สร้างตัวเลือกหลอก 3 ข้อสำหรับโหมด 4 ตัวเลือก
+    function generateChoices(correctAnswer) {
+      const choices = new Set([correctAnswer]);
+      const offsets = [-10, -5, -3, -2, -1, 1, 2, 3, 5, 10];
+
+      // เพิ่มตัวหลอกเครื่องหมายตรงข้ามถ้าคำตอบไม่เป็น 0
+      if (correctAnswer !== 0 && Math.random() < 0.35) {
+        choices.add(-correctAnswer);
+      }
+
+      let guard = 0;
+      while (choices.size < 4 && guard < 50) {
+        guard++;
+        const offset = pickRandom(offsets);
+        let candidate = correctAnswer + offset;
+        // ในระดับเริ่มต้น (1-10) พยายามไม่ให้ตัวเลือกติดลบถ้าคำตอบเป็นบวก
+        if (state.currentLevel <= 2 && correctAnswer >= 0 && candidate < 0) {
+          candidate = Math.abs(candidate) + randInt(1, 4);
+        }
+        if (candidate !== correctAnswer) {
+          choices.add(candidate);
+        }
+      }
+
+      // เผื่อกรณียังไม่ครบ 4 ตัวเลือก
+      let fallback = 1;
+      while (choices.size < 4) {
+        choices.add(correctAnswer + fallback);
+        fallback++;
+      }
+
+      // สลับลำดับแบบ Fisher-Yates
+      const arr = Array.from(choices);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // =====================================================================
+    // 5. เครื่องสร้างโจทย์คณิตศาสตร์และพีชคณิต (Problem Generators)
+    // =====================================================================
+    function generateQuestion() {
+      const topicId = pickRandom(state.selectedTopics);
+      const lv = state.currentLevel;
+      const p = getLevelParams(lv);
+
+      switch (topicId) {
+        case 'add':
+          return genAdd(p, lv);
+        case 'sub':
+          return genSub(p, lv);
+        case 'mul':
+          return genMul(p, lv);
+        case 'div':
+          return genDiv(p, lv);
+        case 'power':
+          return genPower(p, lv);
+        case 'root':
+          return genRoot(p, lv);
+        case 'pemdas':
+          return genPemdas(p, lv);
+        case 'linear':
+          return genLinear(p, lv);
+        case 'eval':
+          return genEval(p, lv);
+        case 'quadratic':
+          return genQuadratic(p, lv);
+        default:
+          return genAdd(p, lv);
+      }
+    }
+
+    // 5.1 การบวก
+    function genAdd(p, lv) {
+      const min = p.allowNeg ? -Math.floor(p.maxAdd / 2) : 1;
+      const a = randInt(min, p.maxAdd);
+      const b = randInt(min, p.maxAdd);
+      const ans = a + b;
+      return {
+        category: '➕ การบวก',
+        prompt: 'จงหาผลบวก',
+        questionHTML: `${a} + ${formatParenIfNeg(b)} = ?`,
+        answer: ans,
+        hint: b < 0 ? 'การบวกด้วยจำนวนติดลบ มีค่าเท่ากับการลบออก' : 'ลองแยกหลักสิบและหลักหน่วยเพื่อบวกทีละส่วน',
+        explanation: `${a} + ${formatParenIfNeg(b)} = <strong>${ans}</strong>`,
+      };
+    }
+
+    // 5.2 การลบ
+    function genSub(p, lv) {
+      let a = randInt(1, p.maxAdd);
+      let b = randInt(1, p.maxAdd);
+      if (!p.allowNeg && a < b) [a, b] = [b, a];
+      if (p.allowNeg && Math.random() < 0.35) b = -randInt(1, Math.floor(p.maxAdd / 2));
+      const ans = a - b;
+      return {
+        category: '➖ การลบ',
+        prompt: 'จงหาผลลบ',
+        questionHTML: `${a} − ${formatParenIfNeg(b)} = ?`,
+        answer: ans,
+        hint: b < 0 ? 'ลบด้วยจำนวนติดลบ (เครื่องหมาย − เจอ −) จะกลายเป็นบวก (+)' : 'ลองนับเพิ่มจากตัวลบไปหาตัวตั้ง หรือลบทีละหลัก',
+        explanation: b < 0
+          ? `${a} − (${b}) = ${a} + ${Math.abs(b)} = <strong>${ans}</strong>`
+          : `${a} − ${b} = <strong>${ans}</strong>`,
+      };
+    }
+
+    // 5.3 การคูณ
+    function genMul(p, lv) {
+      const a = randInt(lv === 1 ? 1 : 2, p.maxMul);
+      const b = randInt(lv === 1 ? 1 : 2, Math.min(p.maxMul, lv >= 4 ? 25 : 12));
+      const sign = p.allowNeg && Math.random() < 0.3 ? -1 : 1;
+      const finalA = a * sign;
+      const ans = finalA * b;
+      return {
+        category: '✖️ การคูณ',
+        prompt: 'จงหาผลคูณ',
+        questionHTML: `${finalA} × ${b} = ?`,
+        answer: ans,
+        hint: sign < 0 ? 'จำนวนลบคูณจำนวนบวก จะได้ผลลัพธ์เป็นจำนวนลบ' : `ลองแยก ${a} เป็นผลบวกที่คูณง่าย เช่น หลักสิบกับหลักหน่วย`,
+        explanation: `${finalA} × ${b} = <strong>${ans}</strong>`,
+      };
+    }
+
+    // 5.4 การหารลงตัว
+    function genDiv(p, lv) {
+      const divisor = randInt(2, Math.min(p.maxMul, 15));
+      const quotient = randInt(1, p.maxMul);
+      const sign = p.allowNeg && Math.random() < 0.3 ? -1 : 1;
+      const ans = quotient * sign;
+      const dividend = divisor * ans;
+      return {
+        category: '➗ การหาร',
+        prompt: 'จงหาผลหาร',
+        questionHTML: `${dividend} ÷ ${divisor} = ?`,
+        answer: ans,
+        hint: `ลองคิดย้อนกลับว่า ${divisor} คูณกับอะไรแล้วได้ ${dividend}`,
+        explanation: `เพราะ ${divisor} × ${formatParenIfNeg(ans)} = ${dividend} ดังนั้น ${dividend} ÷ ${divisor} = <strong>${ans}</strong>`,
+      };
+    }
+
+    // 5.5 เลขยกกำลัง
+    function genPower(p, lv) {
+      // ระดับ 1-2: ยกกำลังสอง หรือกำลังสามของเลขน้อยๆ
+      if (lv <= 2 || Math.random() < 0.5) {
+        const isCube = lv >= 2 && Math.random() < 0.35;
+        const base = isCube ? randInt(2, lv >= 4 ? 7 : 5) : randInt(2, Math.min(p.maxRoot, 20));
+        const exp = isCube ? 3 : 2;
+        const ans = Math.pow(base, exp);
+        return {
+          category: 'x² เลขยกกำลัง',
+          prompt: 'จงหาค่าของเลขยกกำลัง',
+          questionHTML: `${base}<sup>${exp}</sup> = ?`,
+          answer: ans,
+          hint: exp === 2 ? `${base}² หมายถึง ${base} × ${base}` : `${base}³ หมายถึง ${base} × ${base} × ${base}`,
+          explanation: exp === 2
+            ? `${base}² = ${base} × ${base} = <strong>${ans}</strong>`
+            : `${base}³ = ${base} × ${base} × ${base} = <strong>${ans}</strong>`,
+        };
+      } else {
+        // ระดับกลาง-สูง: บวกหรือลบเลขยกกำลัง เช่น 4² + 3²
+        const a = randInt(2, Math.min(p.maxRoot, 12));
+        const b = randInt(2, Math.min(p.maxRoot, 10));
+        const op = Math.random() < 0.5 ? '+' : '-';
+        const a2 = a * a;
+        const b2 = b * b;
+        const ans = op === '+' ? a2 + b2 : a2 - b2;
+        return {
+          category: 'x² เลขยกกำลังผสม',
+          prompt: 'จงคำนวณค่าต่อไปนี้',
+          questionHTML: `${a}<sup>2</sup> ${op === '+' ? '+' : '−'} ${b}<sup>2</sup> = ?`,
+          answer: ans,
+          hint: `หาค่า ${a}² และ ${b}² แยกกันก่อน แล้วค่อยนำมา${op === '+' ? 'บวก' : 'ลบ'}กัน`,
+          explanation: `${a}² = ${a2} และ ${b}² = ${b2} → ${a2} ${op === '+' ? '+' : '−'} ${b2} = <strong>${ans}</strong>`,
+        };
+      }
+    }
+
+    // 5.6 รากที่สอง และ รากที่สาม (Square & Cube Roots)
+    function genRoot(p, lv) {
+      const modeRoll = Math.random();
+
+      // รากที่สองเดี่ยวๆ
+      if (lv === 1 || modeRoll < 0.45) {
+        const r = randInt(1, p.maxRoot);
+        const sq = r * r;
+        return {
+          category: '√x รากที่สอง',
+          prompt: 'จงหาค่ารากที่สองที่เป็นบวก',
+          questionHTML: `${radicalHTML(sq, 2)} = ?`,
+          answer: r,
+          hint: `หาจำนวนบวกที่คูณกับตัวมันเองแล้วได้ ${sq}`,
+          explanation: `เนื่องจาก ${r} × ${r} = ${sq} ดังนั้น ${radicalHTML(sq, 2)} = <strong>${r}</strong>`,
+        };
+      }
+
+      // รากที่สาม (ระดับ 2 ขึ้นไป)
+      if (modeRoll < 0.75) {
+        const r = randInt(2, lv >= 4 ? 10 : 6);
+        const cb = r * r * r;
+        return {
+          category: '∛x รากที่สาม',
+          prompt: 'จงหาค่ารากที่สาม',
+          questionHTML: `${radicalHTML(cb, 3)} = ?`,
+          answer: r,
+          hint: `หาจำนวนที่คูณกัน 3 ครั้งแล้วได้ ${cb}`,
+          explanation: `เนื่องจาก ${r} × ${r} × ${r} = ${cb} ดังนั้น ${radicalHTML(cb, 3)} = <strong>${r}</strong>`,
+        };
+      }
+
+      // รากผสมกับการบวก/คูณ เช่น √36 + √16 หรือ 2√25 + 3
+      const r1 = randInt(2, Math.min(p.maxRoot, 12));
+      const r2 = randInt(2, Math.min(p.maxRoot, 12));
+      const op = Math.random() < 0.5 ? '+' : '-';
+      const ans = op === '+' ? r1 + r2 : r1 - r2;
+      return {
+        category: '√x รากผสม',
+        prompt: 'จงคำนวณค่าของนิพจน์ราก',
+        questionHTML: `${radicalHTML(r1 * r1, 2)} ${op === '+' ? '+' : '−'} ${radicalHTML(r2 * r2, 2)} = ?`,
+        answer: ans,
+        hint: `ถอดรากทีละตัวก่อน แล้วค่อยนำมา${op === '+' ? 'บวก' : 'ลบ'}กัน`,
+        explanation: `${radicalHTML(r1 * r1, 2)} = ${r1} และ ${radicalHTML(r2 * r2, 2)} = ${r2} → ${r1} ${op === '+' ? '+' : '−'} ${r2} = <strong>${ans}</strong>`,
+      };
+    }
+
+    // 5.7 ลำดับการดำเนินการ (Order of Operations / PEMDAS)
+    function genPemdas(p, lv) {
+      const maxN = lv === 1 ? 8 : lv === 2 ? 12 : 18;
+      const a = randInt(2, maxN);
+      const b = randInt(2, Math.min(maxN, 10));
+      const c = randInt(2, Math.min(maxN, 10));
+
+      if (lv <= 2 || Math.random() < 0.5) {
+        // a + b × c
+        const ans = a + b * c;
+        return {
+          category: '( ) ลำดับดำเนินการ',
+          prompt: 'คำนวณตามลำดับ (คูณ/หาร ก่อน บวก/ลบ)',
+          questionHTML: `${a} + ${b} × ${c} = ?`,
+          answer: ans,
+          hint: `ต้องทำ ${b} × ${c} ก่อน แล้วค่อยบวกด้วย ${a}`,
+          explanation: `ขั้นที่ 1: ${b} × ${c} = ${b * c}<br>ขั้นที่ 2: ${a} + ${b * c} = <strong>${ans}</strong>`,
+        };
+      } else {
+        // (a + b) × c − d
+        const d = randInt(1, maxN);
+        const ans = (a + b) * c - d;
+        return {
+          category: '( ) ลำดับดำเนินการ',
+          prompt: 'คำนวณในวงเล็บก่อน แล้วคูณ จากนั้นจึงลบ',
+          questionHTML: `(${a} + ${b}) × ${c} − ${d} = ?`,
+          answer: ans,
+          hint: `เริ่มจากในวงเล็บ (${a} + ${b}) จากนั้นคูณด้วย ${c} แล้วลบด้วย ${d}`,
+          explanation: `ขั้นที่ 1: (${a} + ${b}) = ${a + b}<br>ขั้นที่ 2: ${a + b} × ${c} = ${(a + b) * c}<br>ขั้นที่ 3: ${(a + b) * c} − ${d} = <strong>${ans}</strong>`,
+        };
+      }
+    }
+
+    // 5.8 สมการเชิงเส้นตัวแปรเดียว (Linear Algebra)
+    function genLinear(p, lv) {
+      // ระดับ 1: x + a = b หรือ x - a = b
+      if (lv === 1) {
+        const x = randInt(1, 10);
+        const a = randInt(1, 10);
+        if (Math.random() < 0.5) {
+          const b = x + a;
+          return {
+            category: '𝑥 สมการเชิงเส้น',
+            prompt: 'จงหาค่าของ x',
+            questionHTML: `x + ${a} = ${b}`,
+            answer: x,
+            hint: `ย้าย +${a} ไปอีกฝั่งเป็น −${a}`,
+            explanation: `x = ${b} − ${a} = <strong>${x}</strong>`,
+          };
+        } else {
+          const b = x - a;
+          return {
+            category: '𝑥 สมการเชิงเส้น',
+            prompt: 'จงหาค่าของ x',
+            questionHTML: `x − ${a} = ${b}`,
+            answer: x,
+            hint: `ย้าย −${a} ไปอีกฝั่งเป็น +${a}`,
+            explanation: `x = ${b} + ${a} = <strong>${x}</strong>`,
+          };
+        }
+      }
+
+      // ระดับ 2-3: ax + b = c
+      if (lv <= 3) {
+        const x = p.allowNeg ? randInt(-10, 12) : randInt(1, 12);
+        const a = randInt(2, lv === 2 ? 6 : 9);
+        const b = p.allowNeg ? randInt(-15, 15) : randInt(1, 15);
+        const c = a * x + b;
+        return {
+          category: '𝑥 สมการเชิงเส้น',
+          prompt: 'จงแก้สมการหาค่า x',
+          questionHTML: `${a}x ${formatSignedTerm(b)} = ${c}`,
+          answer: x,
+          hint: `ย้าย ${b} ไปอีกฝั่งก่อน แล้วค่อยหารทั้งสองข้างด้วย ${a}`,
+          explanation: `ขั้นที่ 1: ${a}x = ${c} ${formatSignedTerm(-b)} = ${c - b}<br>ขั้นที่ 2: x = ${c - b} ÷ ${a} = <strong>${x}</strong>`,
+        };
+      }
+
+      // ระดับ 4-5: สมการสองฝั่ง ax + b = cx + d
+      const x = randInt(-12, 15);
+      const a = randInt(3, 12);
+      const c = randInt(1, a - 1); // รับประกันว่า a > c เพื่อไม่ให้หารด้วย 0
+      const b = randInt(-20, 20);
+      const d = a * x + b - c * x;
+      return {
+        category: '𝑥 สมการสองฝั่ง',
+        prompt: 'จงแก้สมการหาค่า x',
+        questionHTML: `${a}x ${formatSignedTerm(b)} = ${c === 1 ? '' : c}x ${formatSignedTerm(d)}`,
+        answer: x,
+        hint: `ย้ายพจน์ที่มี x มารวมกันฝั่งซ้าย และย้ายตัวเลขไปฝั่งขวา`,
+        explanation: `ขั้นที่ 1: (${a} − ${c})x = ${d} ${formatSignedTerm(-b)}<br>ขั้นที่ 2: ${a - c}x = ${d - b}<br>ขั้นที่ 3: x = ${d - b} ÷ ${a - c} = <strong>${x}</strong>`,
+      };
+    }
+
+    // 5.9 การแทนค่าในนิพจน์พีชคณิต (Algebraic Substitution)
+    function genEval(p, lv) {
+      if (lv <= 2) {
+        const x = randInt(1, lv === 1 ? 6 : 10);
+        const a = randInt(2, 6);
+        const b = randInt(1, 10);
+        const ans = a * x + b;
+        return {
+          category: 'f(x) แทนค่าพหุนาม',
+          prompt: `กำหนดให้ x = ${x} จงหาค่าของนิพจน์`,
+          questionHTML: `${a}x + ${b}`,
+          answer: ans,
+          hint: `แทน x ด้วย ${x} จะได้ (${a} × ${x}) + ${b}`,
+          explanation: `แทน x = ${x}: (${a} × ${x}) + ${b} = ${a * x} + ${b} = <strong>${ans}</strong>`,
+        };
+      } else {
+        const x = p.allowNeg ? randInt(-6, 8) : randInt(2, 8);
+        const a = randInt(1, 5);
+        const b = randInt(-10, 10);
+        const ans = a * x * x + b;
+        const aStr = a === 1 ? '' : a;
+        return {
+          category: 'f(x) แทนค่าพหุนาม',
+          prompt: `กำหนดให้ x = ${x} จงหาค่าของนิพจน์`,
+          questionHTML: `${aStr}x<sup>2</sup> ${formatSignedTerm(b)}`,
+          answer: ans,
+          hint: `หาค่า x² ก่อน (จำไว้ว่าเลขติดลบยกกำลังสองจะได้ค่าบวก) แล้วคูณด้วย ${a}`,
+          explanation: `แทน x = ${x}: ${a}(${x})² ${formatSignedTerm(b)} = ${a}(${x * x}) ${formatSignedTerm(b)} = ${a * x * x} ${formatSignedTerm(b)} = <strong>${ans}</strong>`,
+        };
+      }
+    }
+
+    // 5.10 สมการกำลังสอง (Quadratic Equations)
+    function genQuadratic(p, lv) {
+      // ระดับ 1-2: x² = k หรือ x² + a = b (หาค่า x ที่เป็นบวก)
+      if (lv <= 2) {
+        const x = randInt(2, lv === 1 ? 10 : 14);
+        const offset = lv === 1 ? 0 : randInt(1, 15);
+        const rhs = x * x + offset;
+        return {
+          category: 'x² สมการกำลังสอง',
+          prompt: 'จงหาค่า x ที่เป็นบวก (x > 0)',
+          questionHTML: offset === 0 ? `x<sup>2</sup> = ${rhs}` : `x<sup>2</sup> + ${offset} = ${rhs}`,
+          answer: x,
+          hint: offset === 0 ? `ถอดรากที่สองของ ${rhs}` : `ย้าย +${offset} ไปลบก่อน แล้วจึงถอดรากที่สอง`,
+          explanation: offset === 0
+            ? `x = ${radicalHTML(rhs, 2)} = <strong>${x}</strong>`
+            : `x² = ${rhs} − ${offset} = ${x * x} → x = ${radicalHTML(x * x, 2)} = <strong>${x}</strong>`,
+        };
+      }
+
+      // ระดับ 3-5: (x - r1)(x - r2) = 0 -> x² - (r1+r2)x + r1*r2 = 0 ถามผลบวกของคำตอบ หรือค่ารากที่มากที่สุด
+      const r1 = randInt(1, lv >= 4 ? 10 : 7);
+      const r2 = randInt(1, lv >= 4 ? 10 : 7);
+      const sum = r1 + r2;
+      const prod = r1 * r2;
+      const askMax = Math.random() < 0.6;
+
+      if (askMax) {
+        const ans = Math.max(r1, r2);
+        return {
+          category: 'x² สมการกำลังสอง',
+          prompt: 'จงแยกตัวประกอบ แล้วตอบค่า x ที่มากที่สุด',
+          questionHTML: `x<sup>2</sup> − ${sum}x + ${prod} = 0`,
+          answer: ans,
+          hint: `หาเลข 2 ตัวที่บวกกันได้ ${sum} และคูณกันได้ ${prod}`,
+          explanation: `แยกตัวประกอบได้ (x − ${r1})(x − ${r2}) = 0 → คำตอบคือ x = ${r1} และ ${r2}<br>ค่าที่มากที่สุดคือ <strong>${ans}</strong>`,
+        };
+      } else {
+        return {
+          category: 'x² สมการกำลังสอง',
+          prompt: 'จงหาผลบวกของคำตอบทั้งหมด (x₁ + x₂)',
+          questionHTML: `x<sup>2</sup> − ${sum}x + ${prod} = 0`,
+          answer: sum,
+          hint: 'ใช้สูตรผลบวกของรากสมการ ax² + bx + c = 0 คือ −b/a หรือแยกตัวประกอบ',
+          explanation: `แยกตัวประกอบได้ (x − ${r1})(x − ${r2}) = 0 → คำตอบคือ ${r1} และ ${r2}<br>ผลบวกคือ ${r1} + ${r2} = <strong>${sum}</strong>`,
+        };
+      }
+    }
+
+    // =====================================================================
+    // 6. การสร้างและอัปเดตหน้าจอ UI (UI Rendering)
+    // =====================================================================
+    const el = {
+      setupScreen: document.getElementById('setupScreen'),
+      arenaScreen: document.getElementById('arenaScreen'),
+      summaryScreen: document.getElementById('summaryScreen'),
+      topicGrid: document.getElementById('topicGrid'),
+      difficultyList: document.getElementById('difficultyList'),
+      toastBox: document.getElementById('toastBox'),
+      navBestScore: document.getElementById('navBestScore'),
+      soundToggleBtn: document.getElementById('soundToggleBtn'),
+      themeToggleBtn: document.getElementById('themeToggleBtn'),
+
+      // HUD
+      hudScore: document.getElementById('hudScore'),
+      hudStreak: document.getElementById('hudStreak'),
+      hudAccuracy: document.getElementById('hudAccuracy'),
+      hudTimerWrap: document.getElementById('hudTimerWrap'),
+      hudTimer: document.getElementById('hudTimer'),
+      hudLevelBadge: document.getElementById('hudLevelBadge'),
+      adaptiveProgressWrap: document.getElementById('adaptiveProgressWrap'),
+      adaptiveProgressBar: document.getElementById('adaptiveProgressBar'),
+
+      // Question Card
+      questionCard: document.getElementById('questionCard'),
+      questionCategoryBadge: document.getElementById('questionCategoryBadge'),
+      questionCounter: document.getElementById('questionCounter'),
+      questionPrompt: document.getElementById('questionPrompt'),
+      questionDisplay: document.getElementById('questionDisplay'),
+      hintBtn: document.getElementById('hintBtn'),
+      hintBox: document.getElementById('hintBox'),
+      hintText: document.getElementById('hintText'),
+
+      // Answers
+      inputAnswerArea: document.getElementById('inputAnswerArea'),
+      answerInput: document.getElementById('answerInput'),
+      submitAnswerBtn: document.getElementById('submitAnswerBtn'),
+      virtualKeypad: document.getElementById('virtualKeypad'),
+      choiceAnswerArea: document.getElementById('choiceAnswerArea'),
+
+      // Feedback & History
+      feedbackBox: document.getElementById('feedbackBox'),
+      feedbackTitle: document.getElementById('feedbackTitle'),
+      feedbackExplanation: document.getElementById('feedbackExplanation'),
+      nextQuestionBtn: document.getElementById('nextQuestionBtn'),
+      historyList: document.getElementById('historyList'),
+      historyCount: document.getElementById('historyCount'),
+
+      // Summary
+      sumScore: document.getElementById('sumScore'),
+      sumCorrect: document.getElementById('sumCorrect'),
+      sumMaxStreak: document.getElementById('sumMaxStreak'),
+      sumAccuracy: document.getElementById('sumAccuracy'),
+      newRecordBadge: document.getElementById('newRecordBadge'),
+    };
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      el.toastBox.textContent = msg;
+      el.toastBox.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.toastBox.classList.add('hidden');
+      }, 2600);
+    }
+
+    function updateBestScoreUI() {
+      el.navBestScore.textContent = state.bestScore;
+    }
+
+    function updateThemeIcon() {
+      const isDark = document.documentElement.classList.contains('dark');
+      el.themeToggleBtn.textContent = isDark ? '☀️' : '🌙';
+    }
+
+    // สร้างการ์ดเลือกหัวข้อ
+    function renderTopics() {
+      el.topicGrid.innerHTML = '';
+      TOPICS.forEach((t) => {
+        const active = state.selectedTopics.includes(t.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-3 rounded-2xl border-2 text-left transition-all flex flex-col justify-between gap-1 ${
+          active
+            ? 'border-indigo-600 bg-indigo-50/90 dark:bg-indigo-950/60 dark:border-indigo-400 shadow-sm'
+            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-950/40'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-math font-bold text-base ${active ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-400'}">${t.icon}</span>
+            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
+              active ? 'bg-indigo-600 text-white' : 'border border-slate-300 dark:border-slate-600'
+            }">${active ? '✓' : ''}</span>
+          </div>
+          <div class="font-semibold text-sm mt-1">${t.label}</div>
+          <div class="text-[11px] font-math text-slate-500 dark:text-slate-400">${t.desc}</div>
+        `;
+        btn.addEventListener('click', () => {
+          if (state.selectedTopics.includes(t.id)) {
+            state.selectedTopics = state.selectedTopics.filter((id) => id !== t.id);
+          } else {
+            state.selectedTopics.push(t.id);
+          }
+          renderTopics();
+        });
+        el.topicGrid.appendChild(btn);
+      });
+    }
+
+    // สร้างรายการระดับความยาก
+    function renderDifficulties() {
+      el.difficultyList.innerHTML = '';
+      DIFFICULTIES.forEach((d) => {
+        const active = state.difficultySetting === d.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full p-3 rounded-2xl border-2 text-left transition-all flex items-center justify-between gap-2 ${
+          active
+            ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 dark:border-emerald-400'
+            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+        }`;
+        btn.innerHTML = `
+          <div>
+            <div class="font-semibold text-sm">${d.name}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">${d.desc}</div>
+          </div>
+          <span class="shrink-0 text-[11px] font-math px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold">${d.rangeText}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.difficultySetting = d.id;
+          renderDifficulties();
+        });
+        el.difficultyList.appendChild(btn);
+      });
+    }
+
+    // อัปเดตสไตล์ปุ่มโหมดการเล่นและวิธีตอบ
+    function renderModeButtons() {
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        const active = btn.dataset.mode === state.gameMode;
+        btn.className = `mode-btn p-3 rounded-2xl border-2 text-left transition-all ${
+          active
+            ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/50 dark:border-indigo-400'
+            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+        }`;
+      });
+
+      document.querySelectorAll('.answer-style-btn').forEach((btn) => {
+        const active = btn.dataset.answerStyle === state.answerStyle;
+        btn.className = `answer-style-btn p-3 rounded-2xl border-2 text-left transition-all ${
+          active
+            ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/50 dark:border-indigo-400'
+            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+        }`;
+      });
+    }
+
+    // สลับหน้าจอ
+    function showScreen(screenName) {
+      el.setupScreen.classList.add('hidden');
+      el.arenaScreen.classList.add('hidden');
+      el.summaryScreen.classList.add('hidden');
+
+      if (screenName === 'setup') el.setupScreen.classList.remove('hidden');
+      if (screenName === 'arena') el.arenaScreen.classList.remove('hidden');
+      if (screenName === 'summary') el.summaryScreen.classList.remove('hidden');
+    }
+
+    // =====================================================================
+    // 7. ลอจิกหลักของการเริ่มฝึก ตรวจคำตอบ และสรุปผล
+    // =====================================================================
+    function startSession() {
+      if (state.selectedTopics.length === 0) {
+        showToast('⚠️ กรุณาเลือกหัวข้อคณิตศาสตร์อย่างน้อย 1 หัวข้อ');
+        return;
+      }
+
+      clearInterval(state.timerInterval);
+      state.isPlaying = true;
+      state.awaitingNext = false;
+      state.score = 0;
+      state.streak = 0;
+      state.maxStreak = 0;
+      state.totalAnswered = 0;
+      state.correctCount = 0;
+      state.history = [];
+      state.adaptiveXp = 0;
+      state.currentLevel = state.difficultySetting === 'adaptive' ? 1 : parseInt(state.difficultySetting, 10);
+
+      // ตั้งค่า HUD โหมดจับเวลา
+      if (state.gameMode === 'timed') {
+        state.timeLeft = 60;
+        el.hudTimerWrap.classList.remove('hidden');
+        el.hudTimer.textContent = `${state.timeLeft}s`;
+        el.hintBtn.classList.add('hidden'); // โหมดจับเวลาซ่อนคำใบ้
+        state.timerInterval = setInterval(() => {
+          state.timeLeft--;
+          el.hudTimer.textContent = `${state.timeLeft}s`;
+          if (state.timeLeft <= 0) {
+            finishSession('หมดเวลา 60 วินาทีแล้ว!');
+          }
+        }, 1000);
+      } else {
+        el.hudTimerWrap.classList.add('hidden');
+        el.hintBtn.classList.remove('hidden');
+      }
+
+      // แสดงหลอด XP ถ้าเป็นโหมดไต่ระดับอัตโนมัติ
+      if (state.difficultySetting === 'adaptive') {
+        el.adaptiveProgressWrap.classList.remove('hidden');
+        el.adaptiveProgressWrap.classList.add('flex');
+      } else {
+        el.adaptiveProgressWrap.classList.add('hidden');
+        el.adaptiveProgressWrap.classList.remove('flex');
+      }
+
+      // แสดงพื้นที่ตอบตามรูปแบบที่เลือก
+      if (state.answerStyle === 'input') {
+        el.inputAnswerArea.classList.remove('hidden');
+        el.choiceAnswerArea.classList.add('hidden');
+      } else {
+        el.inputAnswerArea.classList.add('hidden');
+        el.choiceAnswerArea.classList.remove('hidden');
+      }
+
+      updateHUD();
+      renderHistory();
+      showScreen('arena');
+      loadNextQuestion();
+    }
+
+    function updateHUD() {
+      el.hudScore.textContent = state.score;
+      el.hudStreak.textContent = `🔥 ${state.streak}`;
+      const acc = state.totalAnswered === 0 ? 100 : Math.round((state.correctCount / state.totalAnswered) * 100);
+      el.hudAccuracy.textContent = `${acc}%`;
+      el.hudLevelBadge.textContent = getLevelParams(state.currentLevel).label;
+
+      if (state.difficultySetting === 'adaptive') {
+        const pct = Math.min(100, (state.adaptiveXp / 4) * 100);
+        el.adaptiveProgressBar.style.width = `${pct}%`;
+      }
+    }
+
+    function loadNextQuestion() {
+      state.awaitingNext = false;
+      const q = generateQuestion();
+      state.currentQuestion = q;
+
+      el.questionCategoryBadge.textContent = q.category;
+      el.questionCounter.textContent = `ข้อที่ ${state.totalAnswered + 1}`;
+      el.questionPrompt.textContent = q.prompt;
+      el.questionDisplay.innerHTML = q.questionHTML;
+
+      // รีเซ็ตกล่องคำใบ้และกล่องเฉลย
+      el.hintBox.classList.add('hidden');
+      el.hintText.textContent = q.hint;
+      el.feedbackBox.classList.add('hidden');
+      el.questionCard.classList.remove('animate-shake', 'animate-pop');
+
+      if (state.answerStyle === 'input') {
+        el.answerInput.value = '';
+        el.answerInput.disabled = false;
+        el.submitAnswerBtn.disabled = false;
+        // โฟกัสอัตโนมัติบนเดสก์ท็อป
+        if (window.innerWidth >= 640) {
+          el.answerInput.focus();
+        }
+      } else {
+        const choices = generateChoices(q.answer);
+        el.choiceAnswerArea.innerHTML = '';
+        choices.forEach((val, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.choiceValue = val;
+          btn.className =
+            'choice-btn relative p-4 sm:p-5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-400 dark:bg-slate-800/70 dark:hover:bg-indigo-950/60 dark:hover:border-indigo-400 font-math font-bold text-2xl transition-all active:scale-95';
+          btn.innerHTML = `
+            <span class="absolute top-2.5 left-3.5 text-xs font-sans font-medium text-slate-400">${idx + 1}</span>
+            <span>${val}</span>
+          `;
+          btn.addEventListener('click', () => checkAnswer(val, btn));
+          el.choiceAnswerArea.appendChild(btn);
+        });
+      }
+    }
+
+    function checkAnswer(userAnswer, clickedBtn = null) {
+      if (!state.isPlaying || state.awaitingNext) return;
+
+      const parsed = typeof userAnswer === 'number' ? userAnswer : parseInt(String(userAnswer).trim(), 10);
+      if (Number.isNaN(parsed)) {
+        showToast('กรุณากรอกคำตอบเป็นตัวเลขจำนวนเต็ม');
+        el.answerInput.focus();
+        return;
+      }
+
+      state.awaitingNext = true;
+      state.totalAnswered++;
+      const q = state.currentQuestion;
+      const isCorrect = parsed === q.answer;
+
+      // ปิดการแก้ไขหลังตรวจคำตอบ
+      el.answerInput.disabled = true;
+      el.submitAnswerBtn.disabled = true;
+
+      // อัปเดตสีปุ่มในโหมด 4 ตัวเลือก
+      if (state.answerStyle === 'choice') {
+        document.querySelectorAll('.choice-btn').forEach((btn) => {
+          btn.disabled = true;
+          const val = parseInt(btn.dataset.choiceValue, 10);
+          if (val === q.answer) {
+            btn.classList.add('!border-emerald-500', '!bg-emerald-100', 'dark:!bg-emerald-900/60', 'text-emerald-800', 'dark:text-emerald-200');
+          } else if (btn === clickedBtn && !isCorrect) {
+            btn.classList.add('!border-rose-500', '!bg-rose-100', 'dark:!bg-rose-900/60', 'text-rose-800', 'dark:text-rose-200');
+          }
+        });
+      }
+
+      if (isCorrect) {
+        state.correctCount++;
+        state.streak++;
+        if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+
+        // คำนวณคะแนนตามระดับความยากและโบนัสสตรีค
+        const points = 10 * state.currentLevel + Math.min(state.streak * 2, 20);
+        state.score += points;
+
+        // ระบบไต่ระดับอัตโนมัติ
+        let leveledUp = false;
+        if (state.difficultySetting === 'adaptive') {
+          state.adaptiveXp++;
+          if (state.adaptiveXp >= 4) {
+            state.currentLevel++;
+            state.adaptiveXp = 0;
+            leveledUp = true;
+          }
+        }
+
+        playTone(leveledUp ? 'levelup' : 'correct');
+        el.questionCard.classList.add('animate-pop');
+
+        el.feedbackBox.className =
+          'rounded-2xl p-5 space-y-2 border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100';
+        el.feedbackTitle.innerHTML = leveledUp
+          ? `🎉 ถูกต้อง! (+${points} คะแนน) — เลื่อนเป็น ${getLevelParams(state.currentLevel).label}!`
+          : `✅ ถูกต้อง! (+${points} คะแนน)`;
+      } else {
+        state.streak = 0;
+        if (state.difficultySetting === 'adaptive' && state.adaptiveXp > 0) {
+          state.adaptiveXp--;
+        }
+
+        playTone('wrong');
+        el.questionCard.classList.add('animate-shake');
+
+        el.feedbackBox.className =
+          'rounded-2xl p-5 space-y-2 border bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-100';
+        el.feedbackTitle.innerHTML = `❌ ยังไม่ถูก — คำตอบที่ถูกต้องคือ <span class="font-math underline">${q.answer}</span>`;
+      }
+
+      el.feedbackExplanation.innerHTML = `<strong>วิธีคิด:</strong> ${q.explanation}`;
+      el.feedbackBox.classList.remove('hidden');
+
+      // บันทึกประวัติ
+      state.history.unshift({
+        questionHTML: q.questionHTML,
+        userAnswer: parsed,
+        correctAnswer: q.answer,
+        isCorrect,
+        category: q.category,
+      });
+
+      updateHUD();
+      renderHistory();
+
+      // ในโหมดจับเวลา ถ้าตอบถูกให้ข้ามไปข้อถัดไปอัตโนมัติอย่างรวดเร็ว (0.65 วิ) เพื่อให้เล่นต่อเนื่องสนุก
+      if (state.gameMode === 'timed' && isCorrect) {
+        setTimeout(() => {
+          if (state.isPlaying && state.awaitingNext) {
+            loadNextQuestion();
+          }
+        }, 650);
+      }
+    }
+
+    function renderHistory() {
+      el.historyCount.textContent = `${state.history.length} ข้อ`;
+      if (state.history.length === 0) {
+        el.historyList.innerHTML =
+          '<p class="text-slate-400 text-xs text-center py-4">ยังไม่มีประวัติการตอบ ลองเริ่มทำข้อแรกเลย!</p>';
+        return;
+      }
+
+      el.historyList.innerHTML = state.history
+        .slice(0, 20)
+        .map(
+          (item) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2 min-w-0">
+              <span>${item.isCorrect ? '✅' : '❌'}</span>
+              <span class="font-math font-semibold truncate">${item.questionHTML}</span>
+            </div>
+            <div class="shrink-0 font-math text-xs">
+              ${
+                item.isCorrect
+                  ? `<span class="text-emerald-600 dark:text-emerald-400 font-bold">= ${item.correctAnswer}</span>`
+                  : `<span class="line-through text-rose-500 mr-1">${item.userAnswer}</span><span class="text-emerald-600 dark:text-emerald-400 font-bold">(${item.correctAnswer})</span>`
+              }
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function finishSession(subtitleMsg = 'เยี่ยมมาก! การฝึกฝนอย่างสม่ำเสมอช่วยให้คิดเลขได้แม่นยำขึ้น') {
+      clearInterval(state.timerInterval);
+      state.isPlaying = false;
+
+      const acc = state.totalAnswered === 0 ? 0 : Math.round((state.correctCount / state.totalAnswered) * 100);
+      const isNewRecord = saveBestScore(state.score);
+
+      document.getElementById('summarySubtitle').textContent = subtitleMsg;
+      el.sumScore.textContent = state.score;
+      el.sumCorrect.textContent = `${state.correctCount} / ${state.totalAnswered}`;
+      el.sumMaxStreak.textContent = state.maxStreak;
+      el.sumAccuracy.textContent = `${acc}%`;
+
+      if (isNewRecord && state.score > 0) {
+        el.newRecordBadge.classList.remove('hidden');
+      } else {
+        el.newRecordBadge.classList.add('hidden');
+      }
+
+      showScreen('summary');
+    }
+
+    // =====================================================================
+    // 8. การผูกเหตุการณ์ (Event Listeners) ทั้งคลิก แตะ และคีย์บอร์ด
+    // =====================================================================
+    function bindEvents() {
+      // โลโก้กลับหน้าหลัก
+      document.getElementById('logoHomeBtn').addEventListener('click', () => {
+        clearInterval(state.timerInterval);
+        state.isPlaying = false;
+        showScreen('setup');
+      });
+
+      // สลับเสียง
+      el.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        el.soundToggleBtn.textContent = state.soundEnabled ? '🔊' : '🔇';
+        showToast(state.soundEnabled ? 'เปิดเสียงเอฟเฟกต์แล้ว' : 'ปิดเสียงเอฟเฟกต์แล้ว');
+      });
+
+      // สลับธีม สว่าง/มืด
+      el.themeToggleBtn.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        const isDark = document.documentElement.classList.contains('dark');
+        updateThemeIcon();
+        try {
+          localStorage.setItem('mathcraft_theme', isDark ? 'dark' : 'light');
+        } catch (e) {}
+      });
+
+      // ปุ่มเลือกทั้งหมด / ล้างค่า หัวข้อ
+      document.getElementById('selectAllTopicsBtn').addEventListener('click', () => {
+        state.selectedTopics = TOPICS.map((t) => t.id);
+        renderTopics();
+      });
+
+      document.getElementById('clearTopicsBtn').addEventListener('click', () => {
+        state.selectedTopics = [];
+        renderTopics();
+      });
+
+      // ปุ่มชุดลัด (Presets)
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.preset;
+          if (preset === 'basic') state.selectedTopics = ['add', 'sub', 'mul', 'div', 'pemdas'];
+          if (preset === 'powers') state.selectedTopics = ['power', 'root'];
+          if (preset === 'algebra') state.selectedTopics = ['linear', 'eval', 'quadratic'];
+          renderTopics();
+        });
+      });
+
+      // เลือกโหมดเวลา
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.gameMode = btn.dataset.mode;
+          renderModeButtons();
+        });
+      });
+
+      // เลือกวิธีตอบ
+      document.querySelectorAll('.answer-style-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.answerStyle = btn.dataset.answerStyle;
+          renderModeButtons();
+        });
+      });
+
+      // เริ่มฝึก
+      document.getElementById('startBtn').addEventListener('click', startSession);
+
+      // ปุ่มควบคุมในหน้าทำโจทย์
+      document.getElementById('backToSetupBtn').addEventListener('click', () => {
+        clearInterval(state.timerInterval);
+        state.isPlaying = false;
+        showScreen('setup');
+      });
+
+      document.getElementById('finishSessionBtn').addEventListener('click', () => {
+        finishSession('สรุปผลการฝึกในรอบนี้');
+      });
+
+      el.hintBtn.addEventListener('click', () => {
+        el.hintBox.classList.toggle('hidden');
+      });
+
+      el.submitAnswerBtn.addEventListener('click', () => {
+        checkAnswer(el.answerInput.value);
+      });
+
+      el.nextQuestionBtn.addEventListener('click', () => {
+        loadNextQuestion();
+      });
+
+      // ซ่อน/แสดง แป้นตัวเลขบนหน้าจอ
+      document.getElementById('toggleKeypadBtn').addEventListener('click', () => {
+        el.virtualKeypad.classList.toggle('hidden');
+      });
+
+      // การกดแป้นตัวเลขบนหน้าจอ
+      document.querySelectorAll('.keypad-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.awaitingNext) {
+            if (btn.dataset.key === 'ENTER') loadNextQuestion();
+            return;
+          }
+          const key = btn.dataset.key;
+          const val = el.answerInput.value;
+          if (key === 'BACK') {
+            el.answerInput.value = val.slice(0, -1);
+          } else if (key === 'CLEAR') {
+            el.answerInput.value = '';
+          } else if (key === 'SIGN') {
+            if (val.startsWith('-')) el.answerInput.value = val.slice(1);
+            else el.answerInput.value = '-' + val;
+          } else if (key === 'ENTER') {
+            checkAnswer(el.answerInput.value);
+          } else {
+            el.answerInput.value = val + key;
+          }
+        });
+      });
+
+      // ปุ่มในหน้าสรุปผล
+      document.getElementById('playAgainBtn').addEventListener('click', startSession);
+      document.getElementById('summaryBackBtn').addEventListener('click', () => showScreen('setup'));
+
+      // รองรับคีย์บอร์ด (Enter สำหรับส่งคำตอบ/ไปข้อถัดไป, เลข 1-4 สำหรับโหมดตัวเลือก)
+      document.addEventListener('keydown', (e) => {
+        if (!state.isPlaying) return;
+
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (state.awaitingNext) {
+            loadNextQuestion();
+          } else if (state.answerStyle === 'input') {
+            checkAnswer(el.answerInput.value);
+          }
+        } else if (state.answerStyle === 'choice' && !state.awaitingNext) {
+          if (['1', '2', '3', '4'].includes(e.key)) {
+            const idx = parseInt(e.key, 10) - 1;
+            const btns = document.querySelectorAll('.choice-btn');
+            if (btns[idx]) btns[idx].click();
+          }
+        }
+      });
+    }
+
+    // =====================================================================
+    // 9. เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บเสร็จ
+    // =====================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedData();
+      renderTopics();
+      renderDifficulties();
+      renderModeButtons();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
