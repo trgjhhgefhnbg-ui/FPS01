@@ -1282,7 +1282,7 @@
         const packageObj = JSON.parse(raw);
         
         if (packageObj.method === 'fallback') {
-          const decryptedStr = this.simpleCrypt(fromBase64Utf8(packageObj.data), pin);
+          const decryptedStr = this.simpleCrypt(atob(packageObj.data), pin);
           return JSON.parse(decryptedStr);
         }
 
@@ -1456,7 +1456,7 @@
           throw new Error(`GitHub API Error: HTTP ${repoRes.status}`);
         }
 
-        const listUrl = `${getGithubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(folder)}?ref=${encodeURIComponent(branch)}`;
+        const listUrl = `${getGithubApiBase()}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents${encodeRepoPath(folder) ? '/' + encodeRepoPath(folder) : ''}?ref=${encodeURIComponent(branch)}`;
         const listRes = await fetch(listUrl, { headers, cache: 'no-store' });
 
         let cloudFileItems = [];
@@ -1540,7 +1540,11 @@
         for (const note of allAfterPull) {
           if (toPushIds.has(note.id)) {
             const ok = await pushSingleNoteToGitHub(note);
-            if (ok) pushedCount++;
+            if (ok) {
+              pushedCount++;
+            } else {
+              throw new Error(appState.cloudAuth.syncError || 'ไม่สามารถอัปโหลดไฟล์โน้ตไปยัง GitHub ได้');
+            }
           }
         }
 
@@ -1602,6 +1606,11 @@
               note.cloudSha = savedJson.content?.sha || sha;
               await NoteDB.put(note);
               return true;
+            } else {
+              const errData = await putRes.json().catch(() => ({}));
+              const errMsg = errData.message || `HTTP ${putRes.status}`;
+              appState.cloudAuth.syncError = `อัปเดตไฟล์โน้ตไม่สำเร็จ: ${errMsg}`;
+              console.warn('GitHub PUT failed:', errMsg);
             }
             return false;
           }
