@@ -271,7 +271,7 @@
     }
     .toast-anim { animation: toastIn 0.2s ease-out forwards; }
   </style>
-<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+</head>
 <body data-theme="dark" class="flex flex-col w-screen overflow-hidden">
 
   <!-- ===================================================================== -->
@@ -1363,6 +1363,29 @@
      * 4. CLOUD INTERACTIVE & GITHUB SYNC
      * =====================================================================
      */
+    let cloudWriteQueue = Promise.resolve();
+    const DELETED_NOTES_KEY = 'gridcanvas_deleted_ids_v1';
+
+    function getDeletedNoteIds() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(DELETED_NOTES_KEY) || '[]'));
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    function saveDeletedNoteIds(setObj) {
+      try {
+        localStorage.setItem(DELETED_NOTES_KEY, JSON.stringify(Array.from(setObj)));
+      } catch (_) {}
+    }
+
+    function enqueueCloudWrite(taskFn) {
+      const next = cloudWriteQueue.then(taskFn, taskFn);
+      cloudWriteQueue = next.catch(() => {});
+      return next;
+    }
+
     function getCloudHeaders() {
       return {
         'Authorization': `Bearer ${appState.cloudAuth.token}`,
@@ -1380,8 +1403,11 @@
       updateCloudStatusUI();
 
       try {
+        // Wait for any pending push/delete writes before syncing
+        await cloudWriteQueue;
+
         const headers = getCloudHeaders();
-        const repoUrl = `about:invalid#zPythonSafez`;
+        const repoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
         const repoRes = await fetch(repoUrl, { headers, cache: 'no-store' });
         if (!repoRes.ok) {
           if (repoRes.status === 401) throw new Error('Token ไม่ถูกต้องหรือหมดอายุ (HTTP 401)');
@@ -1389,7 +1415,7 @@
           throw new Error(`GitHub API Error: HTTP ${repoRes.status}`);
         }
 
-        const listUrl = `about:invalid#zPythonSafez`;
+        const listUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(folder)}?ref=${encodeURIComponent(branch)}`;
         const listRes = await fetch(listUrl, { headers, cache: 'no-store' });
 
         let cloudFileItems = [];
@@ -1402,20 +1428,35 @@
           throw new Error(`GitHub API Error: HTTP ${listRes.status}`);
         }
 
+        const deletedIds = getDeletedNoteIds();
         const localNotes = await NoteDB.getAll();
         const localById = new Map();
         localNotes.forEach(n => localById.set(n.id, n));
 
-        // Pull down and merge
+        // Pull down and merge (and purge any pending offline-deleted notes still on GitHub)
         let pulledCount = 0;
         const pulledIds = new Set();
+        const pulledPaths = new Set();
+        const toPushIds = new Set();
+
         for (const item of cloudFileItems) {
-          const fileRes = await fetch(`about:invalid#zPythonSafez`, { headers, cache: 'no-store' });
+          const fileRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(item.path)}?ref=${encodeURIComponent(branch)}`, { headers, cache: 'no-store' });
           if (fileRes.ok) {
             const fileJson = await fileRes.json();
             const rawText = fromBase64Utf8(fileJson.content);
             const data = JSON.parse(rawText);
+
+            if (deletedIds.has(data.id)) {
+              const delOk = await deleteNoteFromGitHub({ id: data.id, title: data.title || item.name, cloudPath: item.path, cloudSha: fileJson.sha });
+              if (delOk) {
+                deletedIds.delete(data.id);
+                saveDeletedNoteIds(deletedIds);
+              }
+              continue;
+            }
+
             pulledIds.add(data.id);
+            pulledPaths.add(item.path);
 
             const existing = localById.get(data.id);
             if (!existing || (data.updatedAt || 0) >= (existing.updatedAt || 0)) {
@@ -1427,16 +1468,36 @@
               existing.cloudPath = item.path;
               existing.cloudSha = fileJson.sha;
               await NoteDB.put(existing);
+              toPushIds.add(existing.id);
             }
           }
         }
 
-        // Fresh load notes locally & push up local notes that are newer or not yet on GitHub
-        await ensureWelcomeNoteIfEmpty();
-        const allAfterPull = await NoteDB.getAll();
+        // Remove local notes that were previously synced to GitHub but deleted on GitHub / another device
+        for (const lNote of localNotes) {
+          if (deletedIds.has(lNote.id)) {
+            await NoteDB.remove(lNote.id);
+            continue;
+          }
+          const wasSyncedBefore = Boolean(lNote.cloudSha || lNote.cloudPath);
+          if (wasSyncedBefore && !pulledIds.has(lNote.id) && (!lNote.cloudPath || !pulledPaths.has(lNote.cloudPath))) {
+            await NoteDB.remove(lNote.id);
+          } else if (!wasSyncedBefore) {
+            toPushIds.add(lNote.id);
+          }
+        }
+
+        let allAfterPull = await NoteDB.getAll();
+        if (allAfterPull.length === 0 && cloudFileItems.length === 0 && !localStorage.getItem('gridcanvas_welcome_shown')) {
+          try { localStorage.setItem('gridcanvas_welcome_shown', '1'); } catch (_) {}
+          await ensureWelcomeNoteIfEmpty();
+          allAfterPull = await NoteDB.getAll();
+          allAfterPull.forEach(n => toPushIds.add(n.id));
+        }
+
         let pushedCount = 0;
         for (const note of allAfterPull) {
-          if (!pulledIds.has(note.id) || !note.cloudSha) {
+          if (toPushIds.has(note.id)) {
             const ok = await pushSingleNoteToGitHub(note);
             if (ok) pushedCount++;
           }
@@ -1464,45 +1525,112 @@
 
     async function pushSingleNoteToGitHub(note) {
       if (appState.cloudAuth.mode !== 'cloud' || !note) return false;
-      const { owner, repo, branch } = appState.cloudAuth;
-      const cloudPath = getNoteCloudPath(note);
-      note.cloudPath = cloudPath;
-      const apiUrl = `about:invalid#zPythonSafez`;
-      const headers = getCloudHeaders();
+      return enqueueCloudWrite(async () => {
+        const { owner, repo, branch } = appState.cloudAuth;
+        const cloudPath = getNoteCloudPath(note);
+        note.cloudPath = cloudPath;
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(cloudPath)}`;
+        const headers = getCloudHeaders();
 
-      try {
-        let sha = note.cloudSha;
-        if (!sha) {
-          const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers, cache: 'no-store' });
-          if (checkRes.ok) {
-            const checkData = await checkRes.json();
-            sha = checkData.sha;
+        try {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            let sha = attempt === 0 ? note.cloudSha : undefined;
+            if (!sha) {
+              const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers, cache: 'no-store' });
+              if (checkRes.ok) {
+                const checkData = await checkRes.json();
+                sha = checkData.sha;
+              }
+            }
+
+            const serialized = JSON.stringify(note, null, 2);
+            const putRes = await fetch(apiUrl, {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({
+                message: `sync(note): ${note.title}`,
+                content: toBase64Utf8(serialized),
+                branch,
+                ...(sha ? { sha } : {})
+              })
+            });
+
+            if (putRes.status === 409 && attempt === 0) continue;
+            if (putRes.ok) {
+              const savedJson = await putRes.json();
+              note.cloudSha = savedJson.content?.sha || sha;
+              await NoteDB.put(note);
+              return true;
+            }
+            return false;
           }
+          return false;
+        } catch (err) {
+          console.warn('Push error:', err);
+          return false;
         }
+      });
+    }
 
-        const serialized = JSON.stringify(note, null, 2);
-        const putRes = await fetch(apiUrl, {
-          method: 'PUT',
-          headers,
-          body: JSON.stringify({
-            message: `sync(note): ${note.title}`,
-            content: toBase64Utf8(serialized),
-            branch,
-            ...(sha ? { sha } : {})
-          })
-        });
+    async function deleteNoteFromGitHub(note) {
+      if (appState.cloudAuth.mode !== 'cloud' || !note) return false;
+      return enqueueCloudWrite(async () => {
+        const { owner, repo, branch } = appState.cloudAuth;
+        const cloudPath = getNoteCloudPath(note);
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeRepoPath(cloudPath)}`;
+        const headers = getCloudHeaders();
 
-        if (putRes.ok) {
-          const savedJson = await putRes.json();
-          note.cloudSha = savedJson.content?.sha;
-          await NoteDB.put(note);
-          return true;
+        appState.cloudAuth.syncing = true;
+        updateCloudStatusUI();
+
+        try {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            let sha = attempt === 0 ? note.cloudSha : undefined;
+            if (!sha) {
+              const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers, cache: 'no-store' });
+              if (checkRes.status === 404) return true; // Already deleted or never pushed
+              if (!checkRes.ok) throw new Error(`HTTP ${checkRes.status}`);
+              const checkData = await checkRes.json();
+              sha = checkData.sha;
+            }
+
+            const delRes = await fetch(apiUrl, {
+              method: 'DELETE',
+              headers,
+              body: JSON.stringify({
+                message: `delete(note): ${note.title || cloudPath}`,
+                sha,
+                branch
+              })
+            });
+
+            if (delRes.status === 404) return true;
+            if ((delRes.status === 409 || delRes.status === 422) && attempt === 0) {
+              note.cloudSha = '';
+              continue;
+            }
+            if (!delRes.ok) {
+              throw new Error(`HTTP ${delRes.status}`);
+            }
+
+            appState.cloudAuth.lastSyncAt = Date.now();
+            const lastSyncLbl = document.getElementById('libLastSyncLabel');
+            if (lastSyncLbl) {
+              lastSyncLbl.textContent = `ซิงก์ล่าสุด ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`;
+            }
+            return true;
+          }
+          return false;
+        } catch (err) {
+          console.warn('Cloud delete error:', err);
+          appState.cloudAuth.syncError = err.message;
+          showToast(`ลบไฟล์บน GitHub ไม่สำเร็จ (${err.message}) ระบบจำรายการลบไว้ให้แล้ว`, 'error');
+          return false;
+        } finally {
+          appState.cloudAuth.syncing = false;
+          updateCloudStatusUI();
         }
-        return false;
-      } catch (err) {
-        console.warn('Push error:', err);
-        return false;
-      }
+      });
     }
 
     function encodeRepoPath(p) {
@@ -1607,8 +1735,8 @@
       showToast('กำลังส่งคำขอทดสอบไปยัง GitHub...', 'info');
       try {
         const checkUrl = (owner && repo)
-          ? `about:invalid#zPythonSafez`
-          : 'about:invalid#zPythonSafez';
+          ? `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
+          : 'https://api.github.com/user';
         const testRes = await fetch(checkUrl, {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -2171,8 +2299,14 @@
         createdAt: appState.currentNoteCreatedAt,
         updatedAt: now,
         objects: JSON.parse(JSON.stringify(appState.objects)),
-        thumbnail: includeThumb ? generateNoteThumbnail(appState.objects, appState.gridStyle) : (existing?.thumbnail || '')
+        thumbnail: includeThumb ? generateNoteThumbnail(appState.objects, appState.gridStyle) : (existing?.thumbnail || ''),
+        cloudPath: existing?.cloudPath || '',
+        cloudSha: existing?.cloudSha || ''
       };
+
+      const idx = appState.notes.findIndex(n => n.id === updated.id);
+      if (idx >= 0) appState.notes[idx] = updated;
+      else appState.notes.unshift(updated);
 
       await NoteDB.put(updated);
       if (appState.cloudAuth.mode === 'cloud') {
@@ -3216,6 +3350,8 @@
       dup.title = `${note.title} (สำเนา)`;
       dup.createdAt = Date.now();
       dup.updatedAt = Date.now();
+      dup.cloudPath = '';
+      dup.cloudSha = '';
 
       await NoteDB.put(dup);
       appState.notes.unshift(dup);
@@ -3236,15 +3372,35 @@
 
     async function confirmDeleteNote() {
       const id = appState.pendingDeleteId;
+      appState.pendingDeleteId = null;
       closeModal('confirmDeleteModal');
       if (!id) return;
+
+      if (appState.currentNoteId === id) {
+        clearTimeout(appState.autosaveTimer);
+        appState.currentNoteId = null;
+      }
+
       const target = appState.notes.find(n => n.id === id);
+      const deletedIds = getDeletedNoteIds();
+      deletedIds.add(id);
+      saveDeletedNoteIds(deletedIds);
+
       await NoteDB.remove(id);
       appState.notes = appState.notes.filter(n => n.id !== id);
-      if (target && appState.cloudAuth.mode === 'cloud') {
-        // Simple delete from API could go here
-      }
       renderLibraryView();
+
+      if (target && appState.cloudAuth.mode === 'cloud') {
+        const ok = await deleteNoteFromGitHub(target);
+        if (ok) {
+          const latestDeleted = getDeletedNoteIds();
+          latestDeleted.delete(id);
+          saveDeletedNoteIds(latestDeleted);
+          showToast('ลบโน้ตออกจากเครื่องและ GitHub Cloud แล้ว', 'success');
+        }
+      } else {
+        showToast('ลบโน้ตออกจากคลังแล้ว', 'info');
+      }
     }
 
     function exportCurrentNoteJson() {
