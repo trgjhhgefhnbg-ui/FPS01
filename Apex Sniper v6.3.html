@@ -1,0 +1,1691 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>คู่มือจำลองกราฟแท่งเทียนแบบโต้ตอบ — Apex Pending Sniper Pro v6.3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --surface: #131826;
+      --surface-2: #1a2133;
+      --chart-bg: #111520;
+      --border: #28324a;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --brand: #3b82f6;
+      --brand-hover: #2563eb;
+      --bull: #00e676;
+      --bull-candle: #089981;
+      --bear: #ff5252;
+      --bear-candle: #f23645;
+      --gold: #ffd600;
+      --purple: #d946ef;
+      --entry-blue: #2979ff;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font: "Noto Sans Thai", "Tahoma", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      font-size: 15px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Deck Navigation */
+    .deck-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .deck-header-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .deck-title {
+      margin: 0;
+      font-size: clamp(16px, 2.2vw, 20px);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ver-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+
+    .slide-counter {
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .chapter-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+
+    .chap-btn {
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chap-btn:hover {
+      color: var(--ink);
+      border-color: #475569;
+    }
+    .chap-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+
+    /* Slide Stage */
+    .stage-wrap {
+      flex: 1;
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 16px 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide {
+      display: none;
+      animation: fadeSlide 0.24s ease;
+    }
+    .slide.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-head {
+      margin-bottom: 16px;
+    }
+    .slide-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #60a5fa;
+      margin-bottom: 4px;
+    }
+    .slide-h2 {
+      margin: 0 0 6px;
+      font-size: clamp(20px, 2.8vw, 26px);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .slide-lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14.5px;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 900px) {
+      .two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+      .sim-layout {
+        grid-template-columns: 1.32fr 0.88fr;
+      }
+    }
+
+    .sim-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Chart Frame */
+    .chart-box {
+      background: var(--chart-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .chart-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      flex-wrap: wrap;
+    }
+
+    .pair-badge {
+      font-weight: 700;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--bull);
+      display: inline-block;
+    }
+
+    .svg-chart {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* Candle Pop Animation */
+    .bar-anim {
+      animation: popIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+      transform-origin: center;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .pulse-ring {
+      animation: pulseGlow 1.6s infinite ease-in-out;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.95; stroke-width: 2; }
+      50% { opacity: 0.35; stroke-width: 5; }
+    }
+
+    /* Player Controls */
+    .player-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+
+    .step-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .step-pill {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .step-pill.active {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+      border-color: #3b82f6;
+    }
+
+    .btn {
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: #242e47;
+      border-color: #475569;
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    /* Action Guide Panel */
+    .guide-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hud-mini {
+      background: #131722;
+      border: 1px solid #2a2e39;
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 12.5px;
+    }
+    .hud-mini-head {
+      background: #0d47a1;
+      color: #ffffff;
+      font-weight: 700;
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .hud-mini-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 12px;
+      border-top: 1px solid #222634;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-k { color: #94a3b8; }
+    .hud-v { font-weight: 700; text-align: right; }
+
+    .action-card {
+      border-radius: 11px;
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .action-card h4 {
+      margin: 0 0 5px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .action-card p {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .ac-what h4 { color: #60a5fa; }
+    .ac-do {
+      background: rgba(255, 214, 0, 0.08);
+      border-color: rgba(255, 214, 0, 0.35);
+    }
+    .ac-do h4 { color: var(--gold); }
+    .ac-next {
+      background: rgba(0, 230, 118, 0.07);
+      border-color: rgba(0, 230, 118, 0.3);
+    }
+    .ac-next h4 { color: var(--bull); }
+
+    /* Interactive Symbol Legend Grid */
+    .sym-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 8px;
+    }
+    .sym-item {
+      font: inherit;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.15s ease;
+    }
+    .sym-item:hover { border-color: #60a5fa; }
+    .sym-item.active {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px #3b82f6;
+    }
+    .sym-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #111520;
+      border: 1px solid #2b354f;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Flowchart Cards */
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .flow-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+    }
+    .flow-num {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      margin-bottom: 8px;
+    }
+    .flow-box h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    .flow-box p {
+      margin: 0;
+      font-size: 13.8px;
+      color: var(--muted);
+    }
+
+    .branch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+    .branch-card {
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    /* Bottom Deck Footer Controls */
+    .deck-footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .deck-footer-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="deck-header">
+    <div class="deck-header-inner">
+      <div class="brand-row">
+        <h1 class="deck-title">
+          สื่อจำลองแท่งเทียนสอนใช้ Apex Sniper v6.3
+          <span class="ver-pill">Interactive Guide</span>
+        </h1>
+        <span class="slide-counter" id="slide-counter">ตอนที่ 1 / 7</span>
+      </div>
+      <nav class="chapter-tabs" id="chapter-tabs" aria-label="เลือกบทเรียน"></nav>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <!-- ==================== SLIDE 1: 2 TYPES OF GREEN / RED ==================== -->
+    <section class="slide active" data-title="1. แยกสีเขียว-แดง 2 แบบ">
+      <div class="slide-head">
+        <div class="slide-kicker">ตอนที่ 1 • พื้นฐานสำคัญที่สุด</div>
+        <h2 class="slide-h2">สีเขียว–สีแดงบนกราฟ มี "2 คนละความหมาย" (ห้ามจำสับสน!)</h2>
+        <p class="slide-lead">บนระบบ v6.3 จะมีสีเขียว/แดงอยู่ 2 ส่วน คือ <strong>1) เมฆริบบิ้นบอกเทรนด์</strong> ที่ติดอยู่กับเส้นค่าเฉลี่ยตลอดเวลา และ <strong>2) กล่องโซน TP/SL</strong> ที่โผล่เฉพาะตอนถือออเดอร์</p>
+      </div>
+
+      <div class="two-col">
+        <!-- Left: Trend Ribbon -->
+        <div class="card">
+          <h3 style="margin:0 0 8px; font-size:17px; color:#00e676;">แบบที่ 1: เมฆริบบิ้นเทรนด์ (Trend Ribbon)</h3>
+          <p style="margin:0 0 12px; font-size:14px; color:var(--muted);">
+            คือพื้นที่ระบายสีระหว่างเส้นไว <strong>ZLEMA 21</strong> กับเส้นกลาง <strong>EMA 50</strong> คอยบอก "สภาพตลาด" ว่าห้ามเทรดหรือพร้อมเทรด:
+          </p>
+          <div class="chart-box" style="margin-bottom:12px;">
+            <div class="chart-topbar">
+              <span class="pair-badge"><span class="dot-live"></span> ตัวอย่างเมฆเทรนด์ เขียว • เทา • แดงสลับเทา</span>
+              <span style="color:var(--muted);">เส้นเหลืองยาว = EMA 100</span>
+            </div>
+            <div id="static-chart-ribbon"></div>
+          </div>
+          <ul style="margin:0; padding-left:18px; font-size:13.8px; color:var(--ink);">
+            <li><strong style="color:#00e676;">เมฆเขียวสว่าง:</strong> เทรนด์ขาขึ้นชัดเจน + ADX ผ่านเกณฑ์ (มองหาแต่ฝั่ง BUY)</li>
+            <li><strong style="color:#ff5252;">เมฆแดงสว่าง:</strong> เทรนด์ขาลงชัดเจน + ADX ผ่านเกณฑ์ (มองหาแต่ฝั่ง SELL)</li>
+            <li><strong style="color:#94a3b8;">เมฆสีเทา (หรือแดงสลับเทาเป็นบั้งๆ):</strong> ตลาดเริ่มบีบแคบ พักตัว หรือแรงส่ง ADX ตกลงชั่วคราว ระบบจะบล็อกไม่ให้ตั้งออเดอร์ใหม่</li>
+          </ul>
+        </div>
+
+        <!-- Right: Active Order TP/SL Box -->
+        <div class="card">
+          <h3 style="margin:0 0 8px; font-size:17px; color:#60a5fa;">แบบที่ 2: กล่องโซนเป้าหมาย TP &amp; ความเสี่ยง SL</h3>
+          <p style="margin:0 0 12px; font-size:14px; color:var(--muted);">
+            คือกล่องสี่เหลี่ยมสีเขียวและแดงที่จะกางออก <strong>เฉพาะตอนที่ราคาเกี่ยวเข้าออเดอร์แล้ว และถือออเดอร์ข้ามแท่งเทียนอยู่</strong>:
+          </p>
+          <div class="chart-box" style="margin-bottom:12px;">
+            <div class="chart-topbar">
+              <span class="pair-badge"><span class="dot-live" style="background:#ff5252;"></span> ตัวอย่างกล่อง TP (เขียว) / SL (แดง) ขณะถือไม้ SELL</span>
+              <span style="color:var(--muted);">คั่นด้วยเส้นน้ำเงิน Entry</span>
+            </div>
+            <div id="static-chart-zones"></div>
+          </div>
+          <ul style="margin:0; padding-left:18px; font-size:13.8px; color:var(--ink);">
+            <li><strong style="color:#00e676;">กล่องทึบสีเขียว + เส้นเขียว:</strong> โซนกำไร (Take Profit) ถ้าเป็นไม้ SELL จะอยู่ด้านล่าง ถ้าเป็นไม้ BUY จะอยู่ด้านบน</li>
+            <li><strong style="color:#ff5252;">กล่องทึบสีแดง + เส้นแดง:</strong> โซนตัดขาดทุน (Stop Loss) และเส้นแดงนี้จะ<strong>หักสเต็ปข้ามเส้นน้ำเงิน</strong>เมื่อระบบล็อกกำไรหน้าทุน!</li>
+            <li><strong style="color:#60a5fa;">เส้นสีน้ำเงินตรงกลาง:</strong> ระดับราคาที่ออเดอร์เกี่ยวเข้าจริง (Entry Price)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: INTERACTIVE SYMBOL DICTIONARY ==================== -->
+    <section class="slide" data-title="2. ความหมายทุกสัญลักษณ์">
+      <div class="slide-head">
+        <div class="slide-kicker">ตอนที่ 2 • พจนานุกรมสัญลักษณ์บนกราฟ</div>
+        <h2 class="slide-h2">เพชรเหลือง • จุดแดง • S-STOP • Exit Short คืออะไร? (กดปุ่มเพื่อชี้จุดบนกราฟ)</h2>
+        <p class="slide-lead">คลิกเลือกสัญลักษณ์ด้านขวา เพื่อดูตำแหน่งจริงบนกราฟแท่งเทียน ความหมาย และสิ่งที่คุณต้องทำทันทีที่เห็น</p>
+      </div>
+
+      <div class="sim-layout">
+        <div class="chart-box">
+          <div class="chart-topbar">
+            <span class="pair-badge"><span class="dot-live"></span> แผนภาพรวมทุกสัญลักษณ์ (XAUUSD • 30m)</span>
+            <span id="dict-highlight-tag" style="color:var(--gold); font-weight:700;">กำลังชี้จุด: ◆ เพชรสีเหลือง</span>
+          </div>
+          <div id="dict-chart-container"></div>
+        </div>
+
+        <div class="guide-stack">
+          <div class="sym-grid" id="sym-buttons"></div>
+          <div class="card" id="sym-detail-box" style="background:var(--surface-2);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: SCENARIO 1 - SELL STOP WIN ==================== -->
+    <section class="slide" data-title="3. จำลอง SELL STOP ชน TP">
+      <div class="slide-head">
+        <div class="slide-kicker">ตอนที่ 3 • จำลองกราฟเคลื่อนไหว กรณีที่ 1 (พบบ่อยและแม่นที่สุดบนทองคำ)</div>
+        <h2 class="slide-h2">กรณีขาลง: ตั้งดัก S-STOP ใต้แท่งพักตัว → ไหลรูดชน TP เต็มคำ</h2>
+        <p class="slide-lead">กด <strong>"▶ เล่นอัตโนมัติ"</strong> หรือกดทีละจังหวะ เพื่อดูตั้งแต่กราฟเริ่มเกิดเพชรเหลือง จนถึงจังหวะปิดทำกำไร Exit Short</p>
+      </div>
+      <div id="sim-mount-s1"></div>
+    </section>
+
+    <!-- ==================== SLIDE 4: SCENARIO 2 - BUY LIMIT + PROFIT LOCK ==================== -->
+    <section class="slide" data-title="4. จำลอง BUY LIMIT & ล็อกกำไร">
+      <div class="slide-head">
+        <div class="slide-kicker">ตอนที่ 4 • จำลองกราฟเคลื่อนไหว กรณีที่ 2 (ขาขึ้นรับย่อ + ขยับ SL บังทุน)</div>
+        <h2 class="slide-h2">กรณีขาขึ้น: ตั้งรับย่อ B-LIM → เส้นแดงยกสเต็ปล็อกกำไร → ชน Exit Long</h2>
+        <p class="slide-lead">ดูชัดๆ ว่าทำไมในภาพของคุณ เส้นสีแดง (SL) ถึงหักเฉียงข้ามเส้นสีน้ำเงินขึ้นไปได้ และช่วยเซฟพอร์ตอย่างไร</p>
+      </div>
+      <div id="sim-mount-s2"></div>
+    </section>
+
+    <!-- ==================== SLIDE 5: SCENARIO 3 - CANCELLED / SIDEWAYS ==================== -->
+    <section class="slide" data-title="5. จำลองยกเลิกแผน ✕ & ไซด์เวย์">
+      <div class="slide-head">
+        <div class="slide-kicker">ตอนที่ 5 • จำลองกราฟเคลื่อนไหว กรณีที่ 3 (ป้องกันโดนหลอก)</div>
+        <h2 class="slide-h2">กรณีตั้งรอแล้วราคาไม่เกี่ยว (ครบ 3 แท่งขึ้น ✕) &amp; ช่วงเมฆเทาห้ามเทรด</h2>
+        <p class="slide-lead">เมื่อตั้ง Pending Order ในแอปแล้วราคาลอยหนีหรือเทรนด์เสียกลางคัน จะเกิดอะไรขึ้นบนจอ และคุณต้องทำอย่างไร?</p>
+      </div>
+      <div id="sim-mount-s3"></div>
+    </section>
+
+    <!-- ==================== SLIDE 6: SCENARIO 4 - BTC MYSTERY EXPLAINED ==================== -->
+    <section class="slide" data-title="6. เฉลยเคส BTC ไม่มีโซนสี!">
+      <div class="slide-head">
+        <div class="slide-kicker">ตอนที่ 6 • เฉลยปริศนาจากภาพจริงของคุณ (BTC-USD 30m)</div>
+        <h2 class="slide-h2">ทำไมกราฟ BTC ถึงขึ้น S-LIM กับ Exit Short แปลกๆ โดย "ไม่มีกล่องเขียว–แดง"?</h2>
+        <p class="slide-lead">จำลองเหตุการณ์จากภาพแคปหน้าจอ BTC-USD ของคุณแบบช็อตต่อช็อต พร้อมเฉลยวิธีดูว่าไม้นั้น "ชนะ TP" หรือ "แพ้ SL"</p>
+      </div>
+      <div id="sim-mount-s4"></div>
+    </section>
+
+    <!-- ==================== SLIDE 7: MASTER ACTION FLOWCHART ==================== -->
+    <section class="slide" data-title="7. แผนผังทำตามทีละขั้น">
+      <div class="slide-head">
+        <div class="slide-kicker">ตอนที่ 7 • สรุปแผนปฏิบัติการหน้างานครบทุกกรณี</div>
+        <h2 class="slide-h2">เปิดกราฟมาต้องดูอะไรก่อน–หลัง และแยกทางเดินอย่างไรในทุกสถานการณ์</h2>
+        <p class="slide-lead">ใช้แผนผัง 4 ขั้นตอนนี้เป็นโพยประจำตัวเวลาเทรดจริงบนมือถือ (เช่น XAUUSD ไทม์เฟรม 30m)</p>
+      </div>
+
+      <div class="flow-steps">
+        <div class="flow-box">
+          <span class="flow-num">ขั้นที่ 1 • ดูสีเมฆก่อนเสมอ</span>
+          <h3>เมฆเป็นสีเทา หรือ เขียว/แดง?</h3>
+          <p>ถ้าเป็น <strong>สีเทา</strong> หรือตารางขึ้น <em>"พักตัว/ไซด์เวย์ (งดตั้ง)"</em> ให้<strong>ปิดจอนั่งทับมือทันที</strong> รอเฉพาะตอนเมฆเขียวหรือแดงกางออกชัดเจน</p>
+        </div>
+        <div class="flow-box">
+          <span class="flow-num">ขั้นที่ 2 • รอแท่งเทียนปิด</span>
+          <h3>มี "◆ เพชรสีเหลือง" เด้งไหม?</h3>
+          <p>ห้ามตั้งออเดอร์ตอนแท่งยังวิ่งไม่จบ! รอจนวินาทีปิดแท่ง (เช่น ทุกนาทีที่ :00 และ :30) หากมี <strong>◆ เพชรเหลือง</strong> และสถานะขึ้น <em>"ตั้งรอ..."</em> จึงเริ่มทำงาน</p>
+        </div>
+        <div class="flow-box">
+          <span class="flow-num">ขั้นที่ 3 • ลอกเลขลงแอป</span>
+          <h3>ตั้ง Pending + SL + TP ครบชุด</h3>
+          <p>เปิดแอปเทรด เลือกชนิดคำสั่งให้ตรงป้าย (<code>Buy/Sell Stop</code> หรือ <code>Limit</code>) กรอกราคา <strong>จุดเข้า, SL และ TP</strong> ตามตาราง HUD พร้อมคำนวณ Lot เสี่ยง 1%</p>
+        </div>
+        <div class="flow-box">
+          <span class="flow-num">ขั้นที่ 4 • ติดตามผล 3 แท่ง</span>
+          <h3>แยกปฏิบัติตาม 3 กรณีด้านล่าง</h3>
+          <p>หลังวางกับดักเสร็จ กราฟจะวิ่งเข้าสู่ 1 ใน 3 เหตุการณ์ด้านล่างนี้เสมอ ทำตามกฎของแต่ละกรณีโดยไม่ใช้อารมณ์</p>
+        </div>
+      </div>
+
+      <div class="branch-grid">
+        <div class="branch-card" style="border-color: rgba(0, 230, 118, 0.4);">
+          <h3 style="margin:0 0 8px; font-size:16px; color:var(--bull);">ทางแยก A: ราคาวิ่งมาแตะเส้นเหลือง (เกิดจุด ●)</h3>
+          <p style="margin:0 0 8px; font-size:13.8px;">ออเดอร์ของคุณเปิดเข้าตลาดอัตโนมัติแล้ว! บนกราฟจะกางกล่องเขียว/แดงออก (ยกเว้นไม้ที่พุ่งจบไวในแท่งเดียวแบบเคส BTC)</p>
+          <div style="font-size:13.5px; color:#a7f3d0; font-weight:600;">ต้องทำยังไงต่อ: ปล่อยรัน Set &amp; Forget จนชน TP หรือ SL เอง (ห้ามขยับ SL หนีขาดทุนเด็ดขาด!)</div>
+        </div>
+
+        <div class="branch-card" style="border-color: rgba(255, 214, 0, 0.4);">
+          <h3 style="margin:0 0 8px; font-size:16px; color:var(--gold);">ทางแยก B: ผ่านไป 3 แท่งยังไม่เกี่ยว (ขึ้นกากบาท ✕)</h3>
+          <p style="margin:0 0 8px; font-size:13.8px;">ราคาลอยหนีไปแล้ว หรือเทรนด์เสียกลางคัน เส้นสีเหลืองบนกราฟจะหายไปพร้อมเครื่องหมาย <code>✕</code> และตารางกลับไปสแกนใหม่</p>
+          <div style="font-size:13.5px; color:#fef08a; font-weight:600;">ต้องทำยังไงต่อ: เปิดแอปเทรดแล้ว "กดลบคำสั่ง Pending Order ที่ค้างไว้ทิ้งทันที" รอรอบใหม่แบบปลอดภัย</div>
+        </div>
+
+        <div class="branch-card" style="border-color: rgba(217, 70, 239, 0.4);">
+          <h3 style="margin:0 0 8px; font-size:16px; color:#e879f9;">ทางแยก C: ขึ้นป้ายสีม่วง Exit Long / Exit Short</h3>
+          <p style="margin:0 0 8px; font-size:13.8px;">ราคาวิ่งไปแตะเส้น TP หรือ SL จบงานเรียบร้อยแล้ว (ดูจุดราคาออกจริงได้จากหัวสามเหลี่ยมสีม่วงเล็กๆ <code>►</code> ข้างแท่งเทียน)</p>
+          <div style="font-size:13.5px; color:#f5d0fe; font-weight:600;">ต้องทำยังไงต่อ: ในแอปเทรดออเดอร์จะปิดเองอัตโนมัติ พักรอระบบ Cooldown 2 แท่งก่อนสแกนชุดถัดไป</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="deck-footer">
+    <div class="deck-footer-inner">
+      <button type="button" class="btn" id="btn-prev-slide">◀ ตอนก่อนหน้า</button>
+      <span style="font-size:12.5px; color:var(--muted);">ใช้ปุ่มลูกศรซ้าย ◀ / ขวา ▶ บนคีย์บอร์ดเพื่อเปลี่ยนตอนได้</span>
+      <button type="button" class="btn btn-primary" id="btn-next-slide">ตอนถัดไป ▶</button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // =========================================================================
+      // CORE SVG VELA-STYLE CANDLESTICK & OVERLAY RENDERER
+      // =========================================================================
+      function renderVelaChart(container, config) {
+        const W = 680;
+        const H = config.height || 340;
+        const padL = 18;
+        const padR = 64;
+        const padT = 22;
+        const padB = 26;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const allBars = config.bars;
+        const visCount = config.visibleCount != null ? config.visibleCount : allBars.length;
+        const bars = allBars.slice(0, visCount);
+
+        // Compute global min/max across ALL bars + annotations so scale stays rock-steady while animating!
+        let minP = Infinity;
+        let maxP = -Infinity;
+        allBars.forEach((b) => {
+          if (b.l < minP) minP = b.l;
+          if (b.h > maxP) maxP = b.h;
+          if (b.ema100 != null) {
+            if (b.ema100 < minP) minP = b.ema100;
+            if (b.ema100 > maxP) maxP = b.ema100;
+          }
+        });
+        if (config.extraBounds) {
+          config.extraBounds.forEach((p) => {
+            if (p < minP) minP = p;
+            if (p > maxP) maxP = p;
+          });
+        }
+        const rangePad = (maxP - minP) * 0.12 || 5;
+        minP -= rangePad;
+        maxP += rangePad;
+
+        const totalSlots = allBars.length;
+        const stepX = plotW / totalSlots;
+        const xOf = (idx) => padL + stepX * idx + stepX * 0.5;
+        const yOf = (price) => padT + ((maxP - price) / (maxP - minP)) * plotH;
+
+        let svg = `<svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="กราฟแท่งเทียนจำลอง">`;
+
+        // 1. Horizontal price grid + right axis labels
+        const gridTicks = 5;
+        for (let g = 0; g <= gridTicks; g++) {
+          const pVal = minP + ((maxP - minP) * g) / gridTicks;
+          const gy = yOf(pVal);
+          svg += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" stroke="#1e2538" stroke-width="1" />`;
+          svg += `<text x="${W - padR + 6}" y="${(gy + 4).toFixed(1)}" fill="#64748b" font-size="10.5" font-family="monospace">${pVal.toFixed(config.decimals || 0)}</text>`;
+        }
+
+        // 2. Trend Ribbon Fill (segment by segment between zlema & ema50)
+        for (let i = 0; i < bars.length - 1; i++) {
+          const b1 = bars[i];
+          const b2 = bars[i + 1];
+          if (b1.zl == null || b2.zl == null || b1.e50 == null || b2.e50 == null) continue;
+          const st = b2.regime || b1.regime || "chop";
+          const fillCol =
+            st === "bull"
+              ? "rgba(0, 230, 118, 0.16)"
+              : st === "bear"
+              ? "rgba(255, 82, 82, 0.16)"
+              : "rgba(120, 123, 134, 0.10)";
+          const pts = `${xOf(i).toFixed(1)},${yOf(b1.zl).toFixed(1)} ${xOf(i + 1).toFixed(1)},${yOf(b2.zl).toFixed(1)} ${xOf(i + 1).toFixed(1)},${yOf(b2.e50).toFixed(1)} ${xOf(i).toFixed(1)},${yOf(b1.e50).toFixed(1)}`;
+          svg += `<polygon points="${pts}" fill="${fillCol}" />`;
+        }
+
+        // 3. Active Position TP/SL Shaded Zones (ONLY drawn when trade is held >= 2 bars, matching Pine Script fill!)
+        if (config.activeZone && visCount > config.activeZone.startIdx) {
+          const az = config.activeZone;
+          const endIdx = Math.min(visCount - 1, az.endIdx);
+          // Match real Pine Script behavior: fill between >= 2 consecutive active bars
+          if (endIdx > az.startIdx) {
+            for (let i = az.startIdx; i < endIdx; i++) {
+              const x1 = xOf(i);
+              const x2 = xOf(i + 1);
+              const entY = yOf(az.entry);
+              const tpY = yOf(az.tp);
+              const sl1 = az.slSeries ? az.slSeries[i - az.startIdx] : az.sl;
+              const sl2 = az.slSeries ? az.slSeries[i + 1 - az.startIdx] : az.sl;
+              const slY1 = yOf(sl1);
+              const slY2 = yOf(sl2);
+
+              // TP green zone
+              svg += `<polygon points="${x1},${entY} ${x2},${entY} ${x2},${tpY} ${x1},${tpY}" fill="rgba(0, 230, 118, 0.16)" />`;
+              // SL red zone
+              svg += `<polygon points="${x1},${entY} ${x2},${entY} ${x2},${slY2} ${x1},${slY1}" fill="rgba(255, 82, 82, 0.17)" />`;
+
+              // Entry blue line, TP green line, SL red line (which can step!)
+              svg += `<line x1="${x1}" y1="${entY}" x2="${x2}" y2="${entY}" stroke="#2979ff" stroke-width="1.6" />`;
+              svg += `<line x1="${x1}" y1="${tpY}" x2="${x2}" y2="${tpY}" stroke="#00e676" stroke-width="2.2" />`;
+              svg += `<line x1="${x1}" y1="${slY1}" x2="${x2}" y2="${slY2}" stroke="#ff5252" stroke-width="2.2" />`;
+            }
+          }
+        }
+
+        // 4. EMA 100 Baseline (Yellow)
+        let ema100Path = "";
+        bars.forEach((b, i) => {
+          if (b.ema100 == null) return;
+          ema100Path += (ema100Path ? " L " : "M ") + `${xOf(i).toFixed(1)} ${yOf(b.ema100).toFixed(1)}`;
+        });
+        if (ema100Path) {
+          svg += `<path d="${ema100Path}" fill="none" stroke="rgba(255, 213, 79, 0.75)" stroke-width="2" />`;
+        }
+
+        // 5. Slow EMA 50 & Fast ZLEMA 21 colored by regime
+        for (let i = 0; i < bars.length - 1; i++) {
+          const b1 = bars[i];
+          const b2 = bars[i + 1];
+          if (b1.zl == null || b2.zl == null) continue;
+          const st = b2.regime || "chop";
+          const colFast = st === "bull" ? "#00e676" : st === "bear" ? "#ff5252" : "#787b86";
+          const colSlow = st === "bull" ? "#00bfa5" : st === "bear" ? "#ff1744" : "rgba(120,123,134,0.6)";
+          svg += `<line x1="${xOf(i)}" y1="${yOf(b1.e50)}" x2="${xOf(i + 1)}" y2="${yOf(b2.e50)}" stroke="${colSlow}" stroke-width="1.8" />`;
+          svg += `<line x1="${xOf(i)}" y1="${yOf(b1.zl)}" x2="${xOf(i + 1)}" y2="${yOf(b2.zl)}" stroke="${colFast}" stroke-width="2.2" />`;
+        }
+
+        // 6. Pending Line + Preview TP/SL Dots
+        if (config.pending && visCount > config.pending.startIdx) {
+          const pd = config.pending;
+          const pEnd = Math.min(visCount - 1, pd.endIdx);
+          if (pEnd >= pd.startIdx) {
+            const x1 = xOf(pd.startIdx) - stepX * 0.25;
+            const x2 = xOf(pEnd) + stepX * 0.35;
+            const py = yOf(pd.price);
+            svg += `<line x1="${x1}" y1="${py}" x2="${x2}" y2="${py}" stroke="#ffd600" stroke-width="2.4" />`;
+            for (let k = pd.startIdx; k <= pEnd; k++) {
+              const cx = xOf(k);
+              if (pd.tp) svg += `<circle cx="${cx}" cy="${yOf(pd.tp)}" r="2.6" fill="#00e676" opacity="0.8" />`;
+              if (pd.sl) svg += `<circle cx="${cx}" cy="${yOf(pd.sl)}" r="2.6" fill="#ff5252" opacity="0.8" />`;
+            }
+          }
+        }
+
+        // 7. Candlesticks
+        const candleW = Math.max(6, Math.min(18, stepX * 0.56));
+        bars.forEach((b, i) => {
+          const cx = xOf(i);
+          const isBull = b.c >= b.o;
+          const col = isBull ? "#089981" : "#f23645";
+          const yHigh = yOf(b.h);
+          const yLow = yOf(b.l);
+          const yTop = yOf(Math.max(b.o, b.c));
+          const yBot = yOf(Math.min(b.o, b.c));
+          const bodyH = Math.max(2, yBot - yTop);
+          const animCls = config.animateLast && i === bars.length - 1 ? ' class="bar-anim"' : "";
+
+          svg += `<g${animCls}>`;
+          svg += `<line x1="${cx}" y1="${yHigh}" x2="${cx}" y2="${yLow}" stroke="${col}" stroke-width="1.6" />`;
+          svg += `<rect x="${(cx - candleW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${candleW.toFixed(1)}" height="${bodyH.toFixed(1)}" fill="${col}" rx="1" />`;
+          svg += `</g>`;
+        });
+
+        // 8. Markers (Diamonds, Entry Dots, Order Tags, Exit Tags, Cancelled X, Highlight Rings)
+        (config.markers || []).forEach((m) => {
+          if (m.idx >= visCount) return;
+          const b = bars[m.idx];
+          const cx = xOf(m.idx);
+
+          if (m.type === "diamond") {
+            const dy = m.pos === "above" ? yOf(b.h) - 14 : yOf(b.l) + 14;
+            svg += `<polygon points="${cx},${dy - 6} ${cx + 6},${dy} ${cx},${dy + 6} ${cx - 6},${dy}" fill="#ffd600" />`;
+          } else if (m.type === "entry_dot") {
+            const ey = yOf(m.price);
+            const col = m.dir === "buy" ? "#00e676" : "#ff5252";
+            svg += `<circle cx="${cx}" cy="${ey}" r="5.5" fill="${col}" stroke="#111520" stroke-width="1.5" />`;
+          } else if (m.type === "order_tag") {
+            const isBuy = m.dir === "buy";
+            const ty = isBuy ? yOf(b.l) + 26 : yOf(b.h) - 24;
+            const arrowCol = isBuy ? "#2979ff" : "#f23645";
+            if (isBuy) {
+              svg += `<line x1="${cx}" y1="${ty + 2}" x2="${cx}" y2="${ty - 10}" stroke="${arrowCol}" stroke-width="2.2" />`;
+              svg += `<polygon points="${cx},${ty - 14} ${cx - 4.5},${ty - 7} ${cx + 4.5},${ty - 7}" fill="${arrowCol}" />`;
+              svg += `<text x="${cx}" y="${ty + 14}" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">${m.label}</text>`;
+              if (m.qty) svg += `<text x="${cx}" y="${ty + 26}" text-anchor="middle" fill="#94a3b8" font-size="10">${m.qty}</text>`;
+            } else {
+              svg += `<line x1="${cx}" y1="${ty - 2}" x2="${cx}" y2="${ty + 10}" stroke="${arrowCol}" stroke-width="2.2" />`;
+              svg += `<polygon points="${cx},${ty + 14} ${cx - 4.5},${ty + 7} ${cx + 4.5},${ty + 7}" fill="${arrowCol}" />`;
+              svg += `<text x="${cx}" y="${ty - 6}" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">${m.label}</text>`;
+              if (m.qty) svg += `<text x="${cx}" y="${ty - 18}" text-anchor="middle" fill="#94a3b8" font-size="10">${m.qty}</text>`;
+            }
+          } else if (m.type === "exit_tag") {
+            // Vela places Exit Short arrow below bar (buy-to-cover) and Exit Long arrow above bar, PLUS a small purple triangle at exact exit fill price!
+            const fillY = yOf(m.price);
+            svg += `<polygon points="${cx - 4},${fillY} ${cx - 11},${fillY - 4} ${cx - 11},${fillY + 4}" fill="#d946ef" />`;
+
+            const below = m.place === "below";
+            const baseY = below ? yOf(b.l) + 16 : yOf(b.h) - 16;
+            if (below) {
+              svg += `<line x1="${cx - 5}" y1="${baseY}" x2="${cx + 5}" y2="${baseY}" stroke="#d946ef" stroke-width="2.2" />`;
+              svg += `<line x1="${cx}" y1="${baseY + 14}" x2="${cx}" y2="${baseY + 4}" stroke="#d946ef" stroke-width="2.2" />`;
+              svg += `<polygon points="${cx},${baseY + 1} ${cx - 4.5},${baseY + 7} ${cx + 4.5},${baseY + 7}" fill="#d946ef" />`;
+              svg += `<text x="${cx}" y="${baseY + 26}" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">${m.label}</text>`;
+              if (m.qty) svg += `<text x="${cx}" y="${baseY + 38}" text-anchor="middle" fill="#94a3b8" font-size="10">${m.qty}</text>`;
+            } else {
+              svg += `<line x1="${cx - 5}" y1="${baseY}" x2="${cx + 5}" y2="${baseY}" stroke="#d946ef" stroke-width="2.2" />`;
+              svg += `<line x1="${cx}" y1="${baseY - 14}" x2="${cx}" y2="${baseY - 4}" stroke="#d946ef" stroke-width="2.2" />`;
+              svg += `<polygon points="${cx},${baseY - 1} ${cx - 4.5},${baseY - 7} ${cx + 4.5},${baseY - 7}" fill="#d946ef" />`;
+              svg += `<text x="${cx}" y="${baseY - 18}" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">${m.label}</text>`;
+              if (m.qty) svg += `<text x="${cx}" y="${baseY - 30}" text-anchor="middle" fill="#94a3b8" font-size="10">${m.qty}</text>`;
+            }
+          } else if (m.type === "cancel_x") {
+            const xy = yOf(b.l) + 18;
+            svg += `<text x="${cx}" y="${xy}" text-anchor="middle" fill="#94a3b8" font-size="14" font-weight="700">✕</text>`;
+          } else if (m.type === "wait_label") {
+            const ly = m.dir === "buy" ? yOf(b.l) + 28 : yOf(b.h) - 20;
+            const bg = m.dir === "buy" ? "#00897b" : "#d84315";
+            svg += `<rect x="${cx - 28}" y="${ly - 11}" width="56" height="19" rx="4" fill="${bg}" />`;
+            svg += `<text x="${cx}" y="${ly + 2}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">${m.text}</text>`;
+          }
+        });
+
+        // 9. Optional Spotlight Callout Ring (used in Slide 2 Symbol Dictionary)
+        if (config.spotlight) {
+          const sp = config.spotlight;
+          const sx = xOf(sp.idx);
+          const sy = yOf(sp.price);
+          svg += `<circle cx="${sx}" cy="${sy}" r="${sp.r || 18}" fill="none" stroke="#ffd600" stroke-width="2.5" class="pulse-ring" />`;
+        }
+
+        svg += `</svg>`;
+        container.innerHTML = svg;
+      }
+
+      // =========================================================================
+      // SLIDE 1 STATIC COMPARISON CHARTS
+      // =========================================================================
+      renderVelaChart(document.getElementById("static-chart-ribbon"), {
+        height: 230,
+        decimals: 0,
+        bars: [
+          { o: 3622, h: 3628, l: 3620, c: 3627, zl: 3623, e50: 3618, ema100: 3612, regime: "bull" },
+          { o: 3627, h: 3634, l: 3625, c: 3632, zl: 3627, e50: 3620, ema100: 3613, regime: "bull" },
+          { o: 3632, h: 3641, l: 3630, c: 3639, zl: 3632, e50: 3623, ema100: 3615, regime: "bull" },
+          { o: 3639, h: 3644, l: 3635, c: 3641, zl: 3636, e50: 3626, ema100: 3617, regime: "bull" },
+          { o: 3641, h: 3643, l: 3634, c: 3636, zl: 3637, e50: 3629, ema100: 3619, regime: "chop" },
+          { o: 3636, h: 3638, l: 3631, c: 3635, zl: 3636, e50: 3631, ema100: 3621, regime: "chop" },
+          { o: 3635, h: 3636, l: 3622, c: 3624, zl: 3631, e50: 3635, ema100: 3642, regime: "bear" },
+          { o: 3624, h: 3627, l: 3618, c: 3625, zl: 3629, e50: 3634, ema100: 3641, regime: "chop" },
+          { o: 3625, h: 3626, l: 3612, c: 3614, zl: 3623, e50: 3632, ema100: 3640, regime: "bear" },
+          { o: 3614, h: 3616, l: 3606, c: 3608, zl: 3617, e50: 3629, ema100: 3639, regime: "bear" }
+        ]
+      });
+
+      renderVelaChart(document.getElementById("static-chart-zones"), {
+        height: 230,
+        decimals: 0,
+        extraBounds: [3655, 3692],
+        bars: [
+          { o: 3686, h: 3689, l: 3680, c: 3681, zl: 3684, e50: 3689, ema100: 3691, regime: "bear" },
+          { o: 3681, h: 3684, l: 3678, c: 3680, zl: 3682, e50: 3688, ema100: 3690, regime: "bear" },
+          { o: 3680, h: 3682, l: 3673, c: 3675, zl: 3679, e50: 3686, ema100: 3689, regime: "bear" },
+          { o: 3675, h: 3678, l: 3670, c: 3672, zl: 3676, e50: 3684, ema100: 3688, regime: "bear" },
+          { o: 3672, h: 3674, l: 3664, c: 3666, zl: 3673, e50: 3682, ema100: 3687, regime: "bear" },
+          { o: 3666, h: 3668, l: 3656, c: 3658, zl: 3668, e50: 3679, ema100: 3686, regime: "bear" },
+          { o: 3658, h: 3662, l: 3655, c: 3660, zl: 3665, e50: 3677, ema100: 3685, regime: "bear" }
+        ],
+        activeZone: {
+          startIdx: 2,
+          endIdx: 5,
+          entry: 3677,
+          tp: 3661,
+          sl: 3689,
+          slSeries: [3689, 3689, 3674, 3674]
+        },
+        markers: [
+          { idx: 1, type: "diamond", pos: "above" },
+          { idx: 2, type: "entry_dot", price: 3677, dir: "sell" },
+          { idx: 2, type: "order_tag", dir: "sell", label: "S-STOP" },
+          { idx: 5, type: "exit_tag", place: "below", price: 3661, label: "Exit Short" }
+        ]
+      });
+
+      // =========================================================================
+      // SLIDE 2 INTERACTIVE SYMBOL DICTIONARY
+      // =========================================================================
+      const dictChartBars = [
+        { o: 3692, h: 3695, l: 3684, c: 3686, zl: 3689, e50: 3694, ema100: 3697, regime: "bear" },
+        { o: 3686, h: 3688, l: 3679, c: 3681, zl: 3686, e50: 3692, ema100: 3696, regime: "bear" },
+        { o: 3681, h: 3685, l: 3679, c: 3682, zl: 3684, e50: 3690, ema100: 3695, regime: "bear" }, // idx 2: diamond
+        { o: 3682, h: 3684, l: 3680, c: 3681, zl: 3683, e50: 3689, ema100: 3694, regime: "bear" }, // idx 3: waiting on yellow line
+        { o: 3681, h: 3682, l: 3672, c: 3674, zl: 3680, e50: 3687, ema100: 3693, regime: "bear" }, // idx 4: triggered S-STOP @ 3678
+        { o: 3674, h: 3677, l: 3667, c: 3668, zl: 3676, e50: 3685, ema100: 3692, regime: "bear" }, // idx 5: profit lock > 0.65R
+        { o: 3668, h: 3671, l: 3665, c: 3667, zl: 3673, e50: 3683, ema100: 3691, regime: "bear" }, // idx 6: holding locked
+        { o: 3667, h: 3668, l: 3656, c: 3659, zl: 3668, e50: 3680, ema100: 3690, regime: "bear" }, // idx 7: hit TP @ 3662 Exit Short
+        { o: 3659, h: 3664, l: 3657, c: 3662, zl: 3666, e50: 3678, ema100: 3689, regime: "chop" }
+      ];
+
+      const dictItems = [
+        {
+          id: "diamond",
+          icon: "◆",
+          iconCol: "#ffd600",
+          name: "◆ เพชรสีเหลือง",
+          spot: { idx: 2, price: 3688, r: 16 },
+          meaning: "สัญญาณเตือนว่าแท่งเทียนเพิ่งปิดครบเงื่อนไขเทรนด์ + แรงซื้อขาย + ย่อเข้าโซนได้เปรียบแล้ว (Setup Armed)",
+          todo: "หยิบมือถือขึ้นมาดูตาราง HUD ทันที แล้วตั้งคำสั่ง Pending Order (Stop หรือ Limit) พร้อมใส่ SL และ TP ตามตัวเลขที่ระบบคำนวณให้"
+        },
+        {
+          id: "pendline",
+          icon: "━",
+          iconCol: "#ffd600",
+          name: "เส้นเหลือง + จุดประเขียว/แดง",
+          spot: { idx: 3, price: 3678, r: 18 },
+          meaning: "เส้นสีเหลืองคือระดับราคาดักเข้า (Trigger Price) ส่วนจุดประสีเขียวและแดงคือตำแหน่ง Preview TP และ Preview SL ล่วงหน้าขณะรอเกี่ยว",
+          todo: "ไม่ต้องกดซ้ำ รอให้ราคาวิ่งมาแตะเส้นเหลืองภายใน 3 แท่งเทียน"
+        },
+        {
+          id: "sstop",
+          icon: "●",
+          iconCol: "#ff5252",
+          name: "ป้าย S-STOP & จุดกลมแดง ●",
+          spot: { idx: 4, price: 3678, r: 19 },
+          meaning: "ราคาวิ่งลงมาแตะเส้นเหลือง คำสั่ง SELL STOP เกี่ยวเข้าตลาดเปิดออเดอร์จริงแล้ว! (จุดกลมแดง = ราคาเข้าฝั่ง Sell, ถ้าฝั่ง Buy จะเป็นจุดกลมเขียว ● ส่วนตัวเลข -0.54 คือขนาดสัญญาจำลองของ Vela)",
+          todo: "ในแอปเทรดของคุณ ออเดอร์จะเปิดทำงานเองตรงจุดนี้เป๊ะ ไม่ต้องกดมือเพิ่ม"
+        },
+        {
+          id: "zones",
+          icon: "▧",
+          iconCol: "#00e676",
+          name: "กล่องทึบเขียว (TP) & แดง (SL)",
+          spot: { idx: 5, price: 3670, r: 24 },
+          meaning: "กรอบแสดงขอบเขตเป้าหมายทำกำไร (สีเขียว) และกรอบความเสี่ยงตัดขาดทุน (สีแดง) คั่นด้วยเส้นสีน้ำเงิน (ราคาเข้า Entry)",
+          todo: "ช่วยให้มองเห็นภาพรวมหน้าเทรดชัดเจนขณะถือออเดอร์ รอจนราคาวิ่งชนขอบเขียวหรือแดง"
+        },
+        {
+          id: "lock",
+          icon: "↱",
+          iconCol: "#ff5252",
+          name: "เส้นแดงหักข้ามเส้นน้ำเงิน",
+          spot: { idx: 6, price: 3675, r: 18 },
+          meaning: "จังหวะ Smart Profit Lock! เมื่อราคาวิ่งบวกเกิน 0.65R ระบบจะขยับเส้น SL สีแดงข้ามเส้นทุนสีน้ำเงินมาล็อกกำไรไว้ +0.22R อัตโนมัติ",
+          todo: "ถ้าเทรดแบบเฝ้าจอสามารถขยับ SL ตามมาบังหน้าทุนได้ หรือถ้าใช้โหมดมือถือ Set & Forget ก็ปล่อยรันชน TP/SL เดิมได้เลย"
+        },
+        {
+          id: "exit",
+          icon: "►",
+          iconCol: "#d946ef",
+          name: "Exit Short + สามเหลี่ยมม่วง ►",
+          spot: { idx: 7, price: 3662, r: 20 },
+          meaning: "จุดปิดจบออเดอร์! ข้อสังเกตสำคัญ: ลูกศรคำว่า Exit Short จะวางอยู่ใต้แท่งเสมอเพราะเป็นการซื้อคืน แต่ 'ราคาที่ออกจริง' ต้องดูที่หัวสามเหลี่ยมสีม่วงเล็กๆ (►) ข้างแท่งเทียน ซึ่งชี้ตรงเส้นเขียว TP พอดี!",
+          todo: "ออเดอร์ในแอปปิดรับกำไรเข้าพอร์ตอัตโนมัติ จบงานรอบนี้ รอระบบพัก Cooldown 2 แท่ง"
+        }
+      ];
+
+      function initDictionarySlide() {
+        const btnWrap = document.getElementById("sym-buttons");
+        const detailBox = document.getElementById("sym-detail-box");
+        const tagEl = document.getElementById("dict-highlight-tag");
+        const chartEl = document.getElementById("dict-chart-container");
+
+        function selectSym(idx) {
+          const item = dictItems[idx];
+          tagEl.textContent = "กำลังชี้จุด: " + item.name;
+          btnWrap.querySelectorAll(".sym-item").forEach((b, bi) => {
+            b.classList.toggle("active", bi === idx);
+          });
+
+          detailBox.innerHTML = `
+            <h3 style="margin:0 0 8px; font-size:16.5px; color:${item.iconCol};">${item.name}</h3>
+            <p style="margin:0 0 12px; font-size:14px;"><strong>คืออะไร:</strong> ${item.meaning}</p>
+            <div style="padding:10px 12px; border-radius:8px; background:rgba(255,214,0,0.09); border:1px solid rgba(255,214,0,0.3); font-size:13.8px;">
+              <strong style="color:var(--gold);">สิ่งที่คุณต้องทำ:</strong> ${item.todo}
+            </div>
+          `;
+
+          renderVelaChart(chartEl, {
+            height: 330,
+            decimals: 0,
+            extraBounds: [3650, 3700],
+            bars: dictChartBars,
+            pending: { startIdx: 2, endIdx: 3, price: 3678, tp: 3662, sl: 3692 },
+            activeZone: {
+              startIdx: 4,
+              endIdx: 7,
+              entry: 3678,
+              tp: 3662,
+              sl: 3692,
+              slSeries: [3692, 3675, 3675, 3675]
+            },
+            markers: [
+              { idx: 2, type: "diamond", pos: "above" },
+              { idx: 4, type: "entry_dot", price: 3678, dir: "sell" },
+              { idx: 4, type: "order_tag", dir: "sell", label: "S-STOP", qty: "-0.5478" },
+              { idx: 7, type: "exit_tag", place: "below", price: 3662, label: "Exit Short", qty: "+0.5478" }
+            ],
+            spotlight: item.spot
+          });
+        }
+
+        btnWrap.innerHTML = dictItems
+          .map(
+            (it, i) => `
+            <button type="button" class="sym-item" data-idx="${i}">
+              <span class="sym-icon" style="color:${it.iconCol};">${it.icon}</span>
+              <span style="font-size:13px; font-weight:600;">${it.name}</span>
+            </button>
+          `
+          )
+          .join("");
+
+        btnWrap.querySelectorAll(".sym-item").forEach((btn) => {
+          btn.addEventListener("click", () => selectSym(Number(btn.dataset.idx)));
+        });
+
+        selectSym(0);
+      }
+
+      // =========================================================================
+      // INTERACTIVE STEP-BY-STEP SCENARIO SIMULATOR ENGINE (SLIDES 3, 4, 5, 6)
+      // =========================================================================
+      const scenarios = {
+        // SCENARIO 1: SELL STOP FULL WIN (XAUUSD 30m)
+        s1: {
+          pair: "XAUUSD • 30m (จำลองขาลง S-STOP ชน TP)",
+          decimals: 2,
+          extraBounds: [3652, 3698],
+          bars: [
+            { o: 3691, h: 3694, l: 3683, c: 3685, zl: 3688, e50: 3693, ema100: 3696, regime: "bear" },
+            { o: 3685, h: 3687, l: 3679, c: 3681, zl: 3685, e50: 3691, ema100: 3695, regime: "bear" },
+            { o: 3681, h: 3684, l: 3679.5, c: 3681.5, zl: 3683.5, e50: 3689.5, ema100: 3694, regime: "bear" }, // idx 2: Diamond armed!
+            { o: 3681.5, h: 3683, l: 3679.2, c: 3680, zl: 3682, e50: 3688, ema100: 3693, regime: "bear" }, // idx 3: Waiting 1 bar
+            { o: 3680, h: 3681, l: 3671, c: 3673, zl: 3679, e50: 3686, ema100: 3692, regime: "bear" }, // idx 4: Trigger S-STOP @ 3678.50
+            { o: 3673, h: 3675, l: 3666, c: 3667.5, zl: 3675, e50: 3684, ema100: 3691, regime: "bear" }, // idx 5: Profit lock > 0.65R
+            { o: 3667.5, h: 3669, l: 3657, c: 3659, zl: 3670, e50: 3681, ema100: 3690, regime: "bear" }  // idx 6: Hit TP @ 3662.40 Exit Short
+          ],
+          stages: [
+            {
+              vis: 2,
+              stepLabel: "1. เมฆแดงเริ่มกาง",
+              hudStatus: "สแกนหาจุดย่อตั้งรอ",
+              hudCol: "#4fc3f7",
+              hudEntry: "รอเข้าโซนได้เปรียบ",
+              hudSltp: "RR 1:1.15 | ล็อก @0.65R",
+              what: "ราคาวิ่งอยู่ใต้เส้นเหลือง EMA 100 และเมฆริบบิ้นเปลี่ยนเป็นสีแดงชัดเจน บอกว่าตลาดอยู่ในเทรนด์ขาลง",
+              todo: "ยังไม่ต้องกดออเดอร์ เตรียมเฝ้ารอจังหวะราคาย่อพักตัวเข้าใกล้เส้นแดงไว (ZLEMA 21)",
+              next: "รอดูตอนปิดแท่งเทียนถัดไปว่าจะมี ◆ เพชรสีเหลือง ขึ้นหรือไม่"
+            },
+            {
+              vis: 3,
+              stepLabel: "2. เกิด ◆ เพชรเหลือง!",
+              pending: { startIdx: 2, endIdx: 2, price: 3678.5, tp: 3662.4, sl: 3692.5 },
+              markers: [
+                { idx: 2, type: "diamond", pos: "above" },
+                { idx: 2, type: "wait_label", dir: "sell", text: "รอ SELL" }
+              ],
+              hudStatus: "ตั้งรอ SELL STOP (3 แท่ง)",
+              hudCol: "#ffd600",
+              hudEntry: "รอ @ 3678.50",
+              hudSltp: "3692.50 / 3662.40",
+              what: "แท่งเทียนพักตัวบีบแคบใกล้เส้น ZLEMA 21 และปิดแท่งครบทุกเงื่อนไข! เด้ง ◆ เพชรสีเหลือง พร้อมเส้นเหลืองดักใต้หางแท่งที่ 3678.50",
+              todo: "เปิดแอปเทรดบนมือถือทันที! ตั้งคำสั่ง Pending ชนิด 'Sell Stop' ที่ราคา 3678.50 ใส่ SL = 3692.50 และ TP = 3662.40",
+              next: "วางกับดักเสร็จแล้ว ปล่อยกราฟวิ่งต่อ รอราคาทุบลงมาแตะเส้นเหลืองภายใน 3 แท่ง"
+            },
+            {
+              vis: 5,
+              stepLabel: "3. ทุบเกี่ยว S-STOP",
+              pending: { startIdx: 2, endIdx: 3, price: 3678.5, tp: 3662.4, sl: 3692.5 },
+              activeZone: { startIdx: 4, endIdx: 4, entry: 3678.5, tp: 3662.4, sl: 3692.5 },
+              markers: [
+                { idx: 2, type: "diamond", pos: "above" },
+                { idx: 4, type: "entry_dot", price: 3678.5, dir: "sell" },
+                { idx: 4, type: "order_tag", dir: "sell", label: "S-STOP", qty: "-0.5478" }
+              ],
+              hudStatus: "ถือ SELL STOP",
+              hudCol: "#ff5252",
+              hudEntry: "เข้า @ 3678.50",
+              hudSltp: "3692.50 / 3662.40",
+              what: "แท่งที่ 4 พักตัวอีกนิด แล้วแท่งที่ 5 แรงขายทุบทะลุเส้นเหลือง 3678.50 ลงมา! เกิดจุดกลมแดง ● และป้าย S-STOP เปิดออเดอร์เข้าตลาดทันที",
+              todo: "ไม่ต้องกดอะไรเพิ่ม! คำสั่ง Sell Stop ที่คุณตั้งไว้ในแอปได้เปิดเป็นออเดอร์ Sell จริงเรียบร้อยแล้ว",
+              next: "เมื่อถือข้ามเข้าสู่แท่งถัดไป กล่องโซนสีเขียว (TP) และสีแดง (SL) จะกางออกให้เห็นชัด"
+            },
+            {
+              vis: 6,
+              stepLabel: "4. กางโซน & ล็อกกำไร",
+              pending: { startIdx: 2, endIdx: 3, price: 3678.5, tp: 3662.4, sl: 3692.5 },
+              activeZone: {
+                startIdx: 4,
+                endIdx: 5,
+                entry: 3678.5,
+                tp: 3662.4,
+                sl: 3692.5,
+                slSeries: [3692.5, 3675.4]
+              },
+              markers: [
+                { idx: 2, type: "diamond", pos: "above" },
+                { idx: 4, type: "entry_dot", price: 3678.5, dir: "sell" },
+                { idx: 4, type: "order_tag", dir: "sell", label: "S-STOP", qty: "-0.5478" }
+              ],
+              hudStatus: "ถือ SELL STOP [ล็อก+]",
+              hudCol: "#ff5252",
+              hudEntry: "เข้า @ 3678.50",
+              hudSltp: "3675.40 / 3662.40",
+              what: "กล่องเขียว/แดงกางออกชัดเจน และเมื่อราคาไหลลงบวกเกิน 0.65R เส้นแดงด้านบนจึงหักลงมาอยู่ที่ 3675.40 (ต่ำกว่าทุน 3678.50) การันตีไม่ขาดทุนแล้ว!",
+              todo: "หากปล่อยแบบ Set & Forget บนมือถือก็ถือรอชน TP ได้เลย หรือถ้าว่างดูจอจะขยับ SL ในแอปลงมาที่ 3675.40 ตามก็ได้",
+              next: "ลุ้นแท่งถัดไปวิ่งลงแตะเส้นสีเขียวด้านล่างเพื่อปิดเก็บกำไรเต็มเป้า"
+            },
+            {
+              vis: 7,
+              stepLabel: "5. ชน TP! Exit Short",
+              pending: { startIdx: 2, endIdx: 3, price: 3678.5, tp: 3662.4, sl: 3692.5 },
+              activeZone: {
+                startIdx: 4,
+                endIdx: 6,
+                entry: 3678.5,
+                tp: 3662.4,
+                sl: 3692.5,
+                slSeries: [3692.5, 3675.4, 3675.4]
+              },
+              markers: [
+                { idx: 2, type: "diamond", pos: "above" },
+                { idx: 4, type: "entry_dot", price: 3678.5, dir: "sell" },
+                { idx: 4, type: "order_tag", dir: "sell", label: "S-STOP", qty: "-0.5478" },
+                { idx: 6, type: "exit_tag", place: "below", price: 3662.4, label: "Exit Short", qty: "+0.5478" }
+              ],
+              hudStatus: "สแกนหาจุดย่อตั้งรอ",
+              hudCol: "#4fc3f7",
+              hudEntry: "รอเข้าโซนได้เปรียบ",
+              hudSltp: "ชนะ TP +1.15R สำเร็จ!",
+              what: "แท่งแดงยาวพุ่งทะลุเส้นเขียว TP ที่ 3662.40! ปรากฏสามเหลี่ยมสีม่วง ► ชี้ตรงเส้นเขียว พร้อมป้าย Exit Short ปิดรับกำไรเต็มคำ",
+              todo: "ในแอปเทรด ออเดอร์จะตัดปิดทำกำไรเข้าพอร์ตให้อัตโนมัติ จบไม้นี้อย่างสวยงาม!",
+              next: "พัก 2 แท่งเทียนตามระบบ Cooldown เพื่อไม่ให้ไล่ราคาปลายเทรนด์"
+            }
+          ]
+        },
+
+        // SCENARIO 2: BUY LIMIT PULLBACK + PROFIT LOCK (XAUUSD 30m)
+        s2: {
+          pair: "XAUUSD • 30m (จำลองขาขึ้น B-LIM ดักรับย่อ)",
+          decimals: 2,
+          extraBounds: [3616, 3656],
+          bars: [
+            { o: 3621, h: 3627, l: 3620, c: 3626, zl: 3623, e50: 3619, ema100: 3617, regime: "bull" },
+            { o: 3626, h: 3633, l: 3625, c: 3632, zl: 3627, e50: 3621, ema100: 3618, regime: "bull" }, // idx 1: Diamond B-LIM armed
+            { o: 3632, h: 3633, l: 3628, c: 3630, zl: 3628.5, e50: 3622.5, ema100: 3619, regime: "bull" }, // idx 2: Red pullback fills B-LIM @ 3629.00!
+            { o: 3630, h: 3638, l: 3629.5, c: 3637, zl: 3632, e50: 3624.5, ema100: 3620, regime: "bull" }, // idx 3: Holding in green zone
+            { o: 3637, h: 3643, l: 3636, c: 3641, zl: 3635.5, e50: 3627, ema100: 3621, regime: "bull" }, // idx 4: Profit Lock steps SL above entry!
+            { o: 3641, h: 3648.5, l: 3640, c: 3647, zl: 3639.5, e50: 3630, ema100: 3622, regime: "bull" }  // idx 5: Hits TP @ 3646.25 Exit Long!
+          ],
+          stages: [
+            {
+              vis: 2,
+              stepLabel: "1. เกิด ◆ ตั้งรับ B-LIM",
+              pending: { startIdx: 1, endIdx: 1, price: 3629.0, tp: 3646.25, sl: 3614.0 },
+              markers: [
+                { idx: 1, type: "diamond", pos: "below" },
+                { idx: 1, type: "wait_label", dir: "buy", text: "รอ BUY" }
+              ],
+              hudStatus: "ตั้งรอ BUY LIMIT (3 แท่ง)",
+              hudCol: "#ffd600",
+              hudEntry: "รอ @ 3629.00",
+              hudSltp: "3614.00 / 3646.25",
+              what: "เมฆเขียวขาขึ้นชัดเจน แต่แท่งเขียวพุ่งแรง ระบบจึงไม่ไล่ซื้อยอดแท่ง แต่คำนวณเส้นเหลือง 'BUY LIMIT' ดักรอรับย่อต่ำลงมาที่ 3629.00",
+              todo: "เปิดแอปเทรด เลือกคำสั่ง 'Buy Limit' ที่ราคา 3629.00 ตั้ง SL = 3614.00 และ TP = 3646.25",
+              next: "รอให้แท่งถัดมาย่อตัวลงมาแตะเส้นเหลืองเพื่อรับของในราคาต้นทุนถูก"
+            },
+            {
+              vis: 3,
+              stepLabel: "2. ย่อแตะเกี่ยว B-LIM",
+              pending: { startIdx: 1, endIdx: 1, price: 3629.0, tp: 3646.25, sl: 3614.0 },
+              activeZone: { startIdx: 2, endIdx: 2, entry: 3629.0, tp: 3646.25, sl: 3614.0 },
+              markers: [
+                { idx: 1, type: "diamond", pos: "below" },
+                { idx: 2, type: "entry_dot", price: 3629.0, dir: "buy" },
+                { idx: 2, type: "order_tag", dir: "buy", label: "B-LIM", qty: "+0.5501" }
+              ],
+              hudStatus: "ถือ BUY LIMIT",
+              hudCol: "#00e676",
+              hudEntry: "เข้า @ 3629.00",
+              hudSltp: "3614.00 / 3646.25",
+              what: "แท่งแดงถัดมาย่อหางลงมาแตะ 3629.00 พอดี! เกิดจุดกลมเขียว ● และป้าย B-LIM ชี้ขึ้น ได้ของต้นทุนดีใกล้เส้นเทรนด์โดยไม่ติดดอย",
+              todo: "ออเดอร์ Buy Limit เกี่ยวเข้าตลาดเรียบร้อยแล้ว ถือรอตามแผน SL/TP ที่ผูกไว้",
+              next: "ดูการกางกล่องสีเขียว (ด้านบน) และสีแดง (ด้านล่าง) ในแท่งถัดไป"
+            },
+            {
+              vis: 5,
+              stepLabel: "3. เส้นแดงยกสเต็ปบังทุน!",
+              pending: { startIdx: 1, endIdx: 1, price: 3629.0, tp: 3646.25, sl: 3614.0 },
+              activeZone: {
+                startIdx: 2,
+                endIdx: 4,
+                entry: 3629.0,
+                tp: 3646.25,
+                sl: 3614.0,
+                slSeries: [3614.0, 3614.0, 3632.3]
+              },
+              markers: [
+                { idx: 1, type: "diamond", pos: "below" },
+                { idx: 2, type: "entry_dot", price: 3629.0, dir: "buy" },
+                { idx: 2, type: "order_tag", dir: "buy", label: "B-LIM", qty: "+0.5501" }
+              ],
+              hudStatus: "ถือ BUY LIMIT [ล็อก+]",
+              hudCol: "#00e676",
+              hudEntry: "เข้า @ 3629.00",
+              hudSltp: "3632.30 / 3646.25",
+              what: "สังเกตเส้นสีแดงด้านล่างหักเฉียงพุ่งข้ามเส้นสีน้ำเงิน (3629.00) ขึ้นมาอยู่ที่ 3632.30! (เหมือนในภาพที่ 4 ของคุณเป๊ะ) เพราะกำไรวิ่งเกิน 0.65R แล้ว",
+              todo: "ตอนนี้ต่อให้กราฟทุบกลับลงมาก็จะปิดบวกกำไร +0.22R ไม่เสียเงินต้นแล้ว",
+              next: "ถือลุ้นแท่งถัดไปวิ่งขึ้นแตะเส้นสีเขียวบนสุด"
+            },
+            {
+              vis: 6,
+              stepLabel: "4. พุ่งชน TP! Exit Long",
+              pending: { startIdx: 1, endIdx: 1, price: 3629.0, tp: 3646.25, sl: 3614.0 },
+              activeZone: {
+                startIdx: 2,
+                endIdx: 5,
+                entry: 3629.0,
+                tp: 3646.25,
+                sl: 3614.0,
+                slSeries: [3614.0, 3614.0, 3632.3, 3632.3]
+              },
+              markers: [
+                { idx: 1, type: "diamond", pos: "below" },
+                { idx: 2, type: "entry_dot", price: 3629.0, dir: "buy" },
+                { idx: 2, type: "order_tag", dir: "buy", label: "B-LIM", qty: "+0.5501" },
+                { idx: 5, type: "exit_tag", place: "above", price: 3646.25, label: "Exit Long", qty: "-0.5501" }
+              ],
+              hudStatus: "สแกนหาจุดย่อตั้งรอ",
+              hudCol: "#4fc3f7",
+              hudEntry: "รอเข้าโซนได้เปรียบ",
+              hudSltp: "ชนะ TP +1.15R สำเร็จ!",
+              what: "แท่งเขียวพุ่งทะลุเส้นเขียว 3646.25 ขึ้นป้ายสีม่วง Exit Long ด้านบนแท่ง พร้อมสามเหลี่ยมม่วง ► ชี้ที่เส้นเขียว",
+              todo: "ระบบ TP ในแอปตัดเก็บกำไรเข้าพอร์ตอัตโนมัติ จบงานครบวงจร!",
+              next: "รอจังหวะย่อพักตัวรอบใหม่"
+            }
+          ]
+        },
+
+        // SCENARIO 3: EXPIRED / CANCELLED X & SIDEWAYS CHOP
+        s3: {
+          pair: "XAUUSD • 30m (จำลองเมฆเทา & ครบ 3 แท่งไม่เกี่ยวขึ้น ✕)",
+          decimals: 2,
+          extraBounds: [3618, 3655],
+          bars: [
+            { o: 3626, h: 3629, l: 3623, c: 3625, zl: 3625.5, e50: 3625, ema100: 3621, regime: "chop" },
+            { o: 3625, h: 3628, l: 3624, c: 3627, zl: 3626, e50: 3625.2, ema100: 3621.5, regime: "chop" },
+            { o: 3627, h: 3635, l: 3626, c: 3634, zl: 3629.5, e50: 3626.5, ema100: 3622, regime: "bull" }, // idx 2: Diamond B-LIM @ 3630.50
+            { o: 3634, h: 3640, l: 3633, c: 3639, zl: 3633, e50: 3628, ema100: 3623, regime: "bull" },     // idx 3: wait 1 (floats away)
+            { o: 3639, h: 3644, l: 3637, c: 3642, zl: 3636.5, e50: 3630, ema100: 3624, regime: "bull" },   // idx 4: wait 2 (still doesn't touch 3630.50)
+            { o: 3642, h: 3645, l: 3639, c: 3641, zl: 3638.5, e50: 3632, ema100: 3625, regime: "bull" }    // idx 5: wait 3 -> EXPIRED X!
+          ],
+          stages: [
+            {
+              vis: 2,
+              stepLabel: "1. ช่วงเมฆสีเทา (ห้ามเทรด)",
+              hudStatus: "พักตัว/ไซด์เวย์ (งดตั้ง)",
+              hudCol: "#94a3b8",
+              hudEntry: "รอเข้าโซนได้เปรียบ",
+              hudSltp: "RR 1:1.15 | ล็อก @0.65R",
+              what: "2 แท่งแรกเส้น ZLEMA 21 กับ EMA 50 นอนราบพันกัน เมฆเป็นสีเทา แปลว่าตลาดกำลังไซด์เวย์ไร้ทิศทาง",
+              todo: "นั่งทับมือ ห้ามกดออกออเดอร์เองเด็ดขาด รอจนกว่าเมฆสีเขียวหรือแดงจะกางออก",
+              next: "รอดูเมื่อตลาดเลือกทางชัดเจน"
+            },
+            {
+              vis: 3,
+              stepLabel: "2. เมฆเขียว + ตั้งรอ B-LIM",
+              pending: { startIdx: 2, endIdx: 2, price: 3630.5, tp: 3646.0, sl: 3617.0 },
+              markers: [
+                { idx: 2, type: "diamond", pos: "below" },
+                { idx: 2, type: "wait_label", dir: "buy", text: "รอ BUY" }
+              ],
+              hudStatus: "ตั้งรอ BUY LIMIT (3 แท่ง)",
+              hudCol: "#ffd600",
+              hudEntry: "รอ @ 3630.50",
+              hudSltp: "3617.00 / 3646.00",
+              what: "แท่งที่ 3 เบรกขึ้นพร้อมเมฆเขียว เกิด ◆ เพชรเหลือง ให้ตั้งรับย่อ BUY LIMIT ที่เส้นเหลือง 3630.50 (มีอายุรอสูงสุด 3 แท่งเทียน)",
+              todo: "ตั้งคำสั่ง Buy Limit @ 3630.50 ในแอปมือถือตามปกติ",
+              next: "สังเกตตัวนับถอยหลังจำนวนแท่งรอในตาราง HUD"
+            },
+            {
+              vis: 5,
+              stepLabel: "3. ผ่านไป 2 แท่ง ราคาลอยหนี",
+              pending: { startIdx: 2, endIdx: 4, price: 3630.5, tp: 3646.0, sl: 3617.0 },
+              markers: [
+                { idx: 2, type: "diamond", pos: "below" },
+                { idx: 4, type: "wait_label", dir: "buy", text: "เหลือ 1 แท่ง" }
+              ],
+              hudStatus: "ตั้งรอ BUY LIMIT (1 แท่ง)",
+              hudCol: "#ffd600",
+              hudEntry: "รอ @ 3630.50",
+              hudSltp: "3617.00 / 3646.00",
+              what: "กราฟวิ่งลอยขึ้นไปต่อโดยไม่ยอมย่อลงมาแตะเส้นเหลือง 3630.50 เลย (ออเดอร์ในแอปของคุณจึงยังไม่ถูกเกี่ยว)",
+              todo: "ห้ามขยับราคาวิ่งไล่ตามกราฟเด็ดขาด! รอให้ครบกำหนดแท่งที่ 3",
+              next: "ดูสิ่งที่เกิดขึ้นเมื่อปิดแท่งที่ 3 แล้วยังไม่เกี่ยว"
+            },
+            {
+              vis: 6,
+              stepLabel: "4. ครบ 3 แท่ง ขึ้น ✕ ยกเลิก!",
+              pending: { startIdx: 2, endIdx: 4, price: 3630.5, tp: 3646.0, sl: 3617.0 },
+              markers: [
+                { idx: 2, type: "diamond", pos: "below" },
+                { idx: 5, type: "cancel_x" }
+              ],
+              hudStatus: "สแกนหาจุดย่อตั้งรอ",
+              hudCol: "#4fc3f7",
+              hudEntry: "รอเข้าโซนได้เปรียบ",
+              hudSltp: "ยกเลิกแผนเก่าที่หมดอายุ",
+              what: "ปิดแท่งที่ 3 ครบอายุคำสั่งรอ! เส้นสีเหลืองหยุดวาดและขึ้นเครื่องหมายกากบาท ✕ ใต้แท่งเทียน (นี่คือสาเหตุที่บนกราฟย้อนหลังคุณเห็นแต่ไม้ที่เกี่ยวสำเร็จ ส่วนไม้ที่ไม่เกี่ยวจะมี ✕ เล็กๆ บอกไว้)",
+              todo: "เปิดแอปมือถือแล้ว 'กดลบ (Delete/Cancel) คำสั่ง Buy Limit ที่ตั้งค้างไว้ทิ้งทันที' — คุณไม่เสียเงินเลยแม้แต่ดอลลาร์เดียว!",
+              next: "รอระบบสแกนหา ◆ เพชรเหลืองชุดใหม่ที่สดกว่าเดิม"
+            }
+          ]
+        },
+
+        // SCENARIO 4: BTC-USD MYSTERY (NO GREEN/RED ZONE + SPIKE STOP LOSS)
+        s4: {
+          pair: "BTC-USD • 30m (จำลองภาพจริงของคุณ: ทำไมไม่มีโซนเขียว/แดง?)",
+          decimals: 0,
+          extraBounds: [44650, 46050],
+          bars: [
+            { o: 45280, h: 45380, l: 44880, c: 44960, zl: 45260, e50: 45480, ema100: 46020, regime: "bear" },
+            { o: 44960, h: 45120, l: 44820, c: 44920, zl: 45150, e50: 45440, ema100: 46000, regime: "bear" }, // idx 1: Diamond S-LIM @ 45060
+            { o: 44920, h: 45190, l: 44860, c: 44980, zl: 45080, e50: 45410, ema100: 45980, regime: "bear" }, // idx 2: Wick touches 45060 -> S-LIM filled!
+            { o: 44980, h: 45820, l: 44950, c: 45410, zl: 45160, e50: 45400, ema100: 45960, regime: "chop" }, // idx 3: Giant green spike hits SL @ 45480 immediately!
+            { o: 45410, h: 45460, l: 45210, c: 45320, zl: 45210, e50: 45390, ema100: 45940, regime: "chop" }
+          ],
+          stages: [
+            {
+              vis: 2,
+              stepLabel: "1. เกิด ◆ ตั้งรอ S-LIM",
+              pending: { startIdx: 1, endIdx: 1, price: 45060, tp: 44580, sl: 45480 },
+              markers: [
+                { idx: 1, type: "diamond", pos: "above" },
+                { idx: 1, type: "wait_label", dir: "sell", text: "รอ SELL" }
+              ],
+              hudStatus: "ตั้งรอ SELL LIMIT (3 แท่ง)",
+              hudCol: "#ffd600",
+              hudEntry: "รอ @ 45060",
+              hudSltp: "45480 / 44580",
+              what: "บนกราฟ BTC-USD เมฆเป็นสีแดงใต้เส้นเหลือง EMA 100 เกิด ◆ เพชรเหลือง ดักตั้งขาย SELL LIMIT ที่ราคา 45,060 โดยมี SL อยู่ข้างบนที่ 45,480",
+              todo: "หากเทรดคู่นี้ ก็ตั้ง Sell Limit พร้อม SL/TP ตามปกติ (แต่สังเกตว่าคริปโตเหวี่ยงกระชากแรงกว่าทองคำมาก)",
+              next: "ดูจังหวะไส้เทียนแท่งถัดไปขึ้นไปเกี่ยวคำสั่ง"
+            },
+            {
+              vis: 3,
+              stepLabel: "2. ไส้เกี่ยว S-LIM (ถือ 1 แท่ง)",
+              pending: { startIdx: 1, endIdx: 1, price: 45060, tp: 44580, sl: 45480 },
+              activeZone: { startIdx: 2, endIdx: 2, entry: 45060, tp: 44580, sl: 45480 },
+              markers: [
+                { idx: 1, type: "diamond", pos: "above" },
+                { idx: 2, type: "entry_dot", price: 45060, dir: "sell" },
+                { idx: 2, type: "order_tag", dir: "sell", label: "S-LIM", qty: "-0.0442" }
+              ],
+              hudStatus: "ถือ SELL LIMIT",
+              hudCol: "#ff5252",
+              hudEntry: "เข้า @ 45060",
+              hudSltp: "45480 / 44580",
+              what: "แท่งเขียวส่งไส้บนขึ้นไปแตะ 45,060 เกี่ยวคำสั่ง S-LIM เปิดออเดอร์! ณ วินาทีจบแท่งนี้ ออเดอร์เพิ่งเปิดค้างได้เพียง '1 แท่งเทียนแรก' จึงยังไม่มีแท่งที่สองให้ลากกล่องสีเชื่อม",
+              todo: "ออเดอร์เปิดแล้ว โดยมี SL 45,480 คุ้มครองความเสี่ยงอยู่ด้านบน",
+              next: "ดูแท่งเขียวยาวถัดไปที่เฉลยว่าทำไมถึงไม่มีกล่องสีเขียว-แดงเลย!"
+            },
+            {
+              vis: 5,
+              stepLabel: "3. เฉลย! พุ่งชน SL ในแท่งถัดมาทันที",
+              pending: { startIdx: 1, endIdx: 1, price: 45060, tp: 44580, sl: 45480 },
+              // Notice: in bar 3 position_size is already 0 at bar close, so activeZone only had 1 bar (startIdx 2, endIdx 2) -> NO polygon fill!
+              activeZone: { startIdx: 2, endIdx: 2, entry: 45060, tp: 44580, sl: 45480 },
+              markers: [
+                { idx: 1, type: "diamond", pos: "above" },
+                { idx: 2, type: "entry_dot", price: 45060, dir: "sell" },
+                { idx: 2, type: "order_tag", dir: "sell", label: "S-LIM", qty: "-0.0442" },
+                { idx: 3, type: "exit_tag", place: "below", price: 45480, label: "Exit Short", qty: "+0.0442" }
+              ],
+              hudStatus: "พักตัว/ไซด์เวย์ (งดตั้ง)",
+              hudCol: "#94a3b8",
+              hudEntry: "จบไม้ไว (ชน SL 45480)",
+              hudSltp: "BTC 30m PF 0.41 (ไม่เหมาะเท่าทอง)",
+              what: "เฉลยครบ 2 ข้อจากภาพจริงของคุณ: (1) ที่ไม่มีกล่องเขียว-แดง เพราะแท่งเขียวยาวพุ่งชน SL ปิดออเดอร์ทันทีตั้งแต่แท่งถัดมา ทำให้มีแท่งถือสถานะแค่จุดเดียว คำสั่ง fill() ใน Pine Script ต้องมีอย่างน้อย 2 แท่งเรียงกันถึงจะระบายสีกล่องได้! (2) ที่ป้าย Exit Short อยู่ข้างล่างแต่แพ้ เพราะดูที่ 'สามเหลี่ยมม่วงเล็กๆ ► ด้านบนแท่ง' ชี้ตรง 45,480 (เหนือจุดเข้า = ชน SL)!",
+              todo: "ไม่ต้องตกใจว่าโค้ดพัง การไม่มีกล่องแปลว่า 'ออเดอร์เปิดแล้วจบไวภายใน 0-1 แท่ง' และสังเกตผลทดสอบ BTC PF 0.41 เทียบกับ XAUUSD 30m PF 3.89 แนะนำให้เทรดเฉพาะทองคำ XAUUSD 30m เป็นหลักครับ",
+              next: "กดปุ่ม 'ตอนถัดไป' เพื่อดูแผนผังสรุปการตัดสินใจครบทุกกรณี"
+            }
+          ]
+        }
+      };
+
+      const simControllers = {};
+
+      function mountSimulator(mountId, key) {
+        const root = document.getElementById(mountId);
+        const sc = scenarios[key];
+        let curStage = 0;
+        let timer = null;
+
+        root.innerHTML = `
+          <div class="sim-layout">
+            <div class="chart-box">
+              <div class="chart-topbar">
+                <span class="pair-badge"><span class="dot-live"></span> ${sc.pair}</span>
+                <span id="${key}-step-indicator" style="color:#93c5fd; font-weight:700;"></span>
+              </div>
+              <div id="${key}-svg-wrap"></div>
+              <div class="player-bar">
+                <div class="step-dots" id="${key}-dots"></div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn" id="${key}-prev">◀ ย้อน</button>
+                  <button type="button" class="btn btn-primary" id="${key}-play">▶ เล่นอัตโนมัติ</button>
+                  <button type="button" class="btn" id="${key}-next">ถัดไป ▶</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-stack">
+              <div class="hud-mini">
+                <div class="hud-mini-head">
+                  <span>Apex Sniper v6.3 (จำลองตาราง HUD)</span>
+                  <span>Intraday</span>
+                </div>
+                <div class="hud-mini-row">
+                  <span class="hud-k">สถานะ</span>
+                  <span class="hud-v" id="${key}-hud-st"></span>
+                </div>
+                <div class="hud-mini-row">
+                  <span class="hud-k">จุดเข้า</span>
+                  <span class="hud-v" id="${key}-hud-ent" style="color:#ffd600;"></span>
+                </div>
+                <div class="hud-mini-row">
+                  <span class="hud-k">แผน SL/TP</span>
+                  <span class="hud-v" id="${key}-hud-sltp"></span>
+                </div>
+              </div>
+
+              <div class="action-card ac-what">
+                <h4>1. กราฟเกิดอะไรขึ้นตอนนี้?</h4>
+                <p id="${key}-what"></p>
+              </div>
+              <div class="action-card ac-do">
+                <h4>2. คุณต้องทำอะไรในแอปเทรด?</h4>
+                <p id="${key}-todo"></p>
+              </div>
+              <div class="action-card ac-next">
+                <h4>3. แล้วทำยังไงต่อ?</h4>
+                <p id="${key}-next-txt"></p>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const svgWrap = document.getElementById(`${key}-svg-wrap`);
+        const dotsWrap = document.getElementById(`${key}-dots`);
+        const stepInd = document.getElementById(`${key}-step-indicator`);
+        const btnPrev = document.getElementById(`${key}-prev`);
+        const btnPlay = document.getElementById(`${key}-play`);
+        const btnNext = document.getElementById(`${key}-next`);
+
+        const hudSt = document.getElementById(`${key}-hud-st`);
+        const hudEnt = document.getElementById(`${key}-hud-ent`);
+        const hudSltp = document.getElementById(`${key}-hud-sltp`);
+        const elWhat = document.getElementById(`${key}-what`);
+        const elTodo = document.getElementById(`${key}-todo`);
+        const elNextTxt = document.getElementById(`${key}-next-txt`);
+
+        dotsWrap.innerHTML = sc.stages
+          .map(
+            (st, idx) =>
+              `<button type="button" class="step-pill" data-idx="${idx}">${st.stepLabel}</button>`
+          )
+          .join("");
+
+        function stopPlay() {
+          if (timer) {
+            clearInterval(timer);
+            timer = null;
+          }
+          btnPlay.textContent = curStage >= sc.stages.length - 1 ? "↻ เล่นซ้ำ" : "▶ เล่นอัตโนมัติ";
+        }
+
+        function renderStage(idx, animateBar) {
+          curStage = Math.max(0, Math.min(sc.stages.length - 1, idx));
+          const st = sc.stages[curStage];
+
+          stepInd.textContent = `จังหวะที่ ${curStage + 1} / ${sc.stages.length}`;
+          dotsWrap.querySelectorAll(".step-pill").forEach((p, pi) => {
+            p.classList.toggle("active", pi === curStage);
+          });
+
+          btnPrev.disabled = curStage === 0;
+          btnNext.disabled = curStage === sc.stages.length - 1;
+          if (!timer) {
+            btnPlay.textContent = curStage >= sc.stages.length - 1 ? "↻ เล่นซ้ำ" : "▶ เล่นอัตโนมัติ";
+          }
+
+          hudSt.textContent = st.hudStatus;
+          hudSt.style.color = st.hudCol;
+          hudEnt.textContent = st.hudEntry;
+          hudSltp.textContent = st.hudSltp;
+
+          elWhat.textContent = st.what;
+          elTodo.textContent = st.todo;
+          elNextTxt.textContent = st.next;
+
+          renderVelaChart(svgWrap, {
+            height: 320,
+            decimals: sc.decimals,
+            extraBounds: sc.extraBounds,
+            bars: sc.bars,
+            visibleCount: st.vis,
+            pending: st.pending,
+            activeZone: st.activeZone,
+            markers: st.markers,
+            animateLast: Boolean(animateBar)
+          });
+        }
+
+        dotsWrap.querySelectorAll(".step-pill").forEach((pill) => {
+          pill.addEventListener("click", () => {
+            stopPlay();
+            renderStage(Number(pill.dataset.idx), true);
+          });
+        });
+
+        btnPrev.addEventListener("click", () => {
+          stopPlay();
+          renderStage(curStage - 1, false);
+        });
+
+        btnNext.addEventListener("click", () => {
+          stopPlay();
+          renderStage(curStage + 1, true);
+        });
+
+        btnPlay.addEventListener("click", () => {
+          if (timer) {
+            stopPlay();
+            return;
+          }
+          if (curStage >= sc.stages.length - 1) {
+            renderStage(0, true);
+          }
+          btnPlay.textContent = "⏸ หยุดชั่วคราว";
+          timer = setInterval(() => {
+            if (curStage < sc.stages.length - 1) {
+              renderStage(curStage + 1, true);
+            } else {
+              stopPlay();
+            }
+          }, 2600);
+        });
+
+        simControllers[key] = { stopPlay };
+        renderStage(0, false);
+      }
+
+      // =========================================================================
+      // DECK SLIDE NAVIGATION
+      // =========================================================================
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const tabsWrap = document.getElementById("chapter-tabs");
+      const counterEl = document.getElementById("slide-counter");
+      const btnPrevSlide = document.getElementById("btn-prev-slide");
+      const btnNextSlide = document.getElementById("btn-next-slide");
+      let currentSlide = 0;
+
+      tabsWrap.innerHTML = slides
+        .map(
+          (sl, i) =>
+            `<button type="button" class="chap-btn" data-slide="${i}">${sl.dataset.title}</button>`
+        )
+        .join("");
+
+      function goToSlide(idx) {
+        Object.values(simControllers).forEach((c) => c.stopPlay());
+        currentSlide = Math.max(0, Math.min(slides.length - 1, idx));
+        slides.forEach((sl, i) => sl.classList.toggle("active", i === currentSlide));
+        tabsWrap.querySelectorAll(".chap-btn").forEach((b, i) => {
+          b.classList.toggle("active", i === currentSlide);
+        });
+        counterEl.textContent = `ตอนที่ ${currentSlide + 1} / ${slides.length}`;
+        btnPrevSlide.disabled = currentSlide === 0;
+        btnNextSlide.disabled = currentSlide === slides.length - 1;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      tabsWrap.querySelectorAll(".chap-btn").forEach((btn) => {
+        btn.addEventListener("click", () => goToSlide(Number(btn.dataset.slide)));
+      });
+
+      btnPrevSlide.addEventListener("click", () => goToSlide(currentSlide - 1));
+      btnNextSlide.addEventListener("click", () => goToSlide(currentSlide + 1));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.target && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+        if (e.key === "ArrowRight") goToSlide(currentSlide + 1);
+        if (e.key === "ArrowLeft") goToSlide(currentSlide - 1);
+      });
+
+      // Initialize all interactive modules
+      initDictionarySlide();
+      mountSimulator("sim-mount-s1", "s1");
+      mountSimulator("sim-mount-s2", "s2");
+      mountSimulator("sim-mount-s3", "s3");
+      mountSimulator("sim-mount-s4", "s4");
+      goToSlide(0);
+    })();
+  </script>
+</body>
+</html>
