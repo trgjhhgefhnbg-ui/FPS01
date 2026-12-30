@@ -1,0 +1,2238 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChronoStudio — นาฬิกา จับเวลา เมโทรนอม และนาฬิกาโลก</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --bg-gradient: none;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --brand: #2563eb;
+      --brand-ink: #ffffff;
+      --accent: #3b82f6;
+      --second-hand: #ef4444;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+      --radius: 16px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --clock-size: 280px;
+      --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-display: var(--font-main);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-main);
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image: var(--bg-gradient);
+      background-attachment: fixed;
+      line-height: 1.5;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    @media (min-width: 768px) {
+      .app-shell { padding: 24px; gap: 20px; }
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--brand);
+      color: var(--brand-ink);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .volume-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .volume-control input[type="range"] {
+      width: 76px;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn-primary { background: var(--brand); color: var(--brand-ink); }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-secondary { background: var(--surface-alt); color: var(--ink); border-color: var(--border); }
+    .btn-secondary:hover { border-color: var(--muted); }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-danger:hover { opacity: 0.92; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+    .btn-icon { padding: 8px; border-radius: 10px; }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+    .nav-tab {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover { color: var(--ink); border-color: var(--muted); }
+    .nav-tab.active {
+      background: var(--brand);
+      color: var(--brand-ink);
+      border-color: var(--brand);
+      box-shadow: var(--shadow);
+    }
+
+    /* Cards & Panels */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    @media (min-width: 768px) {
+      .card { padding: 28px; }
+    }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .section-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+    .segmented button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* Tab Panels */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Clock Display Area */
+    .clock-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      padding: 16px 0;
+    }
+    .analog-wrapper {
+      width: var(--clock-size);
+      height: var(--clock-size);
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .analog-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.08));
+    }
+    .digital-wrapper {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .digital-time {
+      font-family: var(--font-display);
+      font-size: clamp(44px, 8vw, 76px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .digital-ms {
+      font-size: 0.45em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .digital-date {
+      font-size: 16px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge-brand {
+      background: color-mix(in srgb, var(--brand) 14%, transparent);
+      color: var(--brand);
+      border-color: color-mix(in srgb, var(--brand) 30%, transparent);
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .input, select {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      width: 100%;
+    }
+    .input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    /* Timer Presets & Controls */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .timer-inputs {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .timer-num-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .timer-num-box input {
+      width: 76px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+    .timer-num-box span { font-size: 12px; color: var(--muted); }
+    .progress-track {
+      width: 100%;
+      max-width: 440px;
+      height: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px auto 16px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--brand);
+      width: 0%;
+      transition: width 0.2s linear;
+    }
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    /* Tables & Lists */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .list-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-alt);
+    }
+    .list-item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .list-item-title {
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .list-item-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .list-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--border);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background-color: var(--brand); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    /* Metronome */
+    .metro-bpm {
+      font-size: clamp(48px, 8vw, 72px);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      text-align: center;
+    }
+    .beat-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .beat-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--surface-alt);
+      border: 2px solid var(--border);
+      transition: transform 0.08s ease, background-color 0.08s ease;
+    }
+    .beat-dot.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      transform: scale(1.25);
+    }
+    .beat-dot.accent.active {
+      background: var(--second-hand);
+      border-color: var(--second-hand);
+      transform: scale(1.35);
+    }
+
+    /* World Clock Grid */
+    .world-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .world-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+    .world-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .world-city { font-weight: 700; font-size: 16px; }
+    .world-country { font-size: 12px; color: var(--muted); }
+    .world-time {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .world-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 16px;
+    }
+
+    /* Drawer for Customization */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 90;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(420px, 100vw);
+      background: var(--surface);
+      color: var(--ink);
+      border-left: 1px solid var(--border);
+      z-index: 100;
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex: 1;
+    }
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .template-btn {
+      font-family: inherit;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .template-btn.active { border-color: var(--brand); }
+    .swatch-row {
+      display: flex;
+      gap: 4px;
+    }
+    .swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.15);
+    }
+
+    /* Active Alert Modal Banner */
+    .alert-modal {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: var(--brand);
+      color: var(--brand-ink);
+      padding: 16px 22px;
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+      display: none;
+      align-items: center;
+      gap: 16px;
+      max-width: min(500px, calc(100vw - 32px));
+    }
+    .alert-modal.show { display: flex; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 900px) {
+      .two-col { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">⏱</div>
+        <div>
+          <h1 class="brand-title">ChronoStudio</h1>
+          <p class="brand-sub">นาฬิกา ตั้งเวลา จับเวลา เมโทรนอม และนาฬิกาโลก</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="segmented" role="group" aria-label="รูปแบบนาฬิกา">
+          <button type="button" data-clock-mode="both" class="active">คู่กัน</button>
+          <button type="button" data-clock-mode="analog">เข็ม</button>
+          <button type="button" data-clock-mode="digital">ดิจิตัล</button>
+        </div>
+
+        <div class="volume-control" title="ระดับเสียงแจ้งเตือน">
+          <span aria-hidden="true">🔊</span>
+          <input type="range" id="masterVolume" min="0" max="100" value="75" aria-label="ระดับเสียง" />
+          <span id="volumeLabel">75%</span>
+        </div>
+
+        <button type="button" class="btn btn-secondary btn-sm" id="openDrawerBtn">🎨 ตกแต่ง &amp; แม่แบบ</button>
+      </div>
+    </header>
+
+    <!-- Main Navigation -->
+    <nav class="nav-tabs" aria-label="เมนูหลัก">
+      <button type="button" class="nav-tab active" data-tab="clock">🕒 นาฬิกา</button>
+      <button type="button" class="nav-tab" data-tab="timer">⏳ ตั้งเวลา (Timer)</button>
+      <button type="button" class="nav-tab" data-tab="stopwatch">⏱ จับเวลา (Stopwatch)</button>
+      <button type="button" class="nav-tab" data-tab="alerts">🔔 ปลุก &amp; แจ้งเตือน</button>
+      <button type="button" class="nav-tab" data-tab="metronome">🎵 เมโทรนอม</button>
+      <button type="button" class="nav-tab" data-tab="world">🌍 นาฬิกาโลก</button>
+    </nav>
+
+    <!-- 1. CLOCK TAB -->
+    <section id="tab-clock" class="tab-panel active card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">นาฬิกาเวลาปัจจุบัน (ดึงเวลาจากเครื่อง)</h2>
+          <p class="section-desc" id="localTzLabel">เขตเวลาเครื่อง: กำลังโหลด...</p>
+        </div>
+        <div class="segmented" role="group" aria-label="รูปแบบชั่วโมง">
+          <button type="button" data-hour-format="24" class="active">24 ชม.</button>
+          <button type="button" data-hour-format="12">12 ชม. (AM/PM)</button>
+        </div>
+      </div>
+
+      <div class="clock-stage">
+        <div class="analog-wrapper" id="mainAnalogWrap">
+          <svg class="analog-svg" id="mainAnalogSvg" viewBox="0 0 240 240" aria-label="นาฬิกาแบบเข็ม"></svg>
+        </div>
+        <div class="digital-wrapper" id="mainDigitalWrap">
+          <span class="badge badge-brand" id="clockPeriodBadge">เวลาท้องถิ่น</span>
+          <div class="digital-time" id="mainDigitalTime">00:00:00</div>
+          <div class="digital-date" id="mainDigitalDate">-</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TIMER TAB -->
+    <section id="tab-timer" class="tab-panel card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">ตั้งเวลานับถอยหลัง (อ่านหนังสือ &amp; กิจกรรม)</h2>
+          <p class="section-desc">เลือกเวลาแนะนำหรือกำหนดเอง พร้อมเสียงแจ้งเตือนเมื่อครบเวลา</p>
+        </div>
+        <div class="field" style="min-width: 200px;">
+          <select id="timerSoundSelect" aria-label="เสียงแจ้งเตือนตัวตั้งเวลา"></select>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <button type="button" class="btn btn-secondary btn-sm" data-preset="0,5,0">พัก 5 นาที</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-preset="0,15,0">สมาธิ 15 นาที</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-preset="0,25,0">Pomodoro 25 นาที</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-preset="0,45,0">อ่านหนังสือ 45 นาที</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-preset="1,0,0">1 ชั่วโมง</button>
+      </div>
+
+      <div class="clock-stage">
+        <div class="analog-wrapper" id="timerAnalogWrap">
+          <svg class="analog-svg" id="timerAnalogSvg" viewBox="0 0 240 240" aria-label="เข็มนับถอยหลัง"></svg>
+        </div>
+        <div class="digital-wrapper" id="timerDigitalWrap">
+          <div class="digital-time" id="timerDisplay">00:25:00</div>
+          <div class="progress-track"><div class="progress-fill" id="timerProgress"></div></div>
+          <div class="timer-inputs">
+            <div class="timer-num-box">
+              <input type="number" id="timerH" min="0" max="99" value="0" aria-label="ชั่วโมง" />
+              <span>ชั่วโมง</span>
+            </div>
+            <span style="font-size:22px;font-weight:700;">:</span>
+            <div class="timer-num-box">
+              <input type="number" id="timerM" min="0" max="59" value="25" aria-label="นาที" />
+              <span>นาที</span>
+            </div>
+            <span style="font-size:22px;font-weight:700;">:</span>
+            <div class="timer-num-box">
+              <input type="number" id="timerS" min="0" max="59" value="0" aria-label="วินาที" />
+              <span>วินาที</span>
+            </div>
+          </div>
+          <div class="control-row">
+            <button type="button" class="btn btn-primary" id="timerStartBtn">▶ เริ่มนับถอยหลัง</button>
+            <button type="button" class="btn btn-secondary" id="timerResetBtn">↺ รีเซ็ต</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. STOPWATCH TAB -->
+    <section id="tab-stopwatch" class="tab-panel card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">นาฬิกาจับเวลา (Stopwatch)</h2>
+          <p class="section-desc">จับเวลาเดินหน้าความละเอียดระดับเสี้ยววินาที พร้อมบันทึก Lap</p>
+        </div>
+      </div>
+
+      <div class="clock-stage">
+        <div class="analog-wrapper" id="swAnalogWrap">
+          <svg class="analog-svg" id="swAnalogSvg" viewBox="0 0 240 240" aria-label="เข็มจับเวลา"></svg>
+        </div>
+        <div class="digital-wrapper" id="swDigitalWrap">
+          <div class="digital-time" id="swDisplay">00:00:00<span class="digital-ms">.00</span></div>
+          <div class="control-row">
+            <button type="button" class="btn btn-primary" id="swStartBtn">▶ เริ่ม</button>
+            <button type="button" class="btn btn-secondary" id="swLapBtn" disabled>🏁 บันทึก Lap</button>
+            <button type="button" class="btn btn-secondary" id="swResetBtn">↺ รีเซ็ต</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="lapContainer">
+        <div class="empty-state">ยังไม่มีรายการบันทึก Lap — กด "บันทึก Lap" ขณะจับเวลา</div>
+      </div>
+    </section>
+
+    <!-- 4. ALARMS & INTERVAL ALERTS TAB -->
+    <section id="tab-alerts" class="tab-panel">
+      <div class="two-col">
+        <!-- Alarms -->
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">⏰ นาฬิกาปลุก</h2>
+              <p class="section-desc">ตั้งเวลาปลุกตามเวลาจริงของเครื่อง</p>
+            </div>
+          </div>
+
+          <form id="alarmForm" class="form-grid">
+            <div class="field">
+              <label for="alarmTime">เวลา</label>
+              <input type="time" id="alarmTime" class="input" required />
+            </div>
+            <div class="field">
+              <label for="alarmLabel">ป้ายกำกับ</label>
+              <input type="text" id="alarmLabel" class="input" placeholder="เช่น อ่านหนังสือ, พักเบรก" />
+            </div>
+            <div class="field">
+              <label for="alarmSound">เสียงปลุก</label>
+              <select id="alarmSound"></select>
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary">+ เพิ่มนาฬิกาปลุก</button>
+            </div>
+          </form>
+
+          <div id="alarmList" class="list-stack"></div>
+        </div>
+
+        <!-- Custom Interval Alerts -->
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">🔔 แจ้งเตือนตามช่วงเวลา</h2>
+              <p class="section-desc">ตั้งเตือนซ้ำรายชั่วโมง รายนาที รายวินาที หรือแบบเมโทรนอม</p>
+            </div>
+          </div>
+
+          <form id="intervalForm" class="form-grid">
+            <div class="field">
+              <label for="intervalValue">ทุกๆ (จำนวน)</label>
+              <input type="number" id="intervalValue" class="input" min="1" max="3600" value="15" required />
+            </div>
+            <div class="field">
+              <label for="intervalUnit">หน่วยเวลา</label>
+              <select id="intervalUnit">
+                <option value="hours">รายชั่วโมง (ชั่วโมง)</option>
+                <option value="minutes" selected>รายนาที (นาที)</option>
+                <option value="seconds">รายวินาที (วินาที)</option>
+                <option value="bpm">แบบเมโทรนอม (ครั้ง/นาที BPM)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="intervalLabel">ชื่อการแจ้งเตือน</label>
+              <input type="text" id="intervalLabel" class="input" placeholder="เช่น ดื่มน้ำ, พักสายตา" />
+            </div>
+            <div class="field">
+              <label for="intervalSound">เสียงแจ้งเตือน</label>
+              <select id="intervalSound"></select>
+            </div>
+            <div class="field" style="grid-column: 1 / -1;">
+              <button type="submit" class="btn btn-primary">+ เพิ่มการแจ้งเตือนอัตโนมัติ</button>
+            </div>
+          </form>
+
+          <div id="intervalList" class="list-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. METRONOME TAB -->
+    <section id="tab-metronome" class="tab-panel card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">🎵 เมโทรนอม (Metronome)</h2>
+          <p class="section-desc">ให้จังหวะสำหรับฝึกซ้อม อ่านหนังสือ หรือทำกิจกรรม</p>
+        </div>
+        <div class="field" style="min-width: 180px;">
+          <select id="metroSoundSelect" aria-label="เสียงเมโทรนอม"></select>
+        </div>
+      </div>
+
+      <div style="max-width: 480px; margin: 0 auto; text-align: center;">
+        <div class="metro-bpm"><span id="metroBpmVal">100</span> <span style="font-size: 20px; color: var(--muted);">BPM</span></div>
+
+        <div class="beat-dots" id="metroDots"></div>
+
+        <div style="margin: 16px 0;">
+          <input type="range" id="metroSlider" min="30" max="240" value="100" style="width:100%; accent-color: var(--brand);" aria-label="ปรับจังหวะ BPM" />
+        </div>
+
+        <div class="control-row" style="margin-bottom: 16px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="metroMinus5">-5</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="metroMinus1">-1</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="metroTapBtn">👆 Tap Tempo</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="metroPlus1">+1</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="metroPlus5">+5</button>
+        </div>
+
+        <div class="form-grid" style="margin-bottom: 20px; text-align: left;">
+          <div class="field">
+            <label for="metroBeats">จังหวะต่อห้อง (Time Signature)</label>
+            <select id="metroBeats">
+              <option value="2">2/4 (2 จังหวะ)</option>
+              <option value="3">3/4 (3 จังหวะ)</option>
+              <option value="4" selected>4/4 (4 จังหวะ)</option>
+              <option value="6">6/8 (6 จังหวะ)</option>
+            </select>
+          </div>
+          <div class="field" style="justify-content: flex-end;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding: 9px 0;">
+              <input type="checkbox" id="metroAccent" checked /> เน้นเสียงจังหวะแรก
+            </label>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="metroToggleBtn" style="min-width: 180px;">▶ เริ่มเมโทรนอม</button>
+      </div>
+    </section>
+
+    <!-- 6. WORLD CLOCK TAB -->
+    <section id="tab-world" class="tab-panel card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">🌍 นาฬิกาโลก (เมืองหลักทั่วโลก)</h2>
+          <p class="section-desc">คำนวณเวลาจริงจากระบบของเครื่องเทียบกับเขตเวลามาตรฐานสากล</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="worldCitySelect" aria-label="เลือกเมืองที่ต้องการเพิ่ม" style="width:auto; min-width:200px;"></select>
+          <button type="button" class="btn btn-primary btn-sm" id="addWorldCityBtn">+ เพิ่มเมือง</button>
+        </div>
+      </div>
+
+      <div id="worldClockGrid" class="world-grid"></div>
+    </section>
+  </div>
+
+  <!-- Customization Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="customDrawer" aria-label="หน้าต่างตกแต่งและแก้ไขดีไซน์">
+    <div class="drawer-header">
+      <h2 style="margin:0; font-size:18px;">🎨 ตกแต่งดีไซน์ &amp; เสียง</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="closeDrawerBtn">✕ ปิด</button>
+    </div>
+    <div class="drawer-body">
+      <div>
+        <h3 style="margin:0 0 10px; font-size:14px; color:var(--muted);">แม่แบบสำเร็จรูป (Templates)</h3>
+        <div class="template-grid" id="templateGrid"></div>
+      </div>
+
+      <div>
+        <h3 style="margin:0 0 10px; font-size:14px; color:var(--muted);">ปรับแต่งสีเอง (Custom Colors)</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="colBg">สีพื้นหลัง</label>
+            <input type="color" id="colBg" class="input" style="height:40px; padding:4px;" />
+          </div>
+          <div class="field">
+            <label for="colSurface">สีการ์ด/กล่อง</label>
+            <input type="color" id="colSurface" class="input" style="height:40px; padding:4px;" />
+          </div>
+          <div class="field">
+            <label for="colBrand">สีหลัก/ปุ่ม</label>
+            <input type="color" id="colBrand" class="input" style="height:40px; padding:4px;" />
+          </div>
+          <div class="field">
+            <label for="colInk">สีตัวอักษร</label>
+            <input type="color" id="colInk" class="input" style="height:40px; padding:4px;" />
+          </div>
+          <div class="field">
+            <label for="colSecond">สีเข็มวินาที</label>
+            <input type="color" id="colSecond" class="input" style="height:40px; padding:4px;" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="margin:0 0 10px; font-size:14px; color:var(--muted);">รูปแบบนาฬิกา &amp; ตัวอักษร</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="fontSelect">แบบตัวอักษร</label>
+            <select id="fontSelect">
+              <option value="sans">ทันสมัย (Sans-serif)</option>
+              <option value="mono">ดิจิตัล (Monospace)</option>
+              <option value="serif">คลาสสิก (Serif)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dialStyleSelect">หน้าปัดนาฬิกาเข็ม</label>
+            <select id="dialStyleSelect">
+              <option value="ticks">ขีดบอกเวลาคลาสสิก</option>
+              <option value="arabic">ตัวเลขอารบิก (1-12)</option>
+              <option value="roman">เลขโรมัน (I-XII)</option>
+              <option value="minimal">มินิมอล (จุด)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sweepSelect">การเดินเข็มวินาที</label>
+            <select id="sweepSelect">
+              <option value="sweep">เดินเรียบ (Sweep)</option>
+              <option value="tick">เดินทีละวินาที (Tick)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="clockSizeRange">ขนาดนาฬิกาเข็ม (<span id="clockSizeVal">280</span>px)</label>
+            <input type="range" id="clockSizeRange" min="180" max="380" value="280" style="accent-color: var(--brand);" />
+          </div>
+          <div class="field">
+            <label for="radiusRange">ความโค้งมุมการ์ด (<span id="radiusVal">16</span>px)</label>
+            <input type="range" id="radiusRange" min="0" max="28" value="16" style="accent-color: var(--brand);" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="margin:0 0 10px; font-size:14px; color:var(--muted);">🔊 ทดสอบ &amp; เพิ่มเสียงแจ้งเตือนเอง</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="previewSoundSelect">เสียงแม่แบบที่มีให้</label>
+            <select id="previewSoundSelect"></select>
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary btn-sm" id="testSoundBtn">▶ ทดลองฟังเสียง</button>
+          </div>
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label for="customAudioInput">อัปโหลดไฟล์เสียงจากเครื่อง (MP3/WAV/OGG)</label>
+          <input type="file" id="customAudioInput" accept="audio/*" class="input" />
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- In-page Alert Modal -->
+  <div class="alert-modal" id="alertModal" role="alertdialog" aria-live="assertive">
+    <div style="font-size:24px;" aria-hidden="true">🔔</div>
+    <div style="flex:1;">
+      <div id="alertModalTitle" style="font-weight:700; font-size:15px;">แจ้งเตือน</div>
+      <div id="alertModalSub" style="font-size:13px; opacity:0.9;">ครบกำหนดเวลาแล้ว</div>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm" id="dismissAlertBtn">รับทราบ</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================
+         1. AUDIO ENGINE (Web Audio API + Custom Audio)
+      ======================== */
+      let audioCtx = null;
+      let masterVolume = 0.75;
+      const customSounds = []; // { id, name, url }
+
+      const BUILTIN_SOUNDS = [
+        { id: 'chime', name: 'กระดิ่งนุ่ม (Soft Chime)' },
+        { id: 'bell', name: 'ระฆังคลาสสิก (Classic Bell)' },
+        { id: 'digital', name: 'บี๊บดิจิตัล (Digital Beep)' },
+        { id: 'marimba', name: 'มาริมบา (Gentle Marimba)' },
+        { id: 'woodblock', name: 'เคาะไม้ (Woodblock)' },
+        { id: 'bowl', name: 'ขันทิเบต (Zen Bowl)' },
+        { id: 'alarm', name: 'เสียงปลุกเร่งด่วน (Alarm)' }
+      ];
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playSound(soundId, isAccent = false) {
+        if (masterVolume <= 0) return;
+
+        const custom = customSounds.find(s => s.id === soundId);
+        if (custom) {
+          try {
+            const audio = new Audio(custom.url);
+            audio.volume = masterVolume;
+            audio.play().catch(() => {});
+          } catch (e) {}
+          return;
+        }
+
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const vol = masterVolume * (isAccent ? 1.0 : 0.75);
+
+        const playTone = (freq, type, start, dur, gainVal) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.001, gainVal * vol), start + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.02);
+        };
+
+        switch (soundId) {
+          case 'chime':
+            playTone(isAccent ? 1046.5 : 880, 'sine', now, 0.7, 0.5);
+            playTone(isAccent ? 1567.98 : 1318.5, 'sine', now + 0.08, 0.8, 0.35);
+            break;
+          case 'bell':
+            playTone(659.25, 'triangle', now, 1.1, 0.6);
+            playTone(1318.5, 'sine', now, 0.9, 0.25);
+            break;
+          case 'digital':
+            playTone(isAccent ? 1200 : 950, 'square', now, 0.12, 0.25);
+            playTone(isAccent ? 1200 : 950, 'square', now + 0.16, 0.12, 0.25);
+            break;
+          case 'marimba':
+            playTone(isAccent ? 587.33 : 440, 'sine', now, 0.35, 0.65);
+            break;
+          case 'woodblock':
+            playTone(isAccent ? 1100 : 800, 'triangle', now, 0.08, 0.7);
+            break;
+          case 'bowl':
+            playTone(396, 'sine', now, 1.8, 0.5);
+            playTone(792, 'sine', now, 1.4, 0.2);
+            break;
+          case 'alarm':
+            for (let i = 0; i < 3; i++) {
+              playTone(980, 'sawtooth', now + i * 0.22, 0.15, 0.3);
+            }
+            break;
+          default:
+            playTone(880, 'sine', now, 0.4, 0.5);
+        }
+      }
+
+      function populateSoundSelects() {
+        const all = [...BUILTIN_SOUNDS, ...customSounds];
+        const ids = ['timerSoundSelect', 'alarmSound', 'intervalSound', 'metroSoundSelect', 'previewSoundSelect'];
+        ids.forEach(selId => {
+          const sel = document.getElementById(selId);
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = '';
+          all.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.name;
+            sel.appendChild(opt);
+          });
+          if (prev && all.some(s => s.id === prev)) {
+            sel.value = prev;
+          } else if (selId === 'metroSoundSelect') {
+            sel.value = 'woodblock';
+          } else if (selId === 'alarmSound') {
+            sel.value = 'alarm';
+          }
+        });
+      }
+
+      /* ========================
+         2. THEME & DESIGN CUSTOMIZATION
+      ======================== */
+      const TEMPLATES = [
+        {
+          id: 'minimal',
+          name: 'Minimal Studio',
+          bg: '#f4f6f9',
+          surface: '#ffffff',
+          surfaceAlt: '#f8fafc',
+          border: '#e2e8f0',
+          ink: '#0f172a',
+          muted: '#64748b',
+          brand: '#2563eb',
+          brandInk: '#ffffff',
+          second: '#ef4444',
+          gradient: 'none',
+          font: 'sans',
+          dial: 'ticks'
+        },
+        {
+          id: 'midnight',
+          name: 'Midnight Neon',
+          bg: '#0b1020',
+          surface: '#131a2e',
+          surfaceAlt: '#1a233b',
+          border: '#263252',
+          ink: '#f1f5f9',
+          muted: '#94a3b8',
+          brand: '#06b6d4',
+          brandInk: '#06202a',
+          second: '#f43f5e',
+          gradient: 'radial-gradient(circle at top right, rgba(6,182,212,0.14), transparent 55%)',
+          font: 'mono',
+          dial: 'minimal'
+        },
+        {
+          id: 'warm',
+          name: 'Warm Study',
+          bg: '#f6efe4',
+          surface: '#fffcf7',
+          surfaceAlt: '#f3eadc',
+          border: '#e3d5be',
+          ink: '#3c2a1e',
+          muted: '#7d6552',
+          brand: '#b45309',
+          brandInk: '#ffffff',
+          second: '#dc2626',
+          gradient: 'none',
+          font: 'serif',
+          dial: 'arabic'
+        },
+        {
+          id: 'forest',
+          name: 'Forest Focus',
+          bg: '#0f1f1a',
+          surface: '#162b24',
+          surfaceAlt: '#1d372e',
+          border: '#2b4c40',
+          ink: '#ecfdf5',
+          muted: '#86efac',
+          brand: '#10b981',
+          brandInk: '#042f2e',
+          second: '#fbbf24',
+          gradient: 'radial-gradient(circle at bottom left, rgba(16,185,129,0.15), transparent 60%)',
+          font: 'sans',
+          dial: 'ticks'
+        },
+        {
+          id: 'luxury',
+          name: 'Luxury Gold',
+          bg: '#141417',
+          surface: '#1c1c21',
+          surfaceAlt: '#24242b',
+          border: '#34343e',
+          ink: '#fafaf9',
+          muted: '#a1a1aa',
+          brand: '#d4af37',
+          brandInk: '#141417',
+          second: '#f59e0b',
+          gradient: 'none',
+          font: 'serif',
+          dial: 'roman'
+        }
+      ];
+
+      let designState = {
+        templateId: 'minimal',
+        bg: '#f4f6f9',
+        surface: '#ffffff',
+        surfaceAlt: '#f8fafc',
+        border: '#e2e8f0',
+        ink: '#0f172a',
+        muted: '#64748b',
+        brand: '#2563eb',
+        brandInk: '#ffffff',
+        second: '#ef4444',
+        gradient: 'none',
+        font: 'sans',
+        dial: 'ticks',
+        sweep: 'sweep',
+        clockSize: 280,
+        radius: 16
+      };
+
+      function applyDesign() {
+        const root = document.documentElement.style;
+        root.setProperty('--bg', designState.bg);
+        root.setProperty('--bg-gradient', designState.gradient);
+        root.setProperty('--surface', designState.surface);
+        root.setProperty('--surface-alt', designState.surfaceAlt);
+        root.setProperty('--border', designState.border);
+        root.setProperty('--ink', designState.ink);
+        root.setProperty('--muted', designState.muted);
+        root.setProperty('--brand', designState.brand);
+        root.setProperty('--brand-ink', designState.brandInk);
+        root.setProperty('--accent', designState.brand);
+        root.setProperty('--second-hand', designState.second);
+        root.setProperty('--clock-size', designState.clockSize + 'px');
+        root.setProperty('--radius', designState.radius + 'px');
+
+        let fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", Helvetica, Arial, sans-serif';
+        if (designState.font === 'mono') {
+          fontStack = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Noto Sans Thai", monospace';
+        } else if (designState.font === 'serif') {
+          fontStack = 'Georgia, "Times New Roman", "Noto Serif Thai", serif';
+        }
+        root.setProperty('--font-display', fontStack);
+
+        // Sync inputs
+        document.getElementById('colBg').value = designState.bg;
+        document.getElementById('colSurface').value = designState.surface;
+        document.getElementById('colBrand').value = designState.brand;
+        document.getElementById('colInk').value = designState.ink;
+        document.getElementById('colSecond').value = designState.second;
+        document.getElementById('fontSelect').value = designState.font;
+        document.getElementById('dialStyleSelect').value = designState.dial;
+        document.getElementById('sweepSelect').value = designState.sweep;
+        document.getElementById('clockSizeRange').value = designState.clockSize;
+        document.getElementById('clockSizeVal').textContent = designState.clockSize;
+        document.getElementById('radiusRange').value = designState.radius;
+        document.getElementById('radiusVal').textContent = designState.radius;
+
+        renderAllClockFaces();
+        renderTemplateButtons();
+      }
+
+      function selectTemplate(tpl) {
+        designState = {
+          ...designState,
+          templateId: tpl.id,
+          bg: tpl.bg,
+          surface: tpl.surface,
+          surfaceAlt: tpl.surfaceAlt,
+          border: tpl.border,
+          ink: tpl.ink,
+          muted: tpl.muted,
+          brand: tpl.brand,
+          brandInk: tpl.brandInk,
+          second: tpl.second,
+          gradient: tpl.gradient,
+          font: tpl.font,
+          dial: tpl.dial
+        };
+        applyDesign();
+      }
+
+      function renderTemplateButtons() {
+        const grid = document.getElementById('templateGrid');
+        grid.innerHTML = '';
+        TEMPLATES.forEach(tpl => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'template-btn' + (designState.templateId === tpl.id ? ' active' : '');
+          btn.innerHTML = `
+            <strong style="font-size:13px;">${tpl.name}</strong>
+            <div class="swatch-row">
+              <span class="swatch" style="background:${tpl.bg}"></span>
+              <span class="swatch" style="background:${tpl.surface}"></span>
+              <span class="swatch" style="background:${tpl.brand}"></span>
+              <span class="swatch" style="background:${tpl.second}"></span>
+            </div>
+          `;
+          btn.addEventListener('click', () => selectTemplate(tpl));
+          grid.appendChild(btn);
+        });
+      }
+
+      /* ========================
+         3. ANALOG CLOCK SVG BUILDER
+      ======================== */
+      const ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+
+      function buildClockSvg(svgEl, mode) {
+        // mode: 'clock' | 'timer' | 'stopwatch'
+        const ns = 'http://www.w3.org/2000/svg';
+        svgEl.innerHTML = '';
+
+        const circle = document.createElementNS(ns, 'circle');
+        circle.setAttribute('cx', '120');
+        circle.setAttribute('cy', '120');
+        circle.setAttribute('r', '110');
+        circle.setAttribute('fill', 'var(--surface-alt)');
+        circle.setAttribute('stroke', 'var(--border)');
+        circle.setAttribute('stroke-width', '4');
+        svgEl.appendChild(circle);
+
+        const dial = designState.dial;
+        for (let i = 0; i < 60; i++) {
+          const isHour = i % 5 === 0;
+          const angle = (i * 6) * Math.PI / 180;
+          const sin = Math.sin(angle);
+          const cos = Math.cos(angle);
+
+          if (dial === 'minimal') {
+            if (isHour) {
+              const dot = document.createElementNS(ns, 'circle');
+              dot.setAttribute('cx', 120 + sin * 94);
+              dot.setAttribute('cy', 120 - cos * 94);
+              dot.setAttribute('r', i % 15 === 0 ? '4' : '2.5');
+              dot.setAttribute('fill', i % 15 === 0 ? 'var(--brand)' : 'var(--muted)');
+              svgEl.appendChild(dot);
+            }
+          } else {
+            if (isHour || dial === 'ticks') {
+              const r1 = isHour ? 92 : 98;
+              const r2 = 103;
+              const line = document.createElementNS(ns, 'line');
+              line.setAttribute('x1', 120 + sin * r1);
+              line.setAttribute('y1', 120 - cos * r1);
+              line.setAttribute('x2', 120 + sin * r2);
+              line.setAttribute('y2', 120 - cos * r2);
+              line.setAttribute('stroke', isHour ? 'var(--ink)' : 'var(--muted)');
+              line.setAttribute('stroke-width', isHour ? '2.5' : '1');
+              line.setAttribute('stroke-linecap', 'round');
+              svgEl.appendChild(line);
+            }
+            if (isHour && (dial === 'arabic' || dial === 'roman')) {
+              const hrIdx = i / 5;
+              const label = dial === 'roman' ? ROMAN[hrIdx] : (hrIdx === 0 ? '12' : String(hrIdx));
+              const txt = document.createElementNS(ns, 'text');
+              txt.setAttribute('x', 120 + sin * 77);
+              txt.setAttribute('y', 120 - cos * 77 + 5);
+              txt.setAttribute('text-anchor', 'middle');
+              txt.setAttribute('fill', 'var(--ink)');
+              txt.setAttribute('font-size', dial === 'roman' ? '12' : '14');
+              txt.setAttribute('font-weight', '700');
+              txt.textContent = label;
+              svgEl.appendChild(txt);
+            }
+          }
+        }
+
+        // Hands
+        const makeHand = (id, width, len, color) => {
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('id', id);
+          line.setAttribute('x1', '120');
+          line.setAttribute('y1', '120');
+          line.setAttribute('x2', '120');
+          line.setAttribute('y2', String(120 - len));
+          line.setAttribute('stroke', color);
+          line.setAttribute('stroke-width', String(width));
+          line.setAttribute('stroke-linecap', 'round');
+          svgEl.appendChild(line);
+          return line;
+        };
+
+        makeHand(mode + '-hour', 5.5, 54, 'var(--ink)');
+        makeHand(mode + '-min', 3.8, 78, 'var(--ink)');
+        makeHand(mode + '-sec', 2, 92, 'var(--second-hand)');
+
+        const cap = document.createElementNS(ns, 'circle');
+        cap.setAttribute('cx', '120');
+        cap.setAttribute('cy', '120');
+        cap.setAttribute('r', '5.5');
+        cap.setAttribute('fill', 'var(--second-hand)');
+        svgEl.appendChild(cap);
+      }
+
+      function setHandAngle(id, deg) {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('transform', `rotate(${deg} 120 120)`);
+      }
+
+      function renderAllClockFaces() {
+        buildClockSvg(document.getElementById('mainAnalogSvg'), 'clock');
+        buildClockSvg(document.getElementById('timerAnalogSvg'), 'timer');
+        buildClockSvg(document.getElementById('swAnalogSvg'), 'sw');
+      }
+
+      /* ========================
+         4. CLOCK & DISPLAY MODES
+      ======================== */
+      let clockDisplayMode = 'both'; // 'both' | 'analog' | 'digital'
+      let hourFormat = 24;
+
+      function applyClockDisplayMode() {
+        const pairs = [
+          ['mainAnalogWrap', 'mainDigitalWrap'],
+          ['timerAnalogWrap', 'timerDigitalWrap'],
+          ['swAnalogWrap', 'swDigitalWrap']
+        ];
+        pairs.forEach(([aId, dId]) => {
+          const aEl = document.getElementById(aId);
+          const dEl = document.getElementById(dId);
+          aEl.style.display = (clockDisplayMode === 'digital') ? 'none' : 'flex';
+          dEl.style.display = (clockDisplayMode === 'analog') ? 'none' : 'flex';
+        });
+      }
+
+      const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local';
+      document.getElementById('localTzLabel').textContent = `เขตเวลาเครื่อง: ${localTz}`;
+
+      function updateMainClock() {
+        const now = new Date();
+        const ms = now.getMilliseconds();
+        const s = now.getSeconds();
+        const m = now.getMinutes();
+        const h = now.getHours();
+
+        const secDeg = designState.sweep === 'sweep' ? (s + ms / 1000) * 6 : s * 6;
+        const minDeg = (m + s / 60) * 6;
+        const hrDeg = ((h % 12) + m / 60) * 30;
+
+        setHandAngle('clock-sec', secDeg);
+        setHandAngle('clock-min', minDeg);
+        setHandAngle('clock-hour', hrDeg);
+
+        const pad = n => String(n).padStart(2, '0');
+        let displayH = h;
+        let suffix = '';
+        if (hourFormat === 12) {
+          suffix = h >= 12 ? ' PM' : ' AM';
+          displayH = h % 12 || 12;
+        }
+        document.getElementById('mainDigitalTime').textContent = `${pad(displayH)}:${pad(m)}:${pad(s)}${suffix}`;
+
+        const dateStr = new Intl.DateTimeFormat('th-TH', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        }).format(now);
+        document.getElementById('mainDigitalDate').textContent = dateStr;
+      }
+
+      /* ========================
+         5. TIMER (COUNTDOWN)
+      ======================== */
+      let timerTotalMs = 25 * 60 * 1000;
+      let timerRemainingMs = timerTotalMs;
+      let timerRunning = false;
+      let timerEndTime = 0;
+
+      function formatHMS(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        const pad = n => String(n).padStart(2, '0');
+        return { h, m, s, text: `${pad(h)}:${pad(m)}:${pad(s)}` };
+      }
+
+      function syncTimerUI() {
+        const { h, m, s, text } = formatHMS(timerRemainingMs);
+        document.getElementById('timerDisplay').textContent = text;
+
+        const pct = timerTotalMs > 0 ? ((timerTotalMs - timerRemainingMs) / timerTotalMs) * 100 : 0;
+        document.getElementById('timerProgress').style.width = `${Math.min(100, Math.max(0, pct))}%`;
+
+        // Analog hands represent remaining time
+        const secVal = (timerRemainingMs / 1000) % 60;
+        const minVal = (timerRemainingMs / 60000) % 60;
+        const hrVal = (timerRemainingMs / 3600000) % 12;
+        setHandAngle('timer-sec', secVal * 6);
+        setHandAngle('timer-min', minVal * 6);
+        setHandAngle('timer-hour', hrVal * 30);
+
+        if (!timerRunning) {
+          document.getElementById('timerH').value = h;
+          document.getElementById('timerM').value = m;
+          document.getElementById('timerS').value = s;
+        }
+      }
+
+      function readTimerInputs() {
+        const h = Math.max(0, parseInt(document.getElementById('timerH').value || '0', 10));
+        const m = Math.max(0, Math.min(59, parseInt(document.getElementById('timerM').value || '0', 10)));
+        const s = Math.max(0, Math.min(59, parseInt(document.getElementById('timerS').value || '0', 10)));
+        timerTotalMs = (h * 3600 + m * 60 + s) * 1000;
+        timerRemainingMs = timerTotalMs;
+        syncTimerUI();
+      }
+
+      ['timerH', 'timerM', 'timerS'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          if (!timerRunning) readTimerInputs();
+        });
+      });
+
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          timerRunning = false;
+          document.getElementById('timerStartBtn').textContent = '▶ เริ่มนับถอยหลัง';
+          const [h, m, s] = btn.dataset.preset.split(',').map(Number);
+          timerTotalMs = (h * 3600 + m * 60 + s) * 1000;
+          timerRemainingMs = timerTotalMs;
+          syncTimerUI();
+        });
+      });
+
+      document.getElementById('timerStartBtn').addEventListener('click', () => {
+        ensureAudioCtx();
+        if (timerRunning) {
+          timerRemainingMs = Math.max(0, timerEndTime - Date.now());
+          timerRunning = false;
+          document.getElementById('timerStartBtn').textContent = '▶ ทำต่อ';
+        } else {
+          if (timerRemainingMs <= 0) readTimerInputs();
+          if (timerRemainingMs <= 0) return;
+          timerEndTime = Date.now() + timerRemainingMs;
+          timerRunning = true;
+          document.getElementById('timerStartBtn').textContent = '⏸ หยุดชั่วคราว';
+        }
+      });
+
+      document.getElementById('timerResetBtn').addEventListener('click', () => {
+        timerRunning = false;
+        timerRemainingMs = timerTotalMs;
+        document.getElementById('timerStartBtn').textContent = '▶ เริ่มนับถอยหลัง';
+        syncTimerUI();
+      });
+
+      /* ========================
+         6. STOPWATCH
+      ======================== */
+      let swRunning = false;
+      let swElapsedMs = 0;
+      let swLastStart = 0;
+      let swLaps = [];
+
+      function formatStopwatch(ms) {
+        const totalCs = Math.floor(ms / 10);
+        const cs = totalCs % 100;
+        const totalS = Math.floor(totalCs / 100);
+        const s = totalS % 60;
+        const m = Math.floor(totalS / 60) % 60;
+        const h = Math.floor(totalS / 3600);
+        const pad = n => String(n).padStart(2, '0');
+        return {
+          main: `${pad(h)}:${pad(m)}:${pad(s)}`,
+          ms: `.${pad(cs)}`
+        };
+      }
+
+      function updateStopwatchUI(currentMs) {
+        const fmt = formatStopwatch(currentMs);
+        document.getElementById('swDisplay').innerHTML = `${fmt.main}<span class="digital-ms">${fmt.ms}</span>`;
+
+        const secVal = (currentMs / 1000) % 60;
+        const minVal = (currentMs / 60000) % 60;
+        const hrVal = (currentMs / 3600000) % 12;
+        setHandAngle('sw-sec', secVal * 6);
+        setHandAngle('sw-min', minVal * 6);
+        setHandAngle('sw-hour', hrVal * 30);
+      }
+
+      function renderLaps() {
+        const wrap = document.getElementById('lapContainer');
+        if (swLaps.length === 0) {
+          wrap.innerHTML = '<div class="empty-state">ยังไม่มีรายการบันทึก Lap — กด "บันทึก Lap" ขณะจับเวลา</div>';
+          return;
+        }
+        let rows = '';
+        swLaps.slice().reverse().forEach(lap => {
+          const splitFmt = formatStopwatch(lap.split);
+          const totalFmt = formatStopwatch(lap.total);
+          rows += `
+            <tr>
+              <td>#${lap.index}</td>
+              <td class="num">${splitFmt.main}${splitFmt.ms}</td>
+              <td class="num">${totalFmt.main}${totalFmt.ms}</td>
+            </tr>
+          `;
+        });
+        wrap.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>รอบ (Lap)</th>
+                  <th class="num">เวลาต่อรอบ (Split)</th>
+                  <th class="num">เวลารวม</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      document.getElementById('swStartBtn').addEventListener('click', () => {
+        if (swRunning) {
+          swElapsedMs += Date.now() - swLastStart;
+          swRunning = false;
+          document.getElementById('swStartBtn').textContent = '▶ ทำต่อ';
+          document.getElementById('swLapBtn').disabled = true;
+        } else {
+          swLastStart = Date.now();
+          swRunning = true;
+          document.getElementById('swStartBtn').textContent = '⏸ หยุด';
+          document.getElementById('swLapBtn').disabled = false;
+        }
+      });
+
+      document.getElementById('swLapBtn').addEventListener('click', () => {
+        if (!swRunning) return;
+        const total = swElapsedMs + (Date.now() - swLastStart);
+        const prevTotal = swLaps.length ? swLaps[swLaps.length - 1].total : 0;
+        swLaps.push({
+          index: swLaps.length + 1,
+          split: total - prevTotal,
+          total
+        });
+        renderLaps();
+      });
+
+      document.getElementById('swResetBtn').addEventListener('click', () => {
+        swRunning = false;
+        swElapsedMs = 0;
+        swLaps = [];
+        document.getElementById('swStartBtn').textContent = '▶ เริ่ม';
+        document.getElementById('swLapBtn').disabled = true;
+        updateStopwatchUI(0);
+        renderLaps();
+      });
+
+      /* ========================
+         7. ALARMS & INTERVAL ALERTS
+      ======================== */
+      let alarms = []; // { id, time, label, sound, enabled, lastTriggeredKey }
+      let intervals = []; // { id, value, unit, ms, label, sound, active, nextAt }
+
+      function showAlertModal(title, sub) {
+        document.getElementById('alertModalTitle').textContent = title;
+        document.getElementById('alertModalSub').textContent = sub;
+        document.getElementById('alertModal').classList.add('show');
+      }
+
+      document.getElementById('dismissAlertBtn').addEventListener('click', () => {
+        document.getElementById('alertModal').classList.remove('show');
+      });
+
+      function renderAlarms() {
+        const list = document.getElementById('alarmList');
+        if (alarms.length === 0) {
+          list.innerHTML = '<div class="empty-state">ยังไม่มีนาฬิกาปลุก — เพิ่มเวลาปลุกด้านบน</div>';
+          return;
+        }
+        list.innerHTML = '';
+        alarms.forEach(a => {
+          const soundName = [...BUILTIN_SOUNDS, ...customSounds].find(s => s.id === a.sound)?.name || a.sound;
+          const item = document.createElement('div');
+          item.className = 'list-item';
+          item.innerHTML = `
+            <div class="list-item-main">
+              <div class="list-item-title">${a.time}</div>
+              <div class="list-item-sub">${a.label || 'นาฬิกาปลุก'} • 🔊 ${soundName}</div>
+            </div>
+            <div class="list-item-actions">
+              <label class="switch" title="เปิด/ปิด">
+                <input type="checkbox" ${a.enabled ? 'checked' : ''} />
+                <span class="slider"></span>
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm">ลบ</button>
+            </div>
+          `;
+          item.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
+            a.enabled = e.target.checked;
+          });
+          item.querySelector('button').addEventListener('click', () => {
+            alarms = alarms.filter(x => x.id !== a.id);
+            renderAlarms();
+          });
+          list.appendChild(item);
+        });
+      }
+
+      document.getElementById('alarmForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        ensureAudioCtx();
+        const time = document.getElementById('alarmTime').value;
+        if (!time) return;
+        const label = document.getElementById('alarmLabel').value.trim();
+        const sound = document.getElementById('alarmSound').value;
+        alarms.push({
+          id: Date.now() + Math.random(),
+          time,
+          label,
+          sound,
+          enabled: true,
+          lastTriggeredKey: ''
+        });
+        document.getElementById('alarmLabel').value = '';
+        renderAlarms();
+      });
+
+      function unitLabelThai(unit) {
+        if (unit === 'hours') return 'ชั่วโมง';
+        if (unit === 'minutes') return 'นาที';
+        if (unit === 'seconds') return 'วินาที';
+        return 'BPM (แบบเมโทรนอม)';
+      }
+
+      function computeIntervalMs(val, unit) {
+        if (unit === 'hours') return val * 3600 * 1000;
+        if (unit === 'minutes') return val * 60 * 1000;
+        if (unit === 'seconds') return val * 1000;
+        return Math.max(200, Math.round(60000 / val)); // bpm
+      }
+
+      function renderIntervals() {
+        const list = document.getElementById('intervalList');
+        if (intervals.length === 0) {
+          list.innerHTML = '<div class="empty-state">ยังไม่มีการแจ้งเตือนตามช่วงเวลา — เพิ่มด้านบนได้ทั้งรายชั่วโมง นาที วินาที หรือแบบเมโทรนอม</div>';
+          return;
+        }
+        list.innerHTML = '';
+        intervals.forEach(iv => {
+          const soundName = [...BUILTIN_SOUNDS, ...customSounds].find(s => s.id === iv.sound)?.name || iv.sound;
+          const item = document.createElement('div');
+          item.className = 'list-item';
+          item.innerHTML = `
+            <div class="list-item-main">
+              <div class="list-item-title">ทุกๆ ${iv.value} ${unitLabelThai(iv.unit)}</div>
+              <div class="list-item-sub">${iv.label || 'แจ้งเตือนอัตโนมัติ'} • 🔊 ${soundName}</div>
+            </div>
+            <div class="list-item-actions">
+              <button type="button" class="btn ${iv.active ? 'btn-primary' : 'btn-secondary'} btn-sm toggle-iv">
+                ${iv.active ? '⏸ ทำงานอยู่' : '▶ เริ่ม'}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm del-iv">ลบ</button>
+            </div>
+          `;
+          item.querySelector('.toggle-iv').addEventListener('click', () => {
+            ensureAudioCtx();
+            iv.active = !iv.active;
+            if (iv.active) iv.nextAt = Date.now() + iv.ms;
+            renderIntervals();
+          });
+          item.querySelector('.del-iv').addEventListener('click', () => {
+            intervals = intervals.filter(x => x.id !== iv.id);
+            renderIntervals();
+          });
+          list.appendChild(item);
+        });
+      }
+
+      document.getElementById('intervalForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        ensureAudioCtx();
+        const value = Math.max(1, parseInt(document.getElementById('intervalValue').value || '1', 10));
+        const unit = document.getElementById('intervalUnit').value;
+        const label = document.getElementById('intervalLabel').value.trim();
+        const sound = document.getElementById('intervalSound').value;
+        const ms = computeIntervalMs(value, unit);
+        intervals.push({
+          id: Date.now() + Math.random(),
+          value,
+          unit,
+          ms,
+          label,
+          sound,
+          active: true,
+          nextAt: Date.now() + ms
+        });
+        document.getElementById('intervalLabel').value = '';
+        renderIntervals();
+      });
+
+      /* ========================
+         8. METRONOME
+      ======================== */
+      let metroRunning = false;
+      let metroBpm = 100;
+      let metroBeatsPerBar = 4;
+      let metroCurrentBeat = 0;
+      let metroTimerId = null;
+      let tapTimes = [];
+
+      function renderMetroDots() {
+        const wrap = document.getElementById('metroDots');
+        wrap.innerHTML = '';
+        for (let i = 0; i < metroBeatsPerBar; i++) {
+          const dot = document.createElement('div');
+          dot.className = 'beat-dot' + (i === 0 ? ' accent' : '');
+          wrap.appendChild(dot);
+        }
+      }
+
+      function setMetroBpm(val) {
+        metroBpm = Math.max(30, Math.min(240, val));
+        document.getElementById('metroBpmVal').textContent = metroBpm;
+        document.getElementById('metroSlider').value = metroBpm;
+        if (metroRunning) {
+          clearInterval(metroTimerId);
+          startMetroLoop();
+        }
+      }
+
+      function tickMetro() {
+        const dots = document.querySelectorAll('#metroDots .beat-dot');
+        dots.forEach((d, idx) => d.classList.toggle('active', idx === metroCurrentBeat));
+        const accent = document.getElementById('metroAccent').checked && metroCurrentBeat === 0;
+        const sound = document.getElementById('metroSoundSelect').value;
+        playSound(sound, accent);
+        metroCurrentBeat = (metroCurrentBeat + 1) % metroBeatsPerBar;
+      }
+
+      function startMetroLoop() {
+        const intervalMs = Math.round(60000 / metroBpm);
+        tickMetro();
+        metroTimerId = setInterval(tickMetro, intervalMs);
+      }
+
+      document.getElementById('metroToggleBtn').addEventListener('click', () => {
+        ensureAudioCtx();
+        if (metroRunning) {
+          clearInterval(metroTimerId);
+          metroRunning = false;
+          metroCurrentBeat = 0;
+          document.querySelectorAll('#metroDots .beat-dot').forEach(d => d.classList.remove('active'));
+          document.getElementById('metroToggleBtn').textContent = '▶ เริ่มเมโทรนอม';
+        } else {
+          metroRunning = true;
+          metroCurrentBeat = 0;
+          document.getElementById('metroToggleBtn').textContent = '⏹ หยุดเมโทรนอม';
+          startMetroLoop();
+        }
+      });
+
+      document.getElementById('metroSlider').addEventListener('input', e => setMetroBpm(parseInt(e.target.value, 10)));
+      document.getElementById('metroMinus5').addEventListener('click', () => setMetroBpm(metroBpm - 5));
+      document.getElementById('metroMinus1').addEventListener('click', () => setMetroBpm(metroBpm - 1));
+      document.getElementById('metroPlus1').addEventListener('click', () => setMetroBpm(metroBpm + 1));
+      document.getElementById('metroPlus5').addEventListener('click', () => setMetroBpm(metroBpm + 5));
+
+      document.getElementById('metroBeats').addEventListener('change', (e) => {
+        metroBeatsPerBar = parseInt(e.target.value, 10);
+        metroCurrentBeat = 0;
+        renderMetroDots();
+      });
+
+      document.getElementById('metroTapBtn').addEventListener('click', () => {
+        const now = Date.now();
+        if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) {
+          tapTimes = [];
+        }
+        tapTimes.push(now);
+        if (tapTimes.length >= 2) {
+          const diffs = [];
+          for (let i = 1; i < tapTimes.length; i++) diffs.push(tapTimes[i] - tapTimes[i - 1]);
+          const avg = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+          setMetroBpm(Math.round(60000 / avg));
+        }
+      });
+
+      /* ========================
+         9. WORLD CLOCK
+      ======================== */
+      const MAJOR_CITIES = [
+        { city: 'กรุงเทพมหานคร', country: 'ไทย', tz: 'Asia/Bangkok' },
+        { city: 'โตเกียว', country: 'ญี่ปุ่น', tz: 'Asia/Tokyo' },
+        { city: 'โซล', country: 'เกาหลีใต้', tz: 'Asia/Seoul' },
+        { city: 'สิงคโปร์', country: 'สิงคโปร์', tz: 'Asia/Singapore' },
+        { city: 'ฮ่องกง', country: 'จีน', tz: 'Asia/Hong_Kong' },
+        { city: 'ดูไบ', country: 'สหรัฐอาหรับเอมิเรตส์', tz: 'Asia/Dubai' },
+        { city: 'ลอนดอน', country: 'สหราชอาณาจักร', tz: 'Europe/London' },
+        { city: 'ปารีส', country: 'ฝรั่งเศส', tz: 'Europe/Paris' },
+        { city: 'ซูริค', country: 'สวิตเซอร์แลนด์', tz: 'Europe/Zurich' },
+        { city: 'นิวยอร์ก', country: 'สหรัฐอเมริกา', tz: 'America/New_York' },
+        { city: 'ลอสแอนเจลิส', country: 'สหรัฐอเมริกา', tz: 'America/Los_Angeles' },
+        { city: 'ซิดนีย์', country: 'ออสเตรเลีย', tz: 'Australia/Sydney' }
+      ];
+
+      let selectedCities = ['Asia/Bangkok', 'Asia/Tokyo', 'Europe/London', 'America/New_York', 'Australia/Sydney'];
+
+      function populateWorldCitySelect() {
+        const sel = document.getElementById('worldCitySelect');
+        sel.innerHTML = '';
+        MAJOR_CITIES.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.tz;
+          opt.textContent = `${c.city} (${c.country})`;
+          sel.appendChild(opt);
+        });
+      }
+
+      function getTzOffsetHours(tz, date) {
+        const utcDate = new Date(date.toLocaleString('en-US', { timeZone: 'UTC' }));
+        const tzDate = new Date(date.toLocaleString('en-US', { timeZone: tz }));
+        const localDate = new Date(date.toLocaleString('en-US'));
+        const diffHrs = Math.round((tzDate - localDate) / 3600000 * 2) / 2;
+        if (diffHrs === 0) return 'เวลาเดียวกับเครื่อง';
+        return (diffHrs > 0 ? `+${diffHrs}` : `${diffHrs}`) + ' ชม.';
+      }
+
+      function renderWorldClocks() {
+        const grid = document.getElementById('worldClockGrid');
+        const now = new Date();
+        grid.innerHTML = '';
+
+        selectedCities.forEach(tz => {
+          const info = MAJOR_CITIES.find(c => c.tz === tz) || { city: tz, country: '', tz };
+          const timeStr = new Intl.DateTimeFormat('th-TH', {
+            timeZone: tz,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: hourFormat === 12
+          }).format(now);
+
+          const dateStr = new Intl.DateTimeFormat('th-TH', {
+            timeZone: tz,
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short'
+          }).format(now);
+
+          const hrNum = parseInt(new Intl.DateTimeFormat('en-US', {
+            timeZone: tz,
+            hour: 'numeric',
+            hour12: false
+          }).format(now), 10);
+          const isDay = hrNum >= 6 && hrNum < 18;
+
+          const card = document.createElement('div');
+          card.className = 'world-card';
+          card.innerHTML = `
+            <div class="world-card-top">
+              <div>
+                <div class="world-city">${isDay ? '☀️' : '🌙'} ${info.city}</div>
+                <div class="world-country">${info.country}</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" title="ลบเมืองนี้" style="padding:4px 8px;">✕</button>
+            </div>
+            <div class="world-time">${timeStr}</div>
+            <div class="world-meta">
+              <span>${dateStr}</span>
+              <span>${getTzOffsetHours(tz, now)}</span>
+            </div>
+          `;
+          card.querySelector('button').addEventListener('click', () => {
+            selectedCities = selectedCities.filter(x => x !== tz);
+            renderWorldClocks();
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      document.getElementById('addWorldCityBtn').addEventListener('click', () => {
+        const tz = document.getElementById('worldCitySelect').value;
+        if (tz && !selectedCities.includes(tz)) {
+          selectedCities.push(tz);
+          renderWorldClocks();
+        }
+      });
+
+      /* ========================
+         10. MAIN LOOP (ANIMATION & SCHEDULER)
+      ======================== */
+      let lastSecondTick = -1;
+
+      function mainLoop() {
+        const now = new Date();
+        const nowMs = now.getTime();
+
+        // Main Clock
+        updateMainClock();
+
+        // Timer
+        if (timerRunning) {
+          timerRemainingMs = Math.max(0, timerEndTime - nowMs);
+          syncTimerUI();
+          if (timerRemainingMs <= 0) {
+            timerRunning = false;
+            document.getElementById('timerStartBtn').textContent = '▶ เริ่มนับถอยหลัง';
+            const sound = document.getElementById('timerSoundSelect').value;
+            playSound(sound, true);
+            showAlertModal('⏳ ครบกำหนดเวลาแล้ว!', 'ตัวตั้งเวลานับถอยหลังทำงานเสร็จสิ้น');
+          }
+        }
+
+        // Stopwatch
+        if (swRunning) {
+          updateStopwatchUI(swElapsedMs + (nowMs - swLastStart));
+        }
+
+        // Interval Alerts
+        intervals.forEach(iv => {
+          if (iv.active && nowMs >= iv.nextAt) {
+            playSound(iv.sound, false);
+            if (iv.unit !== 'bpm' && iv.ms >= 5000) {
+              showAlertModal(`🔔 แจ้งเตือนทุก ${iv.value} ${unitLabelThai(iv.unit)}`, iv.label || 'ถึงเวลาพักหรือทำกิจกรรมตามรอบแล้ว');
+            }
+            iv.nextAt = nowMs + iv.ms;
+          }
+        });
+
+        // Per-second checks (Alarms + World Clock)
+        const sec = now.getSeconds();
+        if (sec !== lastSecondTick) {
+          lastSecondTick = sec;
+          if (document.getElementById('tab-world').classList.contains('active')) {
+            renderWorldClocks();
+          }
+
+          const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const dayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${hhmm}`;
+          alarms.forEach(a => {
+            if (a.enabled && a.time === hhmm && a.lastTriggeredKey !== dayKey) {
+              a.lastTriggeredKey = dayKey;
+              playSound(a.sound, true);
+              showAlertModal(`⏰ นาฬิกาปลุก ${a.time}`, a.label || 'ถึงเวลาที่ตั้งปลุกไว้แล้ว');
+            }
+          });
+        }
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      /* ========================
+         11. UI EVENT WIRING
+      ======================== */
+      // Tabs
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+          if (tab.dataset.tab === 'world') renderWorldClocks();
+        });
+      });
+
+      // Clock Display Mode
+      document.querySelectorAll('[data-clock-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-clock-mode]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          clockDisplayMode = btn.dataset.clockMode;
+          applyClockDisplayMode();
+        });
+      });
+
+      // Hour Format
+      document.querySelectorAll('[data-hour-format]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-hour-format]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          hourFormat = parseInt(btn.dataset.hourFormat, 10);
+          renderWorldClocks();
+        });
+      });
+
+      // Master Volume
+      document.getElementById('masterVolume').addEventListener('input', (e) => {
+        const v = parseInt(e.target.value, 10);
+        masterVolume = v / 100;
+        document.getElementById('volumeLabel').textContent = `${v}%`;
+      });
+
+      // Drawer
+      const drawer = document.getElementById('customDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      const toggleDrawer = (open) => {
+        drawer.classList.toggle('open', open);
+        backdrop.classList.toggle('open', open);
+      };
+      document.getElementById('openDrawerBtn').addEventListener('click', () => toggleDrawer(true));
+      document.getElementById('closeDrawerBtn').addEventListener('click', () => toggleDrawer(false));
+      backdrop.addEventListener('click', () => toggleDrawer(false));
+
+      // Custom Colors & Style Controls
+      const bindColor = (id, key) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          designState.templateId = 'custom';
+          designState[key] = e.target.value;
+          if (key === 'bg') designState.gradient = 'none';
+          applyDesign();
+        });
+      };
+      bindColor('colBg', 'bg');
+      bindColor('colSurface', 'surface');
+      bindColor('colBrand', 'brand');
+      bindColor('colInk', 'ink');
+      bindColor('colSecond', 'second');
+
+      document.getElementById('fontSelect').addEventListener('change', (e) => {
+        designState.font = e.target.value;
+        applyDesign();
+      });
+      document.getElementById('dialStyleSelect').addEventListener('change', (e) => {
+        designState.dial = e.target.value;
+        applyDesign();
+      });
+      document.getElementById('sweepSelect').addEventListener('change', (e) => {
+        designState.sweep = e.target.value;
+        applyDesign();
+      });
+      document.getElementById('clockSizeRange').addEventListener('input', (e) => {
+        designState.clockSize = parseInt(e.target.value, 10);
+        applyDesign();
+      });
+      document.getElementById('radiusRange').addEventListener('input', (e) => {
+        designState.radius = parseInt(e.target.value, 10);
+        applyDesign();
+      });
+
+      // Sound Test & Custom Upload
+      document.getElementById('testSoundBtn').addEventListener('click', () => {
+        ensureAudioCtx();
+        playSound(document.getElementById('previewSoundSelect').value, true);
+      });
+
+      document.getElementById('customAudioInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const id = 'custom_' + Date.now();
+        customSounds.push({ id, name: `🎵 ${file.name}`, url });
+        populateSoundSelects();
+        document.getElementById('previewSoundSelect').value = id;
+        ensureAudioCtx();
+        playSound(id, true);
+      });
+
+      /* ========================
+         12. INITIALIZE APP
+      ======================== */
+      populateSoundSelects();
+      populateWorldCitySelect();
+      applyDesign();
+      applyClockDisplayMode();
+      syncTimerUI();
+      updateStopwatchUI(0);
+      renderAlarms();
+      renderIntervals();
+      renderMetroDots();
+      renderWorldClocks();
+      requestAnimationFrame(mainLoop);
+    })();
+  </script>
+</body>
+</html>
