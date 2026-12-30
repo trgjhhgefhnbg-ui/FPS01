@@ -28,7 +28,7 @@
       --font-display: var(--font-main);
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; min-height: 100%; }
     body {
       font-family: var(--font-main);
@@ -38,16 +38,26 @@
       background-attachment: fixed;
       line-height: 1.5;
       transition: background-color 0.25s ease, color 0.25s ease;
+      touch-action: manipulation;
+    }
+
+    body.pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      overflow-y: auto;
+      background-color: var(--bg);
+      background-image: var(--bg-gradient);
     }
 
     /* Layout Shell */
     .app-shell {
       max-width: 1220px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
     @media (min-width: 768px) {
       .app-shell { padding: 24px; gap: 20px; }
@@ -123,6 +133,7 @@
       font-family: inherit;
       font-size: 14px;
       font-weight: 600;
+      min-height: 44px;
       padding: 9px 16px;
       border-radius: 10px;
       border: 1px solid transparent;
@@ -131,6 +142,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      touch-action: manipulation;
       transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
     .btn:active { transform: scale(0.98); }
@@ -141,7 +153,7 @@
     .btn-secondary:hover { border-color: var(--muted); }
     .btn-danger { background: var(--danger); color: #ffffff; }
     .btn-danger:hover { opacity: 0.92; }
-    .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 8px; }
     .btn-icon { padding: 8px; border-radius: 10px; }
 
     /* Navigation Tabs */
@@ -667,6 +679,67 @@
     @media (min-width: 900px) {
       .two-col { grid-template-columns: 1fr 1fr; }
     }
+
+    .sub-panel {
+      margin-top: 20px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-alt);
+    }
+    .sub-panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chime-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .chime-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chime-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .day-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .day-pill {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .day-pill.active {
+      background: var(--brand);
+      color: var(--brand-ink);
+      border-color: var(--brand);
+    }
   </style>
 </head>
 <body>
@@ -694,6 +767,7 @@
           <span id="volumeLabel">75%</span>
         </div>
 
+        <button type="button" class="btn btn-secondary btn-sm" id="fullscreenBtn" title="โหมดเต็มจอ (เหมาะสำหรับแท็บเล็ต/มือถือ)">⛶ เต็มจอ</button>
         <button type="button" class="btn btn-secondary btn-sm" id="openDrawerBtn">🎨 ตกแต่ง &amp; แม่แบบ</button>
       </div>
     </header>
@@ -731,6 +805,60 @@
           <div class="digital-date" id="mainDigitalDate">-</div>
         </div>
       </div>
+
+      <!-- Realistic Clock Chimes (Per Second / Minute / Hour) -->
+      <div class="sub-panel">
+        <div class="sub-panel-title">
+          <span>🔊 เสียงนาฬิกาสมจริง (รายวินาที / รายนาที / รายชั่วโมง)</span>
+          <span style="font-size:12px; font-weight:500; color:var(--muted);">เปิด-ปิดและเลือกเสียงได้อิสระ ทั้งแบบเข็มและดิจิตัล</span>
+        </div>
+        <div class="chime-row">
+          <div class="chime-card">
+            <div class="chime-card-top">
+              <span>⏱ เสียงเดินทุกวินาที</span>
+              <label class="switch" title="เปิด/ปิดเสียงเดินทุกวินาที">
+                <input type="checkbox" id="chimeSecEnabled" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <select id="chimeSecSound" aria-label="เสียงเดินทุกวินาที"></select>
+              <button type="button" class="btn btn-secondary btn-sm" id="testChimeSec" title="ทดลองฟัง">▶</button>
+            </div>
+          </div>
+
+          <div class="chime-card">
+            <div class="chime-card-top">
+              <span>🔔 เสียงเตือนทุกนาที (:00)</span>
+              <label class="switch" title="เปิด/ปิดเสียงเตือนทุกนาที">
+                <input type="checkbox" id="chimeMinEnabled" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <select id="chimeMinSound" aria-label="เสียงเตือนทุกนาที"></select>
+              <button type="button" class="btn btn-secondary btn-sm" id="testChimeMin" title="ทดลองฟัง">▶</button>
+            </div>
+          </div>
+
+          <div class="chime-card">
+            <div class="chime-card-top">
+              <span>🕰 เสียงตีบอกชั่วโมง (:00:00)</span>
+              <label class="switch" title="เปิด/ปิดเสียงตีบอกชั่วโมง">
+                <input type="checkbox" id="chimeHourEnabled" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <select id="chimeHourSound" aria-label="เสียงตีบอกชั่วโมง"></select>
+              <button type="button" class="btn btn-secondary btn-sm" id="testChimeHour" title="ทดลองฟัง">▶</button>
+            </div>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer;">
+              <input type="checkbox" id="chimeHourCount" checked /> ตีตามจำนวนชั่วโมง (1–12 ครั้ง)
+            </label>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 2. TIMER TAB -->
@@ -751,6 +879,10 @@
         <button type="button" class="btn btn-secondary btn-sm" data-preset="0,25,0">Pomodoro 25 นาที</button>
         <button type="button" class="btn btn-secondary btn-sm" data-preset="0,45,0">อ่านหนังสือ 45 นาที</button>
         <button type="button" class="btn btn-secondary btn-sm" data-preset="1,0,0">1 ชั่วโมง</button>
+      </div>
+
+      <div style="text-align:center; margin-bottom:8px;">
+        <span class="badge badge-brand" id="timerPhaseBadge">⏳ นับถอยหลังปกติ</span>
       </div>
 
       <div class="clock-stage">
@@ -780,6 +912,44 @@
             <button type="button" class="btn btn-primary" id="timerStartBtn">▶ เริ่มนับถอยหลัง</button>
             <button type="button" class="btn btn-secondary" id="timerResetBtn">↺ รีเซ็ต</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Auto Work-Break Cycle Panel -->
+      <div class="sub-panel">
+        <div class="sub-panel-title">
+          <span>🔄 ระบบจับเวลาทำงาน-พัก อัตโนมัติ (วนลูปรันใหม่)</span>
+          <label class="switch" title="เปิด/ปิดโหมดวนลูปทำงาน-พัก">
+            <input type="checkbox" id="cycleEnabled" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <p style="font-size:13px; color:var(--muted); margin:0 0 12px;">
+          ตั้งรอบทำงาน/อ่านหนังสือ → แจ้งเตือนและจับเวลาพักอัตโนมัติ → จบพักแล้วรันรอบใหม่อัตโนมัติ (เช่น ทำงาน 60 นาที พัก 10 นาที หรือ 25/5 นาที)
+        </p>
+        <div class="form-grid">
+          <div class="field">
+            <label for="cycleWorkMin">เวลาทำงาน/กิจกรรม (นาที)</label>
+            <input type="number" id="cycleWorkMin" class="input" min="1" max="360" value="60" />
+          </div>
+          <div class="field">
+            <label for="cycleBreakMin">เวลาพัก (นาที)</label>
+            <input type="number" id="cycleBreakMin" class="input" min="1" max="120" value="10" />
+          </div>
+          <div class="field">
+            <label for="cycleLoops">จำนวนรอบ (0 = วนไม่จำกัด)</label>
+            <input type="number" id="cycleLoops" class="input" min="0" max="99" value="0" />
+          </div>
+          <div class="field">
+            <label for="cycleBreakSound">เสียงเตือนเมื่อจบพัก (เริ่มรอบใหม่)</label>
+            <select id="cycleBreakSound"></select>
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="cycleAutoNext" checked /> รันช่วงถัดไปอัตโนมัติทันทีเมื่อหมดเวลา
+          </label>
+          <button type="button" class="btn btn-secondary btn-sm" id="applyCycleBtn">✓ ใช้ค่ารอบนี้เลย</button>
         </div>
       </div>
     </section>
@@ -819,8 +989,8 @@
         <div class="card">
           <div class="section-header">
             <div>
-              <h2 class="section-title">⏰ นาฬิกาปลุก</h2>
-              <p class="section-desc">ตั้งเวลาปลุกตามเวลาจริงของเครื่อง</p>
+              <h2 class="section-title">⏰ นาฬิกาปลุก &amp; กิจกรรมประจำวัน</h2>
+              <p class="section-desc">ตั้งเวลาปลุกหรือแจ้งเตือนกิจกรรมตามเวลาจริงของเครื่อง (แก้ไขได้)</p>
             </div>
           </div>
 
@@ -830,15 +1000,28 @@
               <input type="time" id="alarmTime" class="input" required />
             </div>
             <div class="field">
-              <label for="alarmLabel">ป้ายกำกับ</label>
+              <label for="alarmLabel">ป้ายกำกับ / กิจกรรม</label>
               <input type="text" id="alarmLabel" class="input" placeholder="เช่น อ่านหนังสือ, พักเบรก" />
             </div>
             <div class="field">
               <label for="alarmSound">เสียงปลุก</label>
               <select id="alarmSound"></select>
             </div>
-            <div class="field" style="justify-content:flex-end;">
-              <button type="submit" class="btn btn-primary">+ เพิ่มนาฬิกาปลุก</button>
+            <div class="field" style="grid-column: 1 / -1;">
+              <label>วันทำงาน (ไม่เลือก = ทุกวัน)</label>
+              <div class="day-pills" id="alarmDays">
+                <button type="button" class="day-pill active" data-day="1">จ.</button>
+                <button type="button" class="day-pill active" data-day="2">อ.</button>
+                <button type="button" class="day-pill active" data-day="3">พ.</button>
+                <button type="button" class="day-pill active" data-day="4">พฤ.</button>
+                <button type="button" class="day-pill active" data-day="5">ศ.</button>
+                <button type="button" class="day-pill active" data-day="6">ส.</button>
+                <button type="button" class="day-pill active" data-day="0">อา.</button>
+              </div>
+            </div>
+            <div class="field" style="grid-column: 1 / -1; display:flex; flex-direction:row; gap:8px;">
+              <button type="submit" class="btn btn-primary" id="alarmSubmitBtn" style="flex:1;">+ เพิ่มนาฬิกาปลุก</button>
+              <button type="button" class="btn btn-secondary" id="alarmCancelEditBtn" style="display:none;">ยกเลิก</button>
             </div>
           </form>
 
@@ -850,14 +1033,20 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">🔔 แจ้งเตือนตามช่วงเวลา</h2>
-              <p class="section-desc">ตั้งเตือนซ้ำรายชั่วโมง รายนาที รายวินาที หรือแบบเมโทรนอม</p>
+              <p class="section-desc">ตั้งเตือนซ้ำรายชั่วโมง นาที วินาที หรือแบบเมโทรนอม (แก้ไขได้)</p>
             </div>
+          </div>
+
+          <div class="preset-row" style="justify-content:flex-start; margin-bottom:12px;">
+            <button type="button" class="btn btn-secondary btn-sm" data-iv-quick="5,minutes,พักสายตา 5 นาที">ทุก 5 นาที</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-iv-quick="15,minutes,ดื่มน้ำ / ขยับตัว">ทุก 15 นาที</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-iv-quick="1,hours,แจ้งเตือนครบ 1 ชั่วโมง">ทุก 1 ชม.</button>
           </div>
 
           <form id="intervalForm" class="form-grid">
             <div class="field">
               <label for="intervalValue">ทุกๆ (จำนวน)</label>
-              <input type="number" id="intervalValue" class="input" min="1" max="3600" value="15" required />
+              <input type="number" id="intervalValue" class="input" min="1" max="3600" value="5" required />
             </div>
             <div class="field">
               <label for="intervalUnit">หน่วยเวลา</label>
@@ -876,8 +1065,9 @@
               <label for="intervalSound">เสียงแจ้งเตือน</label>
               <select id="intervalSound"></select>
             </div>
-            <div class="field" style="grid-column: 1 / -1;">
-              <button type="submit" class="btn btn-primary">+ เพิ่มการแจ้งเตือนอัตโนมัติ</button>
+            <div class="field" style="grid-column: 1 / -1; display:flex; flex-direction:row; gap:8px;">
+              <button type="submit" class="btn btn-primary" id="intervalSubmitBtn" style="flex:1;">+ เพิ่มการแจ้งเตือนอัตโนมัติ</button>
+              <button type="button" class="btn btn-secondary" id="intervalCancelEditBtn" style="display:none;">ยกเลิก</button>
             </div>
           </form>
 
@@ -1031,7 +1221,7 @@
       </div>
 
       <div>
-        <h3 style="margin:0 0 10px; font-size:14px; color:var(--muted);">🔊 ทดสอบ &amp; เพิ่มเสียงแจ้งเตือนเอง</h3>
+        <h3 style="margin:0 0 10px; font-size:14px; color:var(--muted);">🔊 ทดสอบ ปรับแต่ง &amp; เพิ่มเสียงแจ้งเตือนเอง</h3>
         <div class="form-grid">
           <div class="field">
             <label for="previewSoundSelect">เสียงแม่แบบที่มีให้</label>
@@ -1039,6 +1229,14 @@
           </div>
           <div class="field" style="justify-content:flex-end;">
             <button type="button" class="btn btn-secondary btn-sm" id="testSoundBtn">▶ ทดลองฟังเสียง</button>
+          </div>
+          <div class="field">
+            <label for="soundPitchRange">โทนเสียง / ความถี่ (<span id="soundPitchVal">1.0</span>x)</label>
+            <input type="range" id="soundPitchRange" min="0.5" max="1.8" step="0.05" value="1.0" style="accent-color: var(--brand);" />
+          </div>
+          <div class="field">
+            <label for="soundDurRange">ความยาวเสียง (<span id="soundDurVal">1.0</span>x)</label>
+            <input type="range" id="soundDurRange" min="0.4" max="2.0" step="0.1" value="1.0" style="accent-color: var(--brand);" />
           </div>
         </div>
         <div class="field" style="margin-top:10px;">
@@ -1068,11 +1266,17 @@
       ======================== */
       let audioCtx = null;
       let masterVolume = 0.75;
+      let soundPitch = 1.0;
+      let soundDuration = 1.0;
       const customSounds = []; // { id, name, url }
 
       const BUILTIN_SOUNDS = [
         { id: 'chime', name: 'กระดิ่งนุ่ม (Soft Chime)' },
         { id: 'bell', name: 'ระฆังคลาสสิก (Classic Bell)' },
+        { id: 'westminster', name: 'ระฆังบอกชั่วโมง (Hourly Chime)' },
+        { id: 'cuckoo', name: 'ระฆังคู่ / กุ๊กกู (Dual Chime)' },
+        { id: 'tick_mech', name: 'เสียงเข็มจักรกล (Mechanical Tick)' },
+        { id: 'tick_quartz', name: 'เสียงเข็มควอตซ์ (Quartz Tick)' },
         { id: 'digital', name: 'บี๊บดิจิตัล (Digital Beep)' },
         { id: 'marimba', name: 'มาริมบา (Gentle Marimba)' },
         { id: 'woodblock', name: 'เคาะไม้ (Woodblock)' },
@@ -1091,6 +1295,13 @@
         return audioCtx;
       }
 
+      // Unlock AudioContext on any touch/pointer/click for tablets & mobile
+      ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evt => {
+        document.addEventListener(evt, () => {
+          ensureAudioCtx();
+        }, { passive: true });
+      });
+
       function playSound(soundId, isAccent = false) {
         if (masterVolume <= 0) return;
 
@@ -1108,22 +1319,41 @@
         if (!ctx) return;
         const now = ctx.currentTime;
         const vol = masterVolume * (isAccent ? 1.0 : 0.75);
+        const p = soundPitch;
+        const d = soundDuration;
 
         const playTone = (freq, type, start, dur, gainVal) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = type;
-          osc.frequency.setValueAtTime(freq, start);
+          osc.frequency.setValueAtTime(freq * p, start);
           gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.exponentialRampToValueAtTime(Math.max(0.001, gainVal * vol), start + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.001, gainVal * vol), start + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur * d);
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start(start);
-          osc.stop(start + dur + 0.02);
+          osc.stop(start + dur * d + 0.02);
         };
 
         switch (soundId) {
+          case 'tick_mech':
+            playTone(1450, 'triangle', now, 0.028, 0.35);
+            playTone(420, 'sine', now, 0.02, 0.2);
+            break;
+          case 'tick_quartz':
+            playTone(2200, 'sine', now, 0.018, 0.22);
+            break;
+          case 'westminster':
+            playTone(659.25, 'sine', now, 0.45, 0.45);
+            playTone(587.33, 'sine', now + 0.25, 0.45, 0.45);
+            playTone(523.25, 'sine', now + 0.5, 0.45, 0.45);
+            playTone(392.00, 'triangle', now + 0.75, 0.85, 0.5);
+            break;
+          case 'cuckoo':
+            playTone(784, 'sine', now, 0.16, 0.5);
+            playTone(622.25, 'sine', now + 0.18, 0.28, 0.55);
+            break;
           case 'chime':
             playTone(isAccent ? 1046.5 : 880, 'sine', now, 0.7, 0.5);
             playTone(isAccent ? 1567.98 : 1318.5, 'sine', now + 0.08, 0.8, 0.35);
@@ -1158,7 +1388,19 @@
 
       function populateSoundSelects() {
         const all = [...BUILTIN_SOUNDS, ...customSounds];
-        const ids = ['timerSoundSelect', 'alarmSound', 'intervalSound', 'metroSoundSelect', 'previewSoundSelect'];
+        const defaults = {
+          metroSoundSelect: 'woodblock',
+          alarmSound: 'alarm',
+          chimeSecSound: 'tick_mech',
+          chimeMinSound: 'chime',
+          chimeHourSound: 'westminster',
+          cycleBreakSound: 'bell'
+        };
+        const ids = [
+          'timerSoundSelect', 'alarmSound', 'intervalSound',
+          'metroSoundSelect', 'previewSoundSelect',
+          'chimeSecSound', 'chimeMinSound', 'chimeHourSound', 'cycleBreakSound'
+        ];
         ids.forEach(selId => {
           const sel = document.getElementById(selId);
           if (!sel) return;
@@ -1172,10 +1414,8 @@
           });
           if (prev && all.some(s => s.id === prev)) {
             sel.value = prev;
-          } else if (selId === 'metroSoundSelect') {
-            sel.value = 'woodblock';
-          } else if (selId === 'alarmSound') {
-            sel.value = 'alarm';
+          } else if (defaults[selId]) {
+            sel.value = defaults[selId];
           }
         });
       }
@@ -1404,19 +1644,17 @@
               svgEl.appendChild(dot);
             }
           } else {
-            if (isHour || dial === 'ticks') {
-              const r1 = isHour ? 92 : 98;
-              const r2 = 103;
-              const line = document.createElementNS(ns, 'line');
-              line.setAttribute('x1', 120 + sin * r1);
-              line.setAttribute('y1', 120 - cos * r1);
-              line.setAttribute('x2', 120 + sin * r2);
-              line.setAttribute('y2', 120 - cos * r2);
-              line.setAttribute('stroke', isHour ? 'var(--ink)' : 'var(--muted)');
-              line.setAttribute('stroke-width', isHour ? '2.5' : '1');
-              line.setAttribute('stroke-linecap', 'round');
-              svgEl.appendChild(line);
-            }
+            const r1 = isHour ? 92 : 98;
+            const r2 = 103;
+            const line = document.createElementNS(ns, 'line');
+            line.setAttribute('x1', 120 + sin * r1);
+            line.setAttribute('y1', 120 - cos * r1);
+            line.setAttribute('x2', 120 + sin * r2);
+            line.setAttribute('y2', 120 - cos * r2);
+            line.setAttribute('stroke', isHour ? 'var(--ink)' : 'var(--muted)');
+            line.setAttribute('stroke-width', isHour ? '2.5' : '1.1');
+            line.setAttribute('stroke-linecap', 'round');
+            svgEl.appendChild(line);
             if (isHour && (dial === 'arabic' || dial === 'roman')) {
               const hrIdx = i / 5;
               const label = dial === 'roman' ? ROMAN[hrIdx] : (hrIdx === 0 ? '12' : String(hrIdx));
@@ -1528,12 +1766,61 @@
       }
 
       /* ========================
-         5. TIMER (COUNTDOWN)
+         5. TIMER (COUNTDOWN + AUTO WORK-BREAK CYCLE)
       ======================== */
       let timerTotalMs = 25 * 60 * 1000;
       let timerRemainingMs = timerTotalMs;
       let timerRunning = false;
       let timerEndTime = 0;
+      let cyclePhase = 'work'; // 'work' | 'break'
+      let cycleCurrentLoop = 1;
+
+      function updateCycleBadge() {
+        const badge = document.getElementById('timerPhaseBadge');
+        const enabled = document.getElementById('cycleEnabled').checked;
+        if (!enabled) {
+          badge.textContent = '⏳ นับถอยหลังปกติ';
+          return;
+        }
+        const maxLoops = parseInt(document.getElementById('cycleLoops').value || '0', 10);
+        const loopTxt = maxLoops > 0 ? `${cycleCurrentLoop}/${maxLoops}` : `${cycleCurrentLoop}/∞`;
+        if (cyclePhase === 'work') {
+          badge.textContent = `📚 ช่วงทำงาน/อ่านหนังสือ (รอบที่ ${loopTxt})`;
+        } else {
+          badge.textContent = `☕ ช่วงพักผ่อน (รอบที่ ${loopTxt})`;
+        }
+      }
+
+      function loadCyclePhaseDuration() {
+        const workMin = Math.max(1, parseInt(document.getElementById('cycleWorkMin').value || '60', 10));
+        const breakMin = Math.max(1, parseInt(document.getElementById('cycleBreakMin').value || '10', 10));
+        const mins = cyclePhase === 'work' ? workMin : breakMin;
+        timerTotalMs = mins * 60 * 1000;
+        timerRemainingMs = timerTotalMs;
+        updateCycleBadge();
+        syncTimerUI();
+      }
+
+      document.getElementById('cycleEnabled').addEventListener('change', (e) => {
+        if (e.target.checked) {
+          cyclePhase = 'work';
+          cycleCurrentLoop = 1;
+          timerRunning = false;
+          document.getElementById('timerStartBtn').textContent = '▶ เริ่มนับถอยหลัง';
+          loadCyclePhaseDuration();
+        } else {
+          updateCycleBadge();
+        }
+      });
+
+      document.getElementById('applyCycleBtn').addEventListener('click', () => {
+        document.getElementById('cycleEnabled').checked = true;
+        cyclePhase = 'work';
+        cycleCurrentLoop = 1;
+        timerRunning = false;
+        document.getElementById('timerStartBtn').textContent = '▶ เริ่มนับถอยหลัง';
+        loadCyclePhaseDuration();
+      });
 
       function formatHMS(ms) {
         const totalSec = Math.max(0, Math.ceil(ms / 1000));
@@ -1719,35 +2006,74 @@
       });
 
       /* ========================
-         7. ALARMS & INTERVAL ALERTS
+         7. ALARMS & INTERVAL ALERTS (EDITABLE + DAILY SCHEDULE)
       ======================== */
-      let alarms = []; // { id, time, label, sound, enabled, lastTriggeredKey }
+      let alarms = []; // { id, time, label, sound, days, enabled, lastTriggeredKey }
       let intervals = []; // { id, value, unit, ms, label, sound, active, nextAt }
+      let editingAlarmId = null;
+      let editingIntervalId = null;
+      const DAY_NAMES = { 1: 'จ.', 2: 'อ.', 3: 'พ.', 4: 'พฤ.', 5: 'ศ.', 6: 'ส.', 0: 'อา.' };
 
       function showAlertModal(title, sub) {
         document.getElementById('alertModalTitle').textContent = title;
         document.getElementById('alertModalSub').textContent = sub;
         document.getElementById('alertModal').classList.add('show');
+        if (navigator.vibrate) {
+          try { navigator.vibrate([200, 100, 200]); } catch (e) {}
+        }
       }
 
       document.getElementById('dismissAlertBtn').addEventListener('click', () => {
         document.getElementById('alertModal').classList.remove('show');
       });
 
+      document.querySelectorAll('#alarmDays .day-pill').forEach(pill => {
+        pill.addEventListener('click', () => pill.classList.toggle('active'));
+      });
+
+      function getSelectedAlarmDays() {
+        const days = [];
+        document.querySelectorAll('#alarmDays .day-pill.active').forEach(p => {
+          days.push(parseInt(p.dataset.day, 10));
+        });
+        return days;
+      }
+
+      function setSelectedAlarmDays(days) {
+        document.querySelectorAll('#alarmDays .day-pill').forEach(p => {
+          const d = parseInt(p.dataset.day, 10);
+          p.classList.toggle('active', !days || days.length === 0 || days.includes(d));
+        });
+      }
+
+      function resetAlarmForm() {
+        editingAlarmId = null;
+        document.getElementById('alarmTime').value = '';
+        document.getElementById('alarmLabel').value = '';
+        setSelectedAlarmDays([0, 1, 2, 3, 4, 5, 6]);
+        document.getElementById('alarmSubmitBtn').textContent = '+ เพิ่มนาฬิกาปลุก';
+        document.getElementById('alarmCancelEditBtn').style.display = 'none';
+      }
+
+      document.getElementById('alarmCancelEditBtn').addEventListener('click', resetAlarmForm);
+
       function renderAlarms() {
         const list = document.getElementById('alarmList');
         if (alarms.length === 0) {
-          list.innerHTML = '<div class="empty-state">ยังไม่มีนาฬิกาปลุก — เพิ่มเวลาปลุกด้านบน</div>';
+          list.innerHTML = '<div class="empty-state">ยังไม่มีนาฬิกาปลุก — เพิ่มเวลาปลุกหรือกิจกรรมประจำวันด้านบน</div>';
           return;
         }
         list.innerHTML = '';
         alarms.forEach(a => {
           const soundName = [...BUILTIN_SOUNDS, ...customSounds].find(s => s.id === a.sound)?.name || a.sound;
+          const daysTxt = (!a.days || a.days.length === 7 || a.days.length === 0)
+            ? 'ทุกวัน'
+            : a.days.map(d => DAY_NAMES[d]).join(' ');
           const item = document.createElement('div');
           item.className = 'list-item';
           item.innerHTML = `
             <div class="list-item-main">
-              <div class="list-item-title">${a.time}</div>
+              <div class="list-item-title">${a.time} <span style="font-size:12px; font-weight:500; color:var(--muted);">(${daysTxt})</span></div>
               <div class="list-item-sub">${a.label || 'นาฬิกาปลุก'} • 🔊 ${soundName}</div>
             </div>
             <div class="list-item-actions">
@@ -1755,14 +2081,25 @@
                 <input type="checkbox" ${a.enabled ? 'checked' : ''} />
                 <span class="slider"></span>
               </label>
-              <button type="button" class="btn btn-secondary btn-sm">ลบ</button>
+              <button type="button" class="btn btn-secondary btn-sm edit-alarm">✏️ แก้ไข</button>
+              <button type="button" class="btn btn-secondary btn-sm del-alarm">ลบ</button>
             </div>
           `;
           item.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
             a.enabled = e.target.checked;
           });
-          item.querySelector('button').addEventListener('click', () => {
+          item.querySelector('.edit-alarm').addEventListener('click', () => {
+            editingAlarmId = a.id;
+            document.getElementById('alarmTime').value = a.time;
+            document.getElementById('alarmLabel').value = a.label;
+            document.getElementById('alarmSound').value = a.sound;
+            setSelectedAlarmDays(a.days);
+            document.getElementById('alarmSubmitBtn').textContent = '💾 บันทึกการแก้ไข';
+            document.getElementById('alarmCancelEditBtn').style.display = 'inline-flex';
+          });
+          item.querySelector('.del-alarm').addEventListener('click', () => {
             alarms = alarms.filter(x => x.id !== a.id);
+            if (editingAlarmId === a.id) resetAlarmForm();
             renderAlarms();
           });
           list.appendChild(item);
@@ -1776,15 +2113,30 @@
         if (!time) return;
         const label = document.getElementById('alarmLabel').value.trim();
         const sound = document.getElementById('alarmSound').value;
-        alarms.push({
-          id: Date.now() + Math.random(),
-          time,
-          label,
-          sound,
-          enabled: true,
-          lastTriggeredKey: ''
-        });
-        document.getElementById('alarmLabel').value = '';
+        const days = getSelectedAlarmDays();
+
+        if (editingAlarmId) {
+          const target = alarms.find(x => x.id === editingAlarmId);
+          if (target) {
+            target.time = time;
+            target.label = label;
+            target.sound = sound;
+            target.days = days;
+            target.lastTriggeredKey = '';
+          }
+          resetAlarmForm();
+        } else {
+          alarms.push({
+            id: Date.now() + Math.random(),
+            time,
+            label,
+            sound,
+            days,
+            enabled: true,
+            lastTriggeredKey: ''
+          });
+          document.getElementById('alarmLabel').value = '';
+        }
         renderAlarms();
       });
 
@@ -1801,6 +2153,38 @@
         if (unit === 'seconds') return val * 1000;
         return Math.max(200, Math.round(60000 / val)); // bpm
       }
+
+      function resetIntervalForm() {
+        editingIntervalId = null;
+        document.getElementById('intervalValue').value = '5';
+        document.getElementById('intervalUnit').value = 'minutes';
+        document.getElementById('intervalLabel').value = '';
+        document.getElementById('intervalSubmitBtn').textContent = '+ เพิ่มการแจ้งเตือนอัตโนมัติ';
+        document.getElementById('intervalCancelEditBtn').style.display = 'none';
+      }
+
+      document.getElementById('intervalCancelEditBtn').addEventListener('click', resetIntervalForm);
+
+      document.querySelectorAll('[data-iv-quick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ensureAudioCtx();
+          const [valStr, unit, lbl] = btn.dataset.ivQuick.split(',');
+          const value = parseInt(valStr, 10);
+          const sound = document.getElementById('intervalSound').value;
+          const ms = computeIntervalMs(value, unit);
+          intervals.push({
+            id: Date.now() + Math.random(),
+            value,
+            unit,
+            ms,
+            label: lbl,
+            sound,
+            active: true,
+            nextAt: Date.now() + ms
+          });
+          renderIntervals();
+        });
+      });
 
       function renderIntervals() {
         const list = document.getElementById('intervalList');
@@ -1822,6 +2206,7 @@
               <button type="button" class="btn ${iv.active ? 'btn-primary' : 'btn-secondary'} btn-sm toggle-iv">
                 ${iv.active ? '⏸ ทำงานอยู่' : '▶ เริ่ม'}
               </button>
+              <button type="button" class="btn btn-secondary btn-sm edit-iv">✏️ แก้ไข</button>
               <button type="button" class="btn btn-secondary btn-sm del-iv">ลบ</button>
             </div>
           `;
@@ -1831,8 +2216,18 @@
             if (iv.active) iv.nextAt = Date.now() + iv.ms;
             renderIntervals();
           });
+          item.querySelector('.edit-iv').addEventListener('click', () => {
+            editingIntervalId = iv.id;
+            document.getElementById('intervalValue').value = iv.value;
+            document.getElementById('intervalUnit').value = iv.unit;
+            document.getElementById('intervalLabel').value = iv.label;
+            document.getElementById('intervalSound').value = iv.sound;
+            document.getElementById('intervalSubmitBtn').textContent = '💾 บันทึกการแก้ไข';
+            document.getElementById('intervalCancelEditBtn').style.display = 'inline-flex';
+          });
           item.querySelector('.del-iv').addEventListener('click', () => {
             intervals = intervals.filter(x => x.id !== iv.id);
+            if (editingIntervalId === iv.id) resetIntervalForm();
             renderIntervals();
           });
           list.appendChild(item);
@@ -1847,17 +2242,31 @@
         const label = document.getElementById('intervalLabel').value.trim();
         const sound = document.getElementById('intervalSound').value;
         const ms = computeIntervalMs(value, unit);
-        intervals.push({
-          id: Date.now() + Math.random(),
-          value,
-          unit,
-          ms,
-          label,
-          sound,
-          active: true,
-          nextAt: Date.now() + ms
-        });
-        document.getElementById('intervalLabel').value = '';
+
+        if (editingIntervalId) {
+          const target = intervals.find(x => x.id === editingIntervalId);
+          if (target) {
+            target.value = value;
+            target.unit = unit;
+            target.ms = ms;
+            target.label = label;
+            target.sound = sound;
+            if (target.active) target.nextAt = Date.now() + ms;
+          }
+          resetIntervalForm();
+        } else {
+          intervals.push({
+            id: Date.now() + Math.random(),
+            value,
+            unit,
+            ms,
+            label,
+            sound,
+            active: true,
+            nextAt: Date.now() + ms
+          });
+          document.getElementById('intervalLabel').value = '';
+        }
         renderIntervals();
       });
 
@@ -2050,33 +2459,84 @@
       });
 
       /* ========================
-         10. MAIN LOOP (ANIMATION & SCHEDULER)
+         10. MAIN LOOP (ANIMATION & BACKGROUND-SAFE SCHEDULER)
       ======================== */
       let lastSecondTick = -1;
+      let lastChimeKey = '';
 
-      function mainLoop() {
+      function handleTimerFinish() {
+        const cycleOn = document.getElementById('cycleEnabled').checked;
+        if (!cycleOn) {
+          timerRunning = false;
+          document.getElementById('timerStartBtn').textContent = '▶ เริ่มนับถอยหลัง';
+          const sound = document.getElementById('timerSoundSelect').value;
+          playSound(sound, true);
+          showAlertModal('⏳ ครบกำหนดเวลาแล้ว!', 'ตัวตั้งเวลานับถอยหลังทำงานเสร็จสิ้น');
+          return;
+        }
+
+        const autoNext = document.getElementById('cycleAutoNext').checked;
+        const maxLoops = parseInt(document.getElementById('cycleLoops').value || '0', 10);
+
+        if (cyclePhase === 'work') {
+          playSound(document.getElementById('timerSoundSelect').value, true);
+          cyclePhase = 'break';
+          loadCyclePhaseDuration();
+          showAlertModal('☕ ครบเวลาทำงานแล้ว — ได้เวลาพัก!', `เริ่มจับเวลาพักผ่อน (รอบที่ ${cycleCurrentLoop})`);
+          if (autoNext) {
+            timerEndTime = Date.now() + timerRemainingMs;
+            timerRunning = true;
+            document.getElementById('timerStartBtn').textContent = '⏸ หยุดชั่วคราว';
+          } else {
+            timerRunning = false;
+            document.getElementById('timerStartBtn').textContent = '▶ เริ่มเวลาพัก';
+          }
+        } else {
+          playSound(document.getElementById('cycleBreakSound').value, true);
+          if (maxLoops > 0 && cycleCurrentLoop >= maxLoops) {
+            timerRunning = false;
+            cyclePhase = 'work';
+            cycleCurrentLoop = 1;
+            loadCyclePhaseDuration();
+            document.getElementById('timerStartBtn').textContent = '▶ เริ่มนับถอยหลัง';
+            showAlertModal('🎉 ครบทุกรอบที่ตั้งไว้แล้ว!', `ทำกิจกรรมครบ ${maxLoops} รอบเรียบร้อย`);
+            return;
+          }
+          cycleCurrentLoop += 1;
+          cyclePhase = 'work';
+          loadCyclePhaseDuration();
+          showAlertModal('📚 หมดเวลาพักแล้ว — เริ่มรอบใหม่!', `เริ่มช่วงทำงาน/อ่านหนังสือ รอบที่ ${cycleCurrentLoop}`);
+          if (autoNext) {
+            timerEndTime = Date.now() + timerRemainingMs;
+            timerRunning = true;
+            document.getElementById('timerStartBtn').textContent = '⏸ หยุดชั่วคราว';
+          } else {
+            timerRunning = false;
+            document.getElementById('timerStartBtn').textContent = '▶ เริ่มรอบใหม่';
+          }
+        }
+      }
+
+      function playHourlyChime(hour24) {
+        const sound = document.getElementById('chimeHourSound').value;
+        const countByHour = document.getElementById('chimeHourCount').checked;
+        const count = countByHour ? ((hour24 % 12) || 12) : 1;
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => playSound(sound, true), i * 520);
+        }
+      }
+
+      function runScheduler() {
         const now = new Date();
         const nowMs = now.getTime();
-
-        // Main Clock
-        updateMainClock();
 
         // Timer
         if (timerRunning) {
           timerRemainingMs = Math.max(0, timerEndTime - nowMs);
           syncTimerUI();
           if (timerRemainingMs <= 0) {
-            timerRunning = false;
-            document.getElementById('timerStartBtn').textContent = '▶ เริ่มนับถอยหลัง';
-            const sound = document.getElementById('timerSoundSelect').value;
-            playSound(sound, true);
-            showAlertModal('⏳ ครบกำหนดเวลาแล้ว!', 'ตัวตั้งเวลานับถอยหลังทำงานเสร็จสิ้น');
+            handleTimerFinish();
           }
-        }
-
-        // Stopwatch
-        if (swRunning) {
-          updateStopwatchUI(swElapsedMs + (nowMs - swLastStart));
         }
 
         // Interval Alerts
@@ -2090,31 +2550,110 @@
           }
         });
 
-        // Per-second checks (Alarms + World Clock)
+        // Per-second checks (Clock Chimes + Alarms + World Clock)
         const sec = now.getSeconds();
-        if (sec !== lastSecondTick) {
+        const min = now.getMinutes();
+        const hr = now.getHours();
+        const secKey = `${hr}:${min}:${sec}`;
+        if (sec !== lastSecondTick && secKey !== lastChimeKey) {
           lastSecondTick = sec;
+          lastChimeKey = secKey;
+
+          // Realistic Clock Chimes
+          if (sec === 0 && min === 0 && document.getElementById('chimeHourEnabled').checked) {
+            playHourlyChime(hr);
+          } else if (sec === 0 && document.getElementById('chimeMinEnabled').checked) {
+            playSound(document.getElementById('chimeMinSound').value, false);
+          } else if (document.getElementById('chimeSecEnabled').checked) {
+            playSound(document.getElementById('chimeSecSound').value, false);
+          }
+
           if (document.getElementById('tab-world').classList.contains('active')) {
             renderWorldClocks();
           }
 
-          const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const hhmm = `${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+          const today = now.getDay();
           const dayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${hhmm}`;
           alarms.forEach(a => {
-            if (a.enabled && a.time === hhmm && a.lastTriggeredKey !== dayKey) {
+            const dayAllowed = !a.days || a.days.length === 0 || a.days.includes(today);
+            if (a.enabled && dayAllowed && a.time === hhmm && a.lastTriggeredKey !== dayKey) {
               a.lastTriggeredKey = dayKey;
               playSound(a.sound, true);
               showAlertModal(`⏰ นาฬิกาปลุก ${a.time}`, a.label || 'ถึงเวลาที่ตั้งปลุกไว้แล้ว');
             }
           });
         }
+      }
 
+      function mainLoop() {
+        updateMainClock();
+        if (swRunning) {
+          updateStopwatchUI(swElapsedMs + (Date.now() - swLastStart));
+        }
+        runScheduler();
         requestAnimationFrame(mainLoop);
       }
 
       /* ========================
          11. UI EVENT WIRING
       ======================== */
+      // Fullscreen Mode (with fallback for mobile/tablet & sandboxed iframe)
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      function updateFullscreenBtn() {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains('pseudo-fullscreen'));
+        fullscreenBtn.textContent = isFs ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ';
+      }
+      fullscreenBtn.addEventListener('click', () => {
+        const docEl = document.documentElement;
+        const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (isNativeFs) {
+          (document.exitFullscreen || document.webkitExitFullscreen).call(document).catch(() => {});
+          document.body.classList.remove('pseudo-fullscreen');
+          updateFullscreenBtn();
+        } else if (document.body.classList.contains('pseudo-fullscreen')) {
+          document.body.classList.remove('pseudo-fullscreen');
+          updateFullscreenBtn();
+        } else if (docEl.requestFullscreen || docEl.webkitRequestFullscreen) {
+          const req = (docEl.requestFullscreen || docEl.webkitRequestFullscreen).call(docEl);
+          if (req && typeof req.catch === 'function') {
+            req.catch(() => {
+              document.body.classList.toggle('pseudo-fullscreen');
+              updateFullscreenBtn();
+            });
+          }
+          setTimeout(updateFullscreenBtn, 150);
+        } else {
+          document.body.classList.toggle('pseudo-fullscreen');
+          updateFullscreenBtn();
+        }
+      });
+      document.addEventListener('fullscreenchange', updateFullscreenBtn);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
+
+      // Clock Chime test buttons
+      document.getElementById('testChimeSec').addEventListener('click', () => {
+        ensureAudioCtx();
+        playSound(document.getElementById('chimeSecSound').value, false);
+      });
+      document.getElementById('testChimeMin').addEventListener('click', () => {
+        ensureAudioCtx();
+        playSound(document.getElementById('chimeMinSound').value, false);
+      });
+      document.getElementById('testChimeHour').addEventListener('click', () => {
+        ensureAudioCtx();
+        playSound(document.getElementById('chimeHourSound').value, true);
+      });
+
+      // Sound Pitch & Duration sliders
+      document.getElementById('soundPitchRange').addEventListener('input', (e) => {
+        soundPitch = parseFloat(e.target.value);
+        document.getElementById('soundPitchVal').textContent = soundPitch.toFixed(2);
+      });
+      document.getElementById('soundDurRange').addEventListener('input', (e) => {
+        soundDuration = parseFloat(e.target.value);
+        document.getElementById('soundDurVal').textContent = soundDuration.toFixed(1);
+      });
       // Tabs
       document.querySelectorAll('.nav-tab').forEach(tab => {
         tab.addEventListener('click', () => {
@@ -2231,6 +2770,7 @@
       renderIntervals();
       renderMetroDots();
       renderWorldClocks();
+      setInterval(runScheduler, 250);
       requestAnimationFrame(mainLoop);
     })();
   </script>
