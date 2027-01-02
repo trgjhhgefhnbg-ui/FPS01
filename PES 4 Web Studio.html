@@ -1,0 +1,3279 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PES 4 Web Studio — Pinn Embroidery System 4 (Modernized)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Itim&family=Kanit:wght@400;600;700&family=Mali:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@400;700&family=Sarabun:wght@400;500;600;700&family=Sriracha&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #e2e8f0;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --header-bg: #1e293b;
+      --header-ink: #f8fafc;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --brand: #2563eb;
+      --brand-hover: #1d4ed8;
+      --brand-ink: #ffffff;
+      --accent: #0ea5e9;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+      --radius: 8px;
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+      --font: 'Sarabun', 'Noto Sans Thai', Tahoma, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--bg);
+      font-size: 13px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Title & Menu Bar */
+    .topbar {
+      height: 44px;
+      background: var(--header-bg);
+      color: var(--header-ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      border-bottom: 1px solid #0f172a;
+      z-index: 30;
+      gap: 8px;
+    }
+    .topbar-left, .topbar-center, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .menu-trigger {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    .menu-trigger:hover { background: rgba(255,255,255,0.16); }
+    .app-badge {
+      background: var(--brand);
+      color: #fff;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .project-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.07);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #cbd5e1;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .project-pill .dirty-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f59e0b;
+      display: none;
+    }
+    .project-pill.dirty .dirty-dot { display: inline-block; }
+
+    .top-btn {
+      background: rgba(255,255,255,0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .top-btn:hover:not(:disabled) { background: rgba(255,255,255,0.18); color: #fff; }
+    .top-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .top-btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+    .top-btn.primary:hover { background: var(--brand-hover); }
+    .top-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* Secondary Quick Toolbar (PES 4 Icons) */
+    .quickbar {
+      height: 40px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      gap: 8px;
+      z-index: 20;
+      overflow-x: auto;
+    }
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tool-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+    .tool-btn {
+      height: 30px;
+      padding: 0 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 6px;
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+    .tool-btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border); }
+    .tool-btn.active { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; font-weight: 600; }
+    .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .tool-icon {
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+    }
+
+    /* Dropdown Menu (PES 4 Hamburger Menu) */
+    .pes-menu {
+      position: fixed;
+      top: 44px;
+      left: 8px;
+      width: 240px;
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+      padding: 6px 0;
+      z-index: 100;
+      display: none;
+    }
+    .pes-menu.open { display: block; }
+    .pes-menu-item {
+      position: relative;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.1s;
+    }
+    .pes-menu-item:hover { background: var(--brand); color: #fff; }
+    .pes-menu-item.disabled { opacity: 0.45; pointer-events: none; }
+    .pes-menu-item-left { display: flex; align-items: center; gap: 10px; }
+    .pes-menu-sep { height: 1px; background: #334155; margin: 4px 0; }
+    .pes-submenu {
+      position: absolute;
+      top: -4px;
+      left: 100%;
+      width: 210px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+      padding: 6px 0;
+      display: none;
+    }
+    .pes-menu-item:hover > .pes-submenu { display: block; }
+
+    /* Main 3-column Studio */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 256px 1fr 290px;
+      min-height: 0;
+      position: relative;
+    }
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 220px 1fr 250px; }
+    }
+    @media (max-width: 820px) {
+      .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+      .panel-left, .panel-right {
+        position: fixed;
+        top: 84px;
+        bottom: 28px;
+        width: 270px;
+        z-index: 40;
+        box-shadow: var(--shadow);
+        display: none;
+      }
+      .panel-left.mobile-open { display: flex; left: 0; }
+      .panel-right.mobile-open { display: flex; right: 0; }
+    }
+
+    /* Side Panels */
+    .panel {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .panel-right {
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+    .panel-header {
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Layers Panel */
+    .layer-top-actions, .layer-bottom-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+      gap: 4px;
+    }
+    .layer-bottom-actions {
+      border-bottom: none;
+      border-top: 1px solid var(--border);
+    }
+    .icon-btn {
+      flex: 1;
+      height: 28px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: #334155;
+      transition: all 0.12s;
+    }
+    .icon-btn:hover:not(:disabled) { background: #e2e8f0; color: #0f172a; }
+    .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .icon-btn.danger:hover:not(:disabled) { background: #fee2e2; color: var(--danger); border-color: #fca5a5; }
+
+    .layers-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .layer-item {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 8px;
+      border: 1px solid var(--border-light);
+      border-radius: 7px;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .layer-item:hover { border-color: #94a3b8; }
+    .layer-item.selected {
+      background: #eff6ff;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 1px var(--brand);
+    }
+    .layer-thumb {
+      width: 44px;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .layer-thumb canvas { max-width: 100%; max-height: 100%; }
+    .layer-meta { min-width: 0; }
+    .layer-name {
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--ink);
+    }
+    .layer-sub {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .color-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.2);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .layer-toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .mini-toggle {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 12px;
+      opacity: 0.75;
+    }
+    .mini-toggle:hover { background: #e2e8f0; opacity: 1; }
+    .mini-toggle.off { opacity: 0.3; }
+
+    /* Center Canvas Area */
+    .canvas-area {
+      position: relative;
+      background: #cbd5e1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .ruler-corner {
+      position: absolute;
+      top: 0; left: 0;
+      width: 24px; height: 24px;
+      background: #f1f5f9;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      z-index: 6;
+      font-size: 9px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ruler-top {
+      position: absolute;
+      top: 0; left: 24px; right: 0; height: 24px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      z-index: 5;
+    }
+    .ruler-left {
+      position: absolute;
+      top: 24px; left: 0; bottom: 0; width: 24px;
+      background: #f8fafc;
+      border-right: 1px solid var(--border);
+      z-index: 5;
+    }
+    .canvas-wrap {
+      position: absolute;
+      top: 24px; left: 24px; right: 0; bottom: 0;
+      overflow: hidden;
+    }
+    #mainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: default;
+    }
+
+    /* Floating Zoom & Satin Helper */
+    .canvas-zoom-bar {
+      position: absolute;
+      top: 34px;
+      right: 12px;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      z-index: 10;
+    }
+    .zoom-btn {
+      width: 26px; height: 26px;
+      border: 1px solid var(--border-light);
+      background: #fff;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .zoom-btn:hover { background: #f1f5f9; }
+    .zoom-val { font-size: 11px; font-weight: 600; min-width: 42px; text-align: center; }
+
+    /* Satin Column Drawing Banner */
+    .satin-banner {
+      position: absolute;
+      top: 34px;
+      left: 36px;
+      background: #1e293b;
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 12;
+      box-shadow: var(--shadow);
+      font-size: 12px;
+    }
+    .satin-banner.active { display: flex; }
+
+    /* Bottom-right Stitch Simulator Bar (Page 7) */
+    .sim-bar {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.14);
+      z-index: 10;
+    }
+    .sim-btn {
+      width: 30px; height: 28px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      color: var(--brand);
+      font-weight: 700;
+    }
+    .sim-btn:hover { background: #eff6ff; border-color: var(--brand); }
+    .sim-btn.active { background: var(--brand); color: #fff; }
+    .sim-slider { width: 110px; accent-color: var(--brand); cursor: pointer; }
+    .sim-counter { font-size: 11px; font-weight: 600; color: var(--muted); min-width: 78px; text-align: right; }
+
+    /* Right Properties Panel */
+    .props-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .prop-section {
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .prop-title {
+      font-weight: 700;
+      font-size: 12px;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .prop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .prop-label { font-size: 12px; color: #334155; }
+    .input-ctrl, .select-ctrl, .textarea-ctrl {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+      font-size: 12px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .input-ctrl:focus, .select-ctrl:focus, .textarea-ctrl:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--brand);
+    }
+    .stepper {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .stepper button {
+      width: 26px; height: 26px;
+      border: none;
+      background: #f1f5f9;
+      cursor: pointer;
+      font-weight: 700;
+      color: #334155;
+    }
+    .stepper button:hover { background: #e2e8f0; }
+    .stepper input {
+      width: 52px;
+      border: none;
+      text-align: center;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px;
+    }
+    .stepper input:focus { outline: none; }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-sw {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #cbd5e1;
+      transition: .2s;
+      border-radius: 20px;
+    }
+    .slider-sw:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background: white;
+      transition: .2s;
+      border-radius: 50%;
+    }
+    .switch input:checked + .slider-sw { background: var(--success); }
+    .switch input:checked + .slider-sw:before { transform: translateX(16px); }
+
+    /* Font List Box (Page 8-9) */
+    .font-list-box {
+      max-height: 140px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+    .font-option {
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+    .font-option:hover { background: #f1f5f9; }
+    .font-option.selected { background: #dbeafe; color: #1d4ed8; font-weight: 700; }
+
+    /* Thread Color Grid */
+    .color-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+      text-align: left;
+    }
+    .color-swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      padding: 6px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .swatch {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 4px;
+      border: 1px solid rgba(0,0,0,0.2);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .swatch:hover { transform: scale(1.15); }
+    .swatch.active { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-secondary {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-secondary:hover { background: #f1f5f9; }
+
+    /* Preset List (Page 1) */
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .preset-btn {
+      text-align: left;
+      padding: 6px 9px;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .preset-btn:hover { background: #f1f5f9; }
+    .preset-btn.active { background: #dbeafe; border-color: var(--brand); color: #1d4ed8; font-weight: 600; }
+
+    /* Status Bar */
+    .statusbar {
+      height: 28px;
+      background: #f1f5f9;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 11px;
+      color: #475569;
+      z-index: 20;
+    }
+    .status-group { display: flex; align-items: center; gap: 14px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      width: 100%;
+      max-width: 780px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal.modal-sm { max-width: 460px; }
+    .modal-header {
+      padding: 12px 16px;
+      background: #1e293b;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-close:hover { color: #fff; }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-footer {
+      padding: 10px 16px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Template Gallery (Page 1) */
+    .gallery-layout {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 12px;
+      height: 430px;
+    }
+    .gallery-cats {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow-y: auto;
+      background: #f8fafc;
+    }
+    .gallery-cat {
+      padding: 7px 10px;
+      cursor: pointer;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .gallery-cat:hover { background: #e2e8f0; }
+    .gallery-cat.active { background: var(--brand); color: #fff; font-weight: 600; }
+    .gallery-main {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+    .gallery-grid {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 10px;
+      padding: 2px;
+    }
+    .tpl-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      background: #fff;
+      transition: all 0.15s;
+    }
+    .tpl-card:hover { border-color: var(--brand); box-shadow: 0 2px 8px rgba(37,99,235,0.15); transform: translateY(-1px); }
+    .tpl-preview {
+      width: 100%;
+      height: 90px;
+      background: #f8fafc;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tpl-title { font-size: 11px; font-weight: 600; text-align: center; color: #334155; }
+
+    /* Mobile drawer toggle buttons */
+    .mobile-panel-toggles { display: none; gap: 4px; }
+    @media (max-width: 820px) {
+      .mobile-panel-toggles { display: flex; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-trigger" id="menuBtn" title="เมนูหลัก PES 4">
+        <span>☰</span>
+        <span>PES 4.0</span>
+        <span class="app-badge">WEB STUDIO</span>
+      </button>
+      <div class="project-pill" id="projectPill" title="ชื่อโปรเจกต์ปัจจุบัน">
+        <span class="dirty-dot"></span>
+        <span id="projectNameLabel">Untitled.pes4</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="mobile-panel-toggles">
+        <button class="top-btn" id="toggleLayersMobile">Layers</button>
+        <button class="top-btn" id="togglePropsMobile">ตั้งค่า</button>
+      </div>
+      <button class="top-btn" id="btnUndo" title="ย้อนกลับ (Ctrl+Z)" disabled>↩ Undo</button>
+      <button class="top-btn" id="btnRedo" title="ทำซ้ำ (Ctrl+Y)" disabled>↪ Redo</button>
+      <button class="top-btn" id="btnSaveOverwrite" title="เซฟทับไฟล์เดิม (Ctrl+S)">💾 บันทึก (เซฟทับ)</button>
+      <button class="top-btn primary" id="btnOpenProjects" title="จัดการไฟล์ / สร้างใหม่ / เปิดไฟล์">📁 ไฟล์โปรเจกต์</button>
+    </div>
+  </header>
+
+  <!-- PES 4 HAMBURGER DROPDOWN MENU -->
+  <nav class="pes-menu" id="pesMenu">
+    <div class="pes-menu-item" data-action="new"><span class="pes-menu-item-left">📄 New (สร้างไฟล์ใหม่)</span></div>
+    <div class="pes-menu-item" data-action="open"><span class="pes-menu-item-left">📂 Open... (เปิดไฟล์ / โปรเจกต์)</span></div>
+    <div class="pes-menu-item" data-action="save"><span class="pes-menu-item-left">💾 Save (เซฟทับไฟล์เดิม)</span></div>
+    <div class="pes-menu-item" data-action="saveAs"><span class="pes-menu-item-left">📝 Save As... (บันทึกเป็นชื่อใหม่)</span></div>
+    <div class="pes-menu-sep"></div>
+    <div class="pes-menu-item">
+      <span class="pes-menu-item-left">📥 Import</span><span>▸</span>
+      <div class="pes-submenu">
+        <div class="pes-menu-item" data-action="importPES">Import PES (.pes)...</div>
+        <div class="pes-menu-item" data-action="importDST">Import DST (.dst)...</div>
+        <div class="pes-menu-item" data-action="importSVG">Import SVG (.svg)...</div>
+        <div class="pes-menu-item" data-action="importImage">Import PNG / JPG...</div>
+      </div>
+    </div>
+    <div class="pes-menu-item">
+      <span class="pes-menu-item-left">📤 Export</span><span>▸</span>
+      <div class="pes-submenu">
+        <div class="pes-menu-item" data-action="exportPES1">Export PES V1 (.pes)...</div>
+        <div class="pes-menu-item" data-action="exportPES5">Export PES V5 (.pes)...</div>
+        <div class="pes-menu-item" data-action="exportDST">Export DST (.dst)...</div>
+        <div class="pes-menu-item" data-action="exportEXP">Export EXP (.exp)...</div>
+        <div class="pes-menu-item" data-action="exportJEF">Export JEF (.jef)...</div>
+        <div class="pes-menu-item" data-action="exportXXX">Export XXX (.xxx)...</div>
+        <div class="pes-menu-item" data-action="exportSVG">Export SVG (.svg)...</div>
+        <div class="pes-menu-item" data-action="exportPNG">Export PNG (.png)...</div>
+      </div>
+    </div>
+    <div class="pes-menu-sep"></div>
+    <div class="pes-menu-item" data-action="addText"><span class="pes-menu-item-left">🅰 Create PES2 Text</span></div>
+    <div class="pes-menu-item" data-action="addSvgLetter"><span class="pes-menu-item-left">🇹🇭 SVG Letter (กขค)</span></div>
+    <div class="pes-menu-item" data-action="startSatin"><span class="pes-menu-item-left">✏️ Create Satin Column</span></div>
+    <div class="pes-menu-item" data-action="openGallery"><span class="pes-menu-item-left">☁️ Embroidery on Cloud</span></div>
+    <div class="pes-menu-sep"></div>
+    <div class="pes-menu-item" data-action="breakLayer"><span class="pes-menu-item-left">🧩 Break Layer</span></div>
+    <div class="pes-menu-item" data-action="addBg"><span class="pes-menu-item-left">🖼️ Add Background Layer...</span></div>
+    <div class="pes-menu-item" data-action="toggle3D"><span class="pes-menu-item-left">✨ Preview 3D Thread</span></div>
+  </nav>
+
+  <!-- QUICK TOOLBAR (Matches Page 1 & Page 4 icons) -->
+  <div class="quickbar">
+    <div class="tool-group">
+      <button class="tool-btn" id="tbGallery" title="ลายปักสำเร็จรูป / ตัวรูปถ่าย (Embroidery on Cloud)">
+        <span class="tool-icon">☁️</span> คลังลายปัก
+      </button>
+      <button class="tool-btn" id="tbText" title="เพิ่มข้อความปัก (Add Text Layer)">
+        <span class="tool-icon">A</span> เพิ่มข้อความ
+      </button>
+      <button class="tool-btn" id="tbImage" title="นำเข้ารูปภาพ / พื้นหลัง (Add Background / Auto-Digitize)">
+        <span class="tool-icon">🖼️</span> รูปภาพ
+      </button>
+      <button class="tool-btn" id="tbSatin" title="วาดแนวปักซาติน (Create Satin Column)">
+        <span class="tool-icon">✒️</span> สร้างซาติน
+      </button>
+      <button class="tool-btn" id="tbSvgLetter" title="ตัวอักษร SVG ไทย (SVG Letter กขค)">
+        <span class="tool-icon">TI</span> SVG Letter
+      </button>
+      <div class="tool-divider"></div>
+      <button class="tool-btn active" id="tbSelect" title="เครื่องมือเลือก / ย้าย / ย่อขยาย / หมุน">
+        <span class="tool-icon">↖</span> เลือก/แก้ไข
+      </button>
+      <button class="tool-btn" id="tbPan" title="เลื่อนมุมมอง (Pan) หรือกด Space ค้าง">
+        <span class="tool-icon">✋</span> เลื่อนจอ
+      </button>
+    </div>
+
+    <div class="tool-group">
+      <label style="display:flex;align-items:center;gap:5px;font-size:12px;">
+        สะดึง (Hoop):
+        <select id="hoopSelect" class="select-ctrl" style="width:auto;padding:3px 6px;">
+          <option value="100x100">100 × 100 mm</option>
+          <option value="130x180">130 × 180 mm</option>
+          <option value="200x200">200 × 200 mm</option>
+          <option value="240x150" selected>240 × 150 mm (PES 4)</option>
+          <option value="300x200">300 × 200 mm</option>
+        </select>
+      </label>
+      <button class="tool-btn" id="tb3DPreview" title="โหมดพรีวิวเส้นด้าย 3 มิติสมจริง">✨ 3D Preview</button>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT: LAYERS PANEL -->
+    <aside class="panel panel-left" id="panelLeft">
+      <div class="panel-header">
+        <span>Layers</span>
+        <span id="layerCountBadge" style="font-size:11px;color:var(--muted);font-weight:500;">0 layers</span>
+      </div>
+
+      <!-- Top Layer Actions (Page 5) -->
+      <div class="layer-top-actions">
+        <button class="icon-btn" id="lyrTag" title="Set layer's tag name (เปลี่ยนชื่อเลเยอร์)">🏷️</button>
+        <button class="icon-btn" id="lyrVis" title="Show/Hide layer (ซ่อน/แสดง)">👁️</button>
+        <button class="icon-btn" id="lyrLock" title="Lock/Unlock layer (ล็อก/ปลดล็อก)">🔒</button>
+        <button class="icon-btn" id="lyrStroke" title="Force SVG stroke / Outline mode">✏️</button>
+      </div>
+
+      <!-- Layer List -->
+      <div class="layers-list" id="layersList"></div>
+
+      <!-- Bottom Layer Actions (Page 6) -->
+      <div class="layer-bottom-actions">
+        <button class="icon-btn" id="lyrDown" title="Move Layer Down">↓</button>
+        <button class="icon-btn" id="lyrUp" title="Move Layer Up">↑</button>
+        <button class="icon-btn" id="lyrMerge" title="Merge Layer (รวมกับเลเยอร์ถัดไป)">⧉</button>
+        <button class="icon-btn" id="lyrDup" title="Duplicate Layer (ทำซ้ำ)">❐</button>
+        <button class="icon-btn" id="lyrBreak" title="Break Layer (แยกส่วน)">✂️</button>
+        <button class="icon-btn danger" id="lyrDel" title="Delete Layer (ลบเลเยอร์)">🗑️</button>
+      </div>
+    </aside>
+
+    <!-- CENTER: CAD CANVAS -->
+    <section class="canvas-area" id="canvasArea">
+      <div class="ruler-corner">mm</div>
+      <canvas class="ruler-top" id="rulerTop"></canvas>
+      <canvas class="ruler-left" id="rulerLeft"></canvas>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="mainCanvas"></canvas>
+      </div>
+
+      <!-- Satin Column Drawing Helper -->
+      <div class="satin-banner" id="satinBanner">
+        <span>✏️ <strong>โหมดวาดซาติน:</strong> คลิกวางจุดซ้าย-ขวาสลับกัน (<span id="satinPtCount">0</span> จุด)</span>
+        <button class="top-btn primary" id="satinFinishBtn">✔ สร้างซาติน</button>
+        <button class="top-btn" id="satinCancelBtn">✕ ยกเลิก</button>
+      </div>
+
+      <!-- Zoom Controls -->
+      <div class="canvas-zoom-bar">
+        <button class="zoom-btn" id="zoomOut" title="ซูมออก">−</button>
+        <span class="zoom-val" id="zoomVal">100%</span>
+        <button class="zoom-btn" id="zoomIn" title="ซูมเข้า">+</button>
+        <button class="zoom-btn" id="zoomFit" title="พอดีหน้าจอ" style="width:auto;padding:0 6px;font-size:11px;">Fit</button>
+      </div>
+
+      <!-- Stitch Simulator Bar (Page 7) -->
+      <div class="sim-bar" title="จำลองการปักทีละฝีเข็ม (Stitch Simulator)">
+        <button class="sim-btn" id="simRewind" title="ย้อนกลับ">⏮</button>
+        <button class="sim-btn" id="simPlay" title="เล่น/หยุด จำลองการปัก">▶</button>
+        <button class="sim-btn" id="simFast" title="เร่งความเร็ว">⏭</button>
+        <button class="sim-btn" id="simStop" title="หยุดและแสดงทั้งหมด">⏹</button>
+        <input type="range" class="sim-slider" id="simScrub" min="0" max="1000" value="1000">
+        <span class="sim-counter" id="simCounter">0 / 0</span>
+      </div>
+    </section>
+
+    <!-- RIGHT: PROPERTIES & PRESETS -->
+    <aside class="panel panel-right" id="panelRight">
+      <div class="panel-header">
+        <span id="propHeaderTitle">ตั้งค่า & พรีเซ็ต</span>
+      </div>
+      <div class="props-scroll" id="propsScroll">
+        <!-- Dynamic Object Properties -->
+        <div id="objectPropsContainer"></div>
+
+        <!-- Workspace & Fabric Presets (Page 1) -->
+        <div class="prop-section">
+          <div class="prop-title">การแสดงผล (View Settings)</div>
+          <div class="prop-row">
+            <span class="prop-label">Show jump stitches</span>
+            <label class="switch">
+              <input type="checkbox" id="chkJump" checked>
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">Show Grid</span>
+            <label class="switch">
+              <input type="checkbox" id="chkGrid" checked>
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">Grid Size</span>
+            <select id="gridSizeSelect" class="select-ctrl" style="width:90px;">
+              <option value="5" selected>5 pt.</option>
+              <option value="10">10 pt.</option>
+              <option value="15">15 pt.</option>
+              <option value="20">20 pt.</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="prop-section">
+          <div class="prop-title">Preset (ตั้งค่าตามเนื้อผ้า)</div>
+          <div class="preset-list" id="presetList">
+            <button class="preset-btn active" data-preset="preview"><span>(Preview)</span><small>2.25 l/mm</small></button>
+            <button class="preset-btn" data-preset="tore"><span>เสื้อนักเรียนผ้าโทเร</span><small>2.25 / 0.15</small></button>
+            <button class="preset-btn" data-preset="polo"><span>ผ้าจูติ (เสื้อยืดโปโล)</span><small>2.50 / 0.25</small></button>
+            <button class="preset-btn" data-preset="stretch"><span>ผ้ายืดหน้าเรียบ</span><small>2.40 / 0.30</small></button>
+            <button class="preset-btn" data-preset="leather"><span>หนังเทียมหนา</span><small>1.90 / 0.10</small></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- STATUS BAR -->
+  <footer class="statusbar">
+    <div class="status-group">
+      <span id="statusSize">Size: 0.0 × 0.0 mm.</span>
+      <span id="statusStitches">Total stitches: 0</span>
+      <span id="statusColors">Colors: 0</span>
+      <span id="statusTime">Est. time: 0.0 min</span>
+    </div>
+    <div class="status-group">
+      <span id="statusCoords">X: 0.0, Y: 0.0 mm</span>
+      <span>PES 4 Web Studio v4.5 (HTML5 Engine)</span>
+    </div>
+  </footer>
+</div>
+
+<!-- HIDDEN FILE INPUTS -->
+<input type="file" id="fileInputProj" accept=".json,.pes4,.pes,.dst,.svg" style="display:none">
+<input type="file" id="fileInputImg" accept="image/png,image/jpeg,image/webp" style="display:none">
+
+<!-- MODAL: TEMPLATE GALLERY (Page 1) -->
+<div class="modal-backdrop" id="modalGallery">
+  <div class="modal">
+    <div class="modal-header">
+      <span>☁️ คลังลายปัก & ตัวรูปถ่าย (Embroidery on Cloud)</span>
+      <button class="modal-close" data-close="modalGallery">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="gallery-layout">
+        <div class="gallery-cats" id="galleryCats"></div>
+        <div class="gallery-main">
+          <input type="text" class="input-ctrl" id="gallerySearch" placeholder="🔍 ค้นหาลายปัก (เช่น ชื่อ, มวยไทย, ดาว, นักเรียน)...">
+          <div class="gallery-grid" id="galleryGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SVG LETTER (Page 4) -->
+<div class="modal-backdrop" id="modalSvgLetter">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span>🇹🇭 SVG Letter (ตัวอักษรไทย JS Font)</span>
+      <button class="modal-close" data-close="modalSvgLetter">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+      <label class="prop-label">ข้อความ (Text):</label>
+      <input type="text" class="input-ctrl" id="svgLetterText" value="กขค">
+      <label class="prop-label">เลือกฟอนต์ (JS Fonts):</label>
+      <select class="select-ctrl" id="svgLetterFont" size="5" style="height:120px;">
+        <option value="JS-Boaboon" selected>JS-Boaboon (บัวบุญ)</option>
+        <option value="JS-Chaimongkol">JS-Chaimongkol (ชัยมงคล)</option>
+        <option value="JS-Chalit">JS-Chalit (ชลิต)</option>
+        <option value="JS-Chanok-Normal">JS-Chanok-Normal (ชนก)</option>
+        <option value="JS-Chawlewhieng">JS-Chawlewhieng (ชอลิ้วเฮียง)</option>
+      </select>
+      <div style="border:1px solid var(--border);border-radius:6px;padding:16px;text-align:center;background:#f8fafc;">
+        <div id="svgLetterPreview" style="font-size:38px;font-weight:700;color:#1e293b;">กขค</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="modalSvgLetter">ยกเลิก</button>
+      <button class="btn-primary" id="svgLetterAddBtn" style="width:auto;">ADD ลงสะดึง</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PROJECT MANAGER (New, Open, Save, Save Overwrite) -->
+<div class="modal-backdrop" id="modalProjects">
+  <div class="modal">
+    <div class="modal-header">
+      <span>📁 จัดการไฟล์โปรเจกต์ (สร้างใหม่ / เปิด / เซฟทับ)</span>
+      <button class="modal-close" data-close="modalProjects">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-secondary" id="pmNewBtn">📄 สร้างไฟล์ใหม่ (New)</button>
+        <button class="btn-secondary" id="pmImportBtn">📂 เปิดไฟล์จากเครื่อง (.pes4/.pes/.dst/.svg)</button>
+        <button class="btn-secondary" id="pmDownloadBtn">⬇️ ดาวน์โหลดโปรเจกต์ (.pes4.json)</button>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;gap:8px;align-items:center;">
+        <input type="text" class="input-ctrl" id="pmSaveName" placeholder="ตั้งชื่อโปรเจกต์เพื่อบันทึก..." style="flex:1;">
+        <button class="btn-primary" id="pmSaveNewBtn" style="width:auto;">💾 บันทึกใหม่</button>
+        <button class="btn-secondary" id="pmOverwriteBtn" style="border-color:var(--brand);color:var(--brand);font-weight:600;">🔄 เซฟทับไฟล์ปัจจุบัน</button>
+      </div>
+      <div>
+        <div style="font-weight:700;margin-bottom:6px;">ไฟล์ที่บันทึกไว้ในเบราว์เซอร์ (Recent & Saved Projects):</div>
+        <div id="pmList" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: RENAME LAYER / MESSAGE -->
+<div class="modal-backdrop" id="modalRename">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span>🏷️ ตั้งชื่อ Tag เลเยอร์</span>
+      <button class="modal-close" data-close="modalRename">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="text" class="input-ctrl" id="renameLayerInput" placeholder="ชื่อเลเยอร์...">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="modalRename">ยกเลิก</button>
+      <button class="btn-primary" id="renameLayerSaveBtn" style="width:auto;">บันทึกชื่อ</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalError">
+  <div class="modal modal-sm">
+    <div class="modal-header" style="background:var(--danger);">
+      <span>⚠️ แจ้งเตือน</span>
+      <button class="modal-close" data-close="modalError">✕</button>
+    </div>
+    <div class="modal-body" id="modalErrorMsg"></div>
+    <div class="modal-footer">
+      <button class="btn-primary" data-close="modalError" style="width:auto;">ตกลง</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: IMAGE IMPORT OPTIONS -->
+<div class="modal-backdrop" id="modalImgImport">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span>🖼️ นำเข้ารูปภาพ (Image Import)</span>
+      <button class="modal-close" data-close="modalImgImport">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+      <p style="margin:0;color:var(--muted);">เลือกรูปแบบการนำเข้ารูปภาพลงบนสะดึง:</p>
+      <button class="btn-primary" id="imgAsAutoStitch">✨ แปลงเป็นฝีเข็มอัตโนมัติ (Auto-Digitize)</button>
+      <button class="btn-secondary" id="imgAsBg">🖼️ วางเป็นภาพพื้นหลังสำหรับวาดตาม (Background Layer)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 1. CONSTANTS, THREAD PALETTE & PES 4 THAI FONTS
+   * ========================================================================= */
+  const THREAD_PALETTE = [
+    { code: '001', name: 'White', hex: '#f8fafc' },
+    { code: '900', name: 'Black', hex: '#1e293b' },
+    { code: '214', name: 'Deep Gold', hex: '#d97706' },
+    { code: '405', name: 'Blue', hex: '#1d4ed8' },
+    { code: '800', name: 'Red', hex: '#dc2626' },
+    { code: '513', name: 'Emerald Green', hex: '#059669' },
+    { code: '614', name: 'Purple', hex: '#7c3aed' },
+    { code: '205', name: 'Yellow', hex: '#eab308' },
+    { code: '085', name: 'Pink', hex: '#ec4899' },
+    { code: '323', name: 'Sky Blue', hex: '#0284c7' },
+    { code: '337', name: 'Navy', hex: '#1e3a8a' },
+    { code: '812', name: 'Orange', hex: '#ea580c' },
+    { code: '507', name: 'Lime', hex: '#65a30d' },
+    { code: '704', name: 'Brown', hex: '#78350f' }
+  ];
+
+  const PES4_FONTS = [
+    { id: 'rattaphum', name: 'รัฐภูมิ', css: "'Kanit', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'waralee', name: 'วราลี', css: "'Sarabun', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'nicha', name: 'ณิช', css: "'Noto Sans Thai', Tahoma, sans-serif", weight: 600, style: 'normal' },
+    { id: 'wihok', name: 'วิหค', css: "'Itim', Tahoma, sans-serif", weight: 400, style: 'normal' },
+    { id: 'khunkhao', name: 'ขุนเขา', css: "'Kanit', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'anika', name: 'อณิกา', css: "'Mali', Tahoma, sans-serif", weight: 600, style: 'normal' },
+    { id: 'kachin', name: 'คชินทร์', css: "'Noto Serif Thai', serif", weight: 700, style: 'normal' },
+    { id: 'wongduen', name: 'วงเดือน', css: "'Sarabun', Tahoma, sans-serif", weight: 600, style: 'normal' },
+    { id: 'punnapa', name: 'ปุณณภา', css: "'Charm', cursive", weight: 700, style: 'normal' },
+    { id: 'komkrit', name: 'คมกฤษ', css: "'Kanit', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'kaona', name: 'ก้าวหน้า', css: "'Noto Sans Thai', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'cartoon', name: 'การ์ตูน', css: "'Mali', cursive", weight: 700, style: 'normal' },
+    { id: 'lanna', name: 'ล้านนา', css: "'Charm', serif", weight: 700, style: 'normal' },
+    { id: 'likhit', name: 'ลิขิต', css: "'Sriracha', cursive", weight: 400, style: 'normal' },
+    { id: 'laimue', name: 'ลายมือ', css: "'Itim', cursive", weight: 400, style: 'normal' },
+    { id: 'aksara', name: 'อักษรา', css: "'Noto Serif Thai', serif", weight: 700, style: 'normal' },
+    { id: 'buaboon', name: 'บัวบุญ', css: "'Sarabun', Tahoma, sans-serif", weight: 600, style: 'normal' },
+    { id: 'choliew', name: 'ชอลิ้วเฮียง', css: "'Sriracha', cursive", weight: 400, style: 'italic' },
+    { id: 'laongdao', name: 'ละอองดาว', css: "'Mali', Tahoma, sans-serif", weight: 600, style: 'normal' },
+    { id: 'tahoma', name: 'Tahoma (มาตรฐาน)', css: "Tahoma, sans-serif", weight: 700, style: 'normal' }
+  ];
+
+  const FABRIC_PRESETS = {
+    preview: { name: '(Preview)', density: 2.25, pullComp: 0.0 },
+    tore:    { name: 'เสื้อนักเรียนผ้าโทเร', density: 2.25, pullComp: 0.15 },
+    polo:    { name: 'ผ้าจูติ (เสื้อยืดโปโล)', density: 2.50, pullComp: 0.25 },
+    stretch: { name: 'ผ้ายืดหน้าเรียบ', density: 2.40, pullComp: 0.30 },
+    leather: { name: 'หนังเทียมหนา', density: 1.90, pullComp: 0.10 }
+  };
+
+  /* =========================================================================
+   * 2. APPLICATION STATE & HISTORY (UNDO / REDO)
+   * ========================================================================= */
+  const state = {
+    projectName: 'Untitled.pes4',
+    savedId: null,
+    dirty: false,
+    hoopW: 240,
+    hoopH: 150,
+    zoom: 2.4, // px per mm
+    panX: 0,
+    panY: 0,
+    showJump: true,
+    showGrid: true,
+    gridSize: 5,
+    preview3D: false,
+    activePreset: 'preview',
+    tool: 'select', // 'select' | 'pan' | 'satin'
+    layers: [],
+    selectedId: null,
+    history: [],
+    historyIdx: -1,
+    satinPoints: [],
+    sim: {
+      playing: false,
+      progress: 1, // 0..1
+      speed: 150, // stitches per frame
+      rafId: null
+    }
+  };
+
+  let uidCounter = 1;
+  const nextId = () => 'lyr_' + (uidCounter++) + '_' + Math.random().toString(36).slice(2, 6);
+
+  /* =========================================================================
+   * 3. STITCH GENERATION ENGINE (TEXT, SHAPES, SATIN, SVG, IMAGE)
+   *    Generates real {x, y, jump} stitch arrays in mm coordinates!
+   * ========================================================================= */
+  const offCanvas = document.createElement('canvas');
+  const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+  // Scanline-based Satin/Tatami stitch generator from any rasterized shape/text
+  function generateStitchesFromCanvas(drawFn, widthMm, heightMm, options = {}) {
+    const density = Math.max(0.8, Math.min(5.0, options.density || 2.25)); // lines/mm
+    const pullComp = Math.max(-0.5, Math.min(1.5, options.pullComp || 0));
+    const res = 5; // pixels per mm for crisp sampling
+    const pw = Math.max(20, Math.ceil(widthMm * res));
+    const ph = Math.max(20, Math.ceil(heightMm * res));
+    offCanvas.width = pw;
+    offCanvas.height = ph;
+    offCtx.clearRect(0, 0, pw, ph);
+    offCtx.save();
+    offCtx.scale(res, res);
+    drawFn(offCtx, widthMm, heightMm);
+    offCtx.restore();
+
+    const img = offCtx.getImageData(0, 0, pw, ph).data;
+    const stitches = [];
+    const stepPx = Math.max(1, res / density); // vertical or horizontal scan step
+    const pullPx = pullComp * res;
+    let dir = 1;
+
+    // Scan columns vertically (classic satin-like column stitching)
+    for (let x = 0; x < pw; x += stepPx) {
+      const ix = Math.min(pw - 1, Math.round(x));
+      const runs = [];
+      let inRun = false;
+      let startY = 0;
+      for (let y = 0; y < ph; y++) {
+        const alpha = img[(y * pw + ix) * 4 + 3];
+        if (alpha > 90 && !inRun) {
+          inRun = true;
+          startY = y;
+        } else if ((alpha <= 90 || y === ph - 1) && inRun) {
+          inRun = false;
+          const endY = alpha > 90 ? y : y - 1;
+          if (endY - startY >= 1) {
+            runs.push([
+              Math.max(0, startY - pullPx) / res - heightMm / 2,
+              Math.min(ph, endY + pullPx) / res - heightMm / 2
+            ]);
+          }
+        }
+      }
+      if (runs.length > 0) {
+        const xmm = ix / res - widthMm / 2;
+        const ordered = dir === 1 ? runs : [...runs].reverse();
+        for (let r = 0; r < ordered.length; r++) {
+          const [y1, y2] = ordered[r];
+          const pA = dir === 1 ? y1 : y2;
+          const pB = dir === 1 ? y2 : y1;
+          const prev = stitches[stitches.length - 1];
+          const isJump = !prev || Math.hypot(xmm - prev.x, pA - prev.y) > 4.5;
+          stitches.push({ x: xmm, y: pA, jump: isJump });
+          // Break long runs (> 6mm) into Tatami splits for real machine safety
+          const span = Math.abs(pB - pA);
+          if (span > 6.5) {
+            const segs = Math.ceil(span / 4.0);
+            for (let s = 1; s <= segs; s++) {
+              const t = s / segs;
+              stitches.push({ x: xmm, y: pA + (pB - pA) * t, jump: false });
+            }
+          } else {
+            stitches.push({ x: xmm, y: pB, jump: false });
+          }
+        }
+        dir *= -1;
+      }
+    }
+
+    // Optional Satin Border
+    if (options.border) {
+      const bw = widthMm / 2 + 1.5;
+      const bh = heightMm / 2 + 1.5;
+      const perimeter = [
+        [-bw, -bh], [bw, -bh], [bw, bh], [-bw, bh], [-bw, -bh]
+      ];
+      for (let i = 0; i < perimeter.length - 1; i++) {
+        const [x1, y1] = perimeter[i];
+        const [x2, y2] = perimeter[i + 1];
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const steps = Math.max(4, Math.ceil(dist * density * 0.8));
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const cx = x1 + (x2 - x1) * t;
+          const cy = y1 + (y2 - y1) * t;
+          const nx = i === 1 || i === 3 ? 0.9 : 0;
+          const ny = i === 0 || i === 2 ? 0.9 : 0;
+          stitches.push({ x: cx - nx, y: cy - ny, jump: i === 0 && s === 0 });
+          stitches.push({ x: cx + nx, y: cy + ny, jump: false });
+        }
+      }
+    }
+
+    return stitches;
+  }
+
+  function rebuildLayerStitches(layer) {
+    if (layer.type === 'bg') {
+      layer.stitches = [];
+      return;
+    }
+    if (layer.type === 'raw' && layer.rawStitches) {
+      layer.stitches = layer.rawStitches;
+      computeLayerBounds(layer);
+      return;
+    }
+    if (layer.type === 'satin' && layer.railPairs) {
+      const stitches = [];
+      const density = layer.density || 2.5;
+      const pairs = layer.railPairs;
+      for (let i = 0; i < pairs.length - 1; i++) {
+        const a1 = pairs[i][0], b1 = pairs[i][1];
+        const a2 = pairs[i + 1][0], b2 = pairs[i + 1][1];
+        const len = Math.max(Math.hypot(a2.x - a1.x, a2.y - a1.y), Math.hypot(b2.x - b1.x, b2.y - b1.y));
+        const steps = Math.max(2, Math.ceil(len * density));
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const ax = a1.x + (a2.x - a1.x) * t;
+          const ay = a1.y + (a2.y - a1.y) * t;
+          const bx = b1.x + (b2.x - b1.x) * t;
+          const by = b1.y + (b2.y - b1.y) * t;
+          stitches.push({ x: ax, y: ay, jump: i === 0 && s === 0 });
+          stitches.push({ x: bx, y: by, jump: false });
+        }
+      }
+      layer.stitches = stitches;
+      computeLayerBounds(layer);
+      return;
+    }
+    if (layer.type === 'text' || layer.type === 'svgLetter') {
+      const text = layer.text || 'ภิญญ์จักรปัก';
+      const fontObj = PES4_FONTS.find(f => f.id === layer.fontId) || PES4_FONTS[0];
+      const fontSizeMm = Math.max(4, (layer.fontSize || 10) * 1.4);
+      const weightPct = (layer.fontWeight || 100) / 100;
+      const italic = layer.italic ? 'italic ' : '';
+      const fontStr = `${italic}${fontObj.weight} ${fontSizeMm}px ${fontObj.css}`;
+
+      offCtx.font = fontStr;
+      const metrics = offCtx.measureText(text);
+      const estW = Math.max(20, metrics.width + 12);
+      const estH = Math.max(14, fontSizeMm * 1.8);
+
+      const baseLine = layer.baseLine || 'normal';
+      const radius = layer.arcRadius || 40;
+      const boxW = baseLine === 'normal' ? estW : Math.max(estW, radius * 2.2);
+      const boxH = baseLine === 'normal' ? estH : Math.max(estH, radius * 2.2);
+
+      layer.stitches = generateStitchesFromCanvas((ctx, w, h) => {
+        ctx.fillStyle = '#000';
+        ctx.strokeStyle = '#000';
+        ctx.font = fontStr;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        if (layer.forceStroke) {
+          ctx.lineWidth = Math.max(0.6, 1.0 * weightPct);
+        } else if (weightPct > 1.05) {
+          ctx.lineWidth = (weightPct - 1) * 1.5;
+        }
+        if (baseLine === 'normal') {
+          if (layer.forceStroke) ctx.strokeText(text, w / 2, h / 2);
+          else {
+            ctx.fillText(text, w / 2, h / 2);
+            if (weightPct > 1.05) ctx.strokeText(text, w / 2, h / 2);
+          }
+        } else {
+          // Arc / Circle text placement
+          const chars = [...text];
+          const totalAngle = Math.min(Math.PI * 1.8, (estW / radius));
+          const sign = baseLine === 'arcDown' ? -1 : 1;
+          const startAng = ((layer.arcAngle || 0) * Math.PI / 180) - (sign * totalAngle / 2);
+          for (let i = 0; i < chars.length; i++) {
+            const frac = chars.length > 1 ? i / (chars.length - 1) : 0.5;
+            const ang = startAng + sign * frac * totalAngle;
+            ctx.save();
+            ctx.translate(w / 2 + Math.sin(ang) * radius, h / 2 - sign * Math.cos(ang) * radius);
+            ctx.rotate(sign * ang);
+            ctx.fillText(chars[i], 0, 0);
+            ctx.restore();
+          }
+        }
+      }, boxW, boxH, {
+        density: layer.density || 2.25,
+        pullComp: layer.pullComp || 0,
+        border: layer.border
+      });
+      computeLayerBounds(layer);
+      return;
+    }
+    if (layer.type === 'template' && layer.drawSpec) {
+      layer.stitches = generateStitchesFromCanvas((ctx, w, h) => {
+        drawTemplateShape(ctx, w, h, layer.drawSpec);
+      }, layer.baseW || 50, layer.baseH || 50, {
+        density: layer.density || 2.25,
+        pullComp: layer.pullComp || 0,
+        border: layer.border
+      });
+      computeLayerBounds(layer);
+    }
+  }
+
+  function computeLayerBounds(layer) {
+    if (!layer.stitches || layer.stitches.length === 0) {
+      layer.bw = layer.width || 20;
+      layer.bh = layer.height || 20;
+      return;
+    }
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const s of layer.stitches) {
+      if (s.x < minX) minX = s.x;
+      if (s.x > maxX) maxX = s.x;
+      if (s.y < minY) minY = s.y;
+      if (s.y > maxY) maxY = s.y;
+    }
+    layer.bw = Math.max(4, maxX - minX);
+    layer.bh = Math.max(4, maxY - minY);
+  }
+
+  /* =========================================================================
+   * 4. EMBROIDERY TEMPLATE GALLERY (Page 1 Categories)
+   * ========================================================================= */
+  const TEMPLATE_CATEGORIES = [
+    '00 New', '12 ราศี', 'Applique', 'อนุบาล A-Z', 'อนุบาล Animal', 'ชุดนักเรียน 1', 'โลโก้ & มวยไทย'
+  ];
+
+  const TEMPLATES = [
+    { id: 't_feather', cat: '00 New', name: 'FeatherTemplate01', spec: 'feather', w: 55, h: 36, color: '#d97706' },
+    { id: 't_crown', cat: '00 New', name: 'Royal Crown', spec: 'crown', w: 48, h: 38, color: '#eab308' },
+    { id: 't_bunny', cat: 'อนุบาล Animal', name: 'Sleepy Bunny', spec: 'bunny', w: 45, h: 50, color: '#ec4899' },
+    { id: 't_bear', cat: 'อนุบาล Animal', name: 'Cute Bear', spec: 'bear', w: 46, h: 46, color: '#78350f' },
+    { id: 't_star', cat: 'ชุดนักเรียน 1', name: 'ดาวนักเรียน (5 แฉก)', spec: 'star', w: 24, h: 24, color: '#1d4ed8' },
+    { id: 't_shield', cat: 'ชุดนักเรียน 1', name: 'ตราโรงเรียน (อาร์ม)', spec: 'shield', w: 44, h: 52, color: '#1e3a8a' },
+    { id: 't_heart', cat: 'Applique', name: 'Heart Applique', spec: 'heart', w: 42, h: 40, color: '#dc2626' },
+    { id: 't_muay', cat: 'โลโก้ & มวยไทย', name: 'Muay Thai Emblem', spec: 'muay', w: 58, h: 58, color: '#dc2626' },
+    { id: 't_dragon', cat: '12 ราศี', name: 'Zodiac Sun', spec: 'sun', w: 48, h: 48, color: '#ea580c' },
+    { id: 't_abc', cat: 'อนุบาล A-Z', name: 'Badge A-Z Frame', spec: 'badge', w: 52, h: 36, color: '#059669' }
+  ];
+
+  function drawTemplateShape(ctx, w, h, spec) {
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.fillStyle = '#000';
+    ctx.strokeStyle = '#000';
+    const r = Math.min(w, h) * 0.42;
+    if (spec === 'star') {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.42;
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath(); ctx.fill();
+    } else if (spec === 'heart') {
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.75);
+      ctx.bezierCurveTo(-r * 1.3, -r * 0.2, -r * 0.6, -r * 1.1, 0, -r * 0.35);
+      ctx.bezierCurveTo(r * 0.6, -r * 1.1, r * 1.3, -r * 0.2, 0, r * 0.75);
+      ctx.fill();
+    } else if (spec === 'shield') {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.8, -r * 0.85);
+      ctx.lineTo(r * 0.8, -r * 0.85);
+      ctx.lineTo(r * 0.8, r * 0.1);
+      ctx.quadraticCurveTo(0, r * 1.05, 0, r * 1.05);
+      ctx.quadraticCurveTo(0, r * 1.05, -r * 0.8, r * 0.1);
+      ctx.closePath();
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.1, r * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (spec === 'crown') {
+      ctx.beginPath();
+      ctx.moveTo(-r, r * 0.5);
+      ctx.lineTo(-r, -r * 0.4);
+      ctx.lineTo(-r * 0.4, r * 0.05);
+      ctx.lineTo(0, -r * 0.7);
+      ctx.lineTo(r * 0.4, r * 0.05);
+      ctx.lineTo(r, -r * 0.4);
+      ctx.lineTo(r, r * 0.5);
+      ctx.closePath(); ctx.fill();
+    } else if (spec === 'bunny' || spec === 'bear') {
+      ctx.beginPath(); ctx.arc(0, r * 0.25, r * 0.65, 0, Math.PI * 2); ctx.fill();
+      if (spec === 'bunny') {
+        ctx.beginPath(); ctx.ellipse(-r * 0.32, -r * 0.55, r * 0.18, r * 0.48, -0.15, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(r * 0.32, -r * 0.55, r * 0.18, r * 0.48, 0.15, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.arc(-r * 0.5, -r * 0.35, r * 0.25, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(r * 0.5, -r * 0.35, r * 0.25, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (spec === 'feather') {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.1, r * 0.38, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (spec === 'muay' || spec === 'sun') {
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45);
+        ctx.lineTo(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05);
+        ctx.stroke();
+      }
+    } else {
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(-r * 1.1, -r * 0.65, r * 2.2, r * 1.3);
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================================
+   * 5. REAL BINARY EMBROIDERY ENCODERS & DECODERS (.PES, .DST, .SVG, .PNG)
+   * ========================================================================= */
+  function getAllWorldStitches() {
+    const out = [];
+    for (const lyr of state.layers) {
+      if (!lyr.visible || lyr.type === 'bg' || !lyr.stitches || !lyr.stitches.length) continue;
+      const rad = (lyr.rotation || 0) * Math.PI / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      const sx = lyr.scaleX || 1, sy = lyr.scaleY || 1;
+      for (let i = 0; i < lyr.stitches.length; i++) {
+        const st = lyr.stitches[i];
+        const lx = st.x * sx;
+        const ly = st.y * sy;
+        const wx = lyr.x + lx * cos - ly * sin;
+        const wy = lyr.y + lx * sin + ly * cos;
+        out.push({
+          x: wx,
+          y: wy,
+          jump: i === 0 ? true : !!st.jump,
+          color: lyr.color || '#1d4ed8',
+          layerId: lyr.id
+        });
+      }
+    }
+    return out;
+  }
+
+  // Real Tajima .DST Binary Encoder (512-byte header + 3-byte stitch records)
+  function encodeDST(stitches) {
+    const header = new Uint8Array(512);
+    header.fill(0x20);
+    const writeStr = (str, offset) => {
+      for (let i = 0; i < str.length && offset + i < 512; i++) header[offset + i] = str.charCodeAt(i);
+    };
+    const name = state.projectName.replace(/\.[^.]+$/, '').slice(0, 16);
+    writeStr(`LA:${name.padEnd(16, ' ')}\r`, 0);
+    writeStr(`ST:${String(stitches.length).padStart(7, ' ')}\r`, 20);
+    writeStr(`CO:${String(Math.max(1, countColors())).padStart(3, ' ')}\r`, 31);
+    header[511] = 0x1A;
+
+    const recs = [];
+    let curX = 0, curY = 0; // in 0.1mm units
+    let prevColor = stitches[0]?.color;
+
+    const pushRec = (dx, dy, flags) => {
+      let b0 = 0, b1 = 0, b2 = flags;
+      const enc = (val, bitMap) => {
+        let v = val;
+        if (v >= 40.5) { b2 |= bitMap[81]; v -= 81; }
+        else if (v <= -40.5) { b2 |= bitMap[-81]; v += 81; }
+        if (v >= 13.5) { b1 |= bitMap[27]; v -= 27; }
+        else if (v <= -13.5) { b1 |= bitMap[-27]; v += 27; }
+        if (v >= 4.5) { b0 |= bitMap[9]; v -= 9; }
+        else if (v <= -4.5) { b0 |= bitMap[-9]; v += 9; }
+        if (v >= 1.5) { b1 |= bitMap[3]; v -= 3; }
+        else if (v <= -1.5) { b1 |= bitMap[-3]; v += 3; }
+        if (v >= 0.5) { b0 |= bitMap[1]; v -= 1; }
+        else if (v <= -0.5) { b0 |= bitMap[-1]; v += 1; }
+      };
+      enc(dx, { 1: 0x01, '-1': 0x02, 3: 0x01, '-3': 0x02, 9: 0x04, '-9': 0x08, 27: 0x04, '-27': 0x08, 81: 0x04, '-81': 0x08 });
+      enc(-dy, { 1: 0x80, '-1': 0x40, 3: 0x80, '-3': 0x40, 9: 0x20, '-9': 0x10, 27: 0x20, '-27': 0x10, 81: 0x20, '-81': 0x10 });
+      recs.push(b0, b1, b2);
+    };
+
+    for (let i = 0; i < stitches.length; i++) {
+      const s = stitches[i];
+      if (s.color !== prevColor) {
+        recs.push(0x00, 0x00, 0xC3); // Color change
+        prevColor = s.color;
+      }
+      const tx = Math.round(s.x * 10);
+      const ty = Math.round(s.y * 10);
+      let dx = tx - curX;
+      let dy = ty - curY;
+      while (Math.abs(dx) > 121 || Math.abs(dy) > 121) {
+        const sx = Math.max(-121, Math.min(121, dx));
+        const sy = Math.max(-121, Math.min(121, dy));
+        pushRec(sx, sy, 0x83); // Jump
+        dx -= sx; dy -= sy;
+      }
+      pushRec(dx, dy, s.jump ? 0x83 : 0x03);
+      curX = tx; curY = ty;
+    }
+    recs.push(0x00, 0x00, 0xF3); // End of pattern
+
+    const out = new Uint8Array(512 + recs.length);
+    out.set(header, 0);
+    out.set(recs, 512);
+    return out;
+  }
+
+  // Real Tajima .DST Binary Decoder
+  function decodeDST(buf) {
+    const bytes = new Uint8Array(buf);
+    if (bytes.length < 515) throw new Error('ไฟล์ DST ไม่สมบูรณ์');
+    const stitches = [];
+    let x = 0, y = 0;
+    for (let i = 512; i + 2 < bytes.length; i += 3) {
+      const b0 = bytes[i], b1 = bytes[i + 1], b2 = bytes[i + 2];
+      if (b2 === 0xF3) break;
+      let dx = 0, dy = 0;
+      if (b0 & 0x01) dx += 1; if (b0 & 0x02) dx -= 1;
+      if (b0 & 0x04) dx += 9; if (b0 & 0x08) dx -= 9;
+      if (b0 & 0x80) dy += 1; if (b0 & 0x40) dy -= 1;
+      if (b0 & 0x20) dy += 9; if (b0 & 0x10) dy -= 9;
+      if (b1 & 0x01) dx += 3; if (b1 & 0x02) dx -= 3;
+      if (b1 & 0x04) dx += 27; if (b1 & 0x08) dx -= 27;
+      if (b1 & 0x80) dy += 3; if (b1 & 0x40) dy -= 3;
+      if (b1 & 0x20) dy += 27; if (b1 & 0x10) dy -= 27;
+      if (b2 & 0x04) dx += 81; if (b2 & 0x08) dx -= 81;
+      if (b2 & 0x20) dy += 81; if (b2 & 0x10) dy -= 81;
+      x += dx * 0.1;
+      y -= dy * 0.1;
+      const isJump = (b2 & 0x80) !== 0;
+      stitches.push({ x, y, jump: isJump });
+    }
+    return stitches;
+  }
+
+  // Real Brother .PES Binary Encoder (V1 / V5 with PEC section)
+  function encodePES(stitches, version = 1) {
+    const sig = version === 5 ? '#PES0050' : '#PES0001';
+    const pecOffset = 48;
+    const header = new Uint8Array(pecOffset);
+    for (let i = 0; i < sig.length; i++) header[i] = sig.charCodeAt(i);
+    // Little-endian PEC offset at byte 8
+    header[8] = pecOffset & 0xff;
+    header[9] = (pecOffset >> 8) & 0xff;
+    header[10] = (pecOffset >> 16) & 0xff;
+    header[11] = (pecOffset >> 24) & 0xff;
+
+    // PEC Header (532 bytes)
+    const pecHdr = new Uint8Array(532);
+    pecHdr.fill(0x20);
+    const label = 'LA:' + state.projectName.replace(/\.[^.]+$/, '').slice(0, 16);
+    for (let i = 0; i < label.length; i++) pecHdr[i] = label.charCodeAt(i);
+    pecHdr[48] = 0; // 1 color (index 0 => 0 colors-1)
+    pecHdr[49] = 20; // Brother Blue
+
+    // Encode PEC stitches (7-bit signed delta or 12-bit jump)
+    const stBytes = [];
+    let cx = 0, cy = 0;
+    for (const s of stitches) {
+      const tx = Math.round(s.x * 10);
+      const ty = Math.round(s.y * 10);
+      const dx = tx - cx;
+      const dy = ty - cy;
+      if (!s.jump && dx >= -63 && dx <= 63 && dy >= -63 && dy <= 63) {
+        stBytes.push(dx & 0x7f, dy & 0x7f);
+      } else {
+        const jx = Math.max(-2047, Math.min(2047, dx));
+        const jy = Math.max(-2047, Math.min(2047, dy));
+        const flag = s.jump ? 0x90 : 0x80;
+        stBytes.push(flag | ((jx >> 8) & 0x0f), jx & 0xff);
+        stBytes.push(flag | ((jy >> 8) & 0x0f), jy & 0xff);
+      }
+      cx = tx; cy = ty;
+    }
+    stBytes.push(0xFF, 0x00); // End of PEC
+
+    const out = new Uint8Array(pecOffset + 532 + stBytes.length);
+    out.set(header, 0);
+    out.set(pecHdr, pecOffset);
+    out.set(stBytes, pecOffset + 532);
+    return out;
+  }
+
+  // Real Brother .PES Binary Decoder (reads PEC stitch stream)
+  function decodePES(buf) {
+    const bytes = new Uint8Array(buf);
+    const sig = String.fromCharCode(...bytes.slice(0, 4));
+    if (sig !== '#PES') throw new Error('ไม่ใช่ไฟล์ .PES ที่ถูกต้อง');
+    const pecOff = bytes[8] | (bytes[9] << 8) | (bytes[10] << 16) | (bytes[11] << 24);
+    let pos = pecOff + 532;
+    const stitches = [];
+    let x = 0, y = 0;
+    while (pos + 1 < bytes.length) {
+      const b0 = bytes[pos++];
+      if (b0 === 0xFF && bytes[pos] === 0x00) break;
+      if (b0 === 0xFE && bytes[pos] === 0xB0) { pos += 2; continue; } // Color change
+      let dx = 0, dy = 0, jump = false;
+      if (b0 & 0x80) {
+        jump = (b0 & 0x10) !== 0;
+        const b1 = bytes[pos++];
+        dx = ((b0 & 0x0F) << 8) | b1;
+        if (dx & 0x800) dx -= 4096;
+        const c0 = bytes[pos++];
+        const c1 = bytes[pos++];
+        dy = ((c0 & 0x0F) << 8) | c1;
+        if (dy & 0x800) dy -= 4096;
+      } else {
+        dx = b0 > 63 ? b0 - 128 : b0;
+        const b1 = bytes[pos++];
+        dy = b1 > 63 ? b1 - 128 : b1;
+      }
+      x += dx * 0.1;
+      y += dy * 0.1;
+      stitches.push({ x, y, jump });
+    }
+    return stitches;
+  }
+
+  function downloadBlob(data, filename, mime = 'application/octet-stream') {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* =========================================================================
+   * 6. CANVAS RENDERING (HIGH-PERFORMANCE + RULERS + 3D THREAD + SIMULATOR)
+   * ========================================================================= */
+  const mainCanvas = document.getElementById('mainCanvas');
+  const ctx = mainCanvas.getContext('2d');
+  const rulerTop = document.getElementById('rulerTop');
+  const rulerLeft = document.getElementById('rulerLeft');
+  const rTopCtx = rulerTop.getContext('2d');
+  const rLeftCtx = rulerLeft.getContext('2d');
+
+  function resizeCanvases() {
+    const wrap = document.getElementById('canvasWrap');
+    const dpr = window.devicePixelRatio || 1;
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    mainCanvas.width = w * dpr;
+    mainCanvas.height = h * dpr;
+    rulerTop.width = w * dpr;
+    rulerTop.height = 24 * dpr;
+    rulerLeft.width = 24 * dpr;
+    rulerLeft.height = h * dpr;
+    renderAll();
+  }
+
+  function worldToScreen(wx, wy) {
+    const wrap = document.getElementById('canvasWrap');
+    const cx = wrap.clientWidth / 2 + state.panX;
+    const cy = wrap.clientHeight / 2 + state.panY;
+    return { x: cx + wx * state.zoom, y: cy + wy * state.zoom };
+  }
+
+  function screenToWorld(sx, sy) {
+    const wrap = document.getElementById('canvasWrap');
+    const cx = wrap.clientWidth / 2 + state.panX;
+    const cy = wrap.clientHeight / 2 + state.panY;
+    return { x: (sx - cx) / state.zoom, y: (sy - cy) / state.zoom };
+  }
+
+  function renderRulers() {
+    const dpr = window.devicePixelRatio || 1;
+    const wrap = document.getElementById('canvasWrap');
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+
+    // Top Ruler
+    rTopCtx.save();
+    rTopCtx.scale(dpr, dpr);
+    rTopCtx.clearRect(0, 0, w, 24);
+    rTopCtx.fillStyle = '#f8fafc';
+    rTopCtx.fillRect(0, 0, w, 24);
+    rTopCtx.strokeStyle = '#94a3b8';
+    rTopCtx.fillStyle = '#475569';
+    rTopCtx.font = '10px Tahoma, sans-serif';
+    const stepMm = state.zoom < 1.5 ? 20 : 10;
+    const minX = Math.floor(screenToWorld(0, 0).x / stepMm) * stepMm;
+    const maxX = Math.ceil(screenToWorld(w, 0).x / stepMm) * stepMm;
+    for (let mm = minX; mm <= maxX; mm += stepMm / 2) {
+      const sx = worldToScreen(mm, 0).x;
+      const isMajor = mm % (stepMm * 3) === 0 || mm === 0;
+      rTopCtx.beginPath();
+      rTopCtx.moveTo(sx, isMajor ? 8 : 16);
+      rTopCtx.lineTo(sx, 24);
+      rTopCtx.stroke();
+      if (isMajor) rTopCtx.fillText(String(mm), sx + 2, 11);
+    }
+    rTopCtx.restore();
+
+    // Left Ruler
+    rLeftCtx.save();
+    rLeftCtx.scale(dpr, dpr);
+    rLeftCtx.clearRect(0, 0, 24, h);
+    rLeftCtx.fillStyle = '#f8fafc';
+    rLeftCtx.fillRect(0, 0, 24, h);
+    rLeftCtx.strokeStyle = '#94a3b8';
+    rLeftCtx.fillStyle = '#475569';
+    rLeftCtx.font = '10px Tahoma, sans-serif';
+    const minY = Math.floor(screenToWorld(0, 0).y / stepMm) * stepMm;
+    const maxY = Math.ceil(screenToWorld(0, h).y / stepMm) * stepMm;
+    for (let mm = minY; mm <= maxY; mm += stepMm / 2) {
+      const sy = worldToScreen(0, mm).y;
+      const isMajor = mm % (stepMm * 3) === 0 || mm === 0;
+      rLeftCtx.beginPath();
+      rLeftCtx.moveTo(isMajor ? 8 : 16, sy);
+      rLeftCtx.lineTo(24, sy);
+      rLeftCtx.stroke();
+      if (isMajor) {
+        rLeftCtx.save();
+        rLeftCtx.translate(10, sy - 2);
+        rLeftCtx.rotate(-Math.PI / 2);
+        rLeftCtx.fillText(String(mm), 0, 0);
+        rLeftCtx.restore();
+      }
+    }
+    rLeftCtx.restore();
+  }
+
+  function renderAll() {
+    const dpr = window.devicePixelRatio || 1;
+    const wrap = document.getElementById('canvasWrap');
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    // Outer gray canvas background
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 0, w, h);
+
+    // Hoop Area (Rounded White Fabric Surface)
+    const tl = worldToScreen(-state.hoopW / 2, -state.hoopH / 2);
+    const hw = state.hoopW * state.zoom;
+    const hh = state.hoopH * state.zoom;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(15,23,42,0.18)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(tl.x, tl.y, hw, hh, 16);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(tl.x, tl.y, hw, hh, 16);
+    ctx.stroke();
+
+    // Grid inside Hoop
+    if (state.showGrid) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(tl.x, tl.y, hw, hh, 16);
+      ctx.clip();
+      const g = state.gridSize || 5;
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let x = -state.hoopW / 2; x <= state.hoopW / 2; x += g) {
+        const sx = worldToScreen(x, 0).x;
+        ctx.beginPath(); ctx.moveTo(sx, tl.y); ctx.lineTo(sx, tl.y + hh); ctx.stroke();
+      }
+      for (let y = -state.hoopH / 2; y <= state.hoopH / 2; y += g) {
+        const sy = worldToScreen(0, y).y;
+        ctx.beginPath(); ctx.moveTo(tl.x, sy); ctx.lineTo(tl.x + hw, sy); ctx.stroke();
+      }
+      // Center crosshair
+      const origin = worldToScreen(0, 0);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(origin.x, tl.y); ctx.lineTo(origin.x, tl.y + hh);
+      ctx.moveTo(tl.x, origin.y); ctx.lineTo(tl.x + hw, origin.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Background Image Layers first
+    for (const lyr of state.layers) {
+      if (!lyr.visible || lyr.type !== 'bg' || !lyr.imgEl) continue;
+      const pos = worldToScreen(lyr.x, lyr.y);
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate((lyr.rotation || 0) * Math.PI / 180);
+      ctx.globalAlpha = 0.55;
+      const dw = (lyr.bw || 60) * (lyr.scaleX || 1) * state.zoom;
+      const dh = (lyr.bh || 60) * (lyr.scaleY || 1) * state.zoom;
+      ctx.drawImage(lyr.imgEl, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+    }
+
+    // Calculate total stitches for simulator limit
+    let totalVisible = 0;
+    for (const lyr of state.layers) {
+      if (lyr.visible && lyr.stitches) totalVisible += lyr.stitches.length;
+    }
+    const maxDraw = Math.round(totalVisible * state.sim.progress);
+    let drawnCount = 0;
+
+    // Draw Embroidery Stitches
+    for (const lyr of state.layers) {
+      if (!lyr.visible || lyr.type === 'bg' || !lyr.stitches || !lyr.stitches.length) continue;
+      if (drawnCount >= maxDraw) break;
+
+      const pos = worldToScreen(lyr.x, lyr.y);
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate((lyr.rotation || 0) * Math.PI / 180);
+      ctx.scale((lyr.scaleX || 1) * state.zoom, (lyr.scaleY || 1) * state.zoom);
+
+      const baseColor = lyr.color || '#1d4ed8';
+      const limit = Math.min(lyr.stitches.length, maxDraw - drawnCount);
+
+      // Jump stitches (dashed)
+      if (state.showJump) {
+        ctx.strokeStyle = 'rgba(100,116,139,0.45)';
+        ctx.lineWidth = 0.25;
+        ctx.setLineDash([0.8, 0.8]);
+        ctx.beginPath();
+        for (let i = 1; i < limit; i++) {
+          if (lyr.stitches[i].jump) {
+            ctx.moveTo(lyr.stitches[i - 1].x, lyr.stitches[i - 1].y);
+            ctx.lineTo(lyr.stitches[i].x, lyr.stitches[i].y);
+          }
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Main Thread Stitches
+      ctx.strokeStyle = baseColor;
+      ctx.lineWidth = state.preview3D ? 0.55 : 0.36;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (state.preview3D) {
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 0.45;
+        ctx.shadowOffsetY = 0.25;
+      }
+
+      ctx.beginPath();
+      for (let i = 0; i < limit; i++) {
+        const s = lyr.stitches[i];
+        if (i === 0 || s.jump) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+      }
+      ctx.stroke();
+
+      // 3D Highlight Sheen
+      if (state.preview3D) {
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 0.16;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+      drawnCount += limit;
+    }
+
+    // Draw Satin Column in-progress points
+    if (state.tool === 'satin' && state.satinPoints.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#ef4444';
+      ctx.fillStyle = '#ef4444';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < state.satinPoints.length; i++) {
+        const sp = worldToScreen(state.satinPoints[i].x, state.satinPoints[i].y);
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, 4, 0, Math.PI * 2); ctx.fill();
+        if (i > 0) {
+          const prev = worldToScreen(state.satinPoints[i - 1].x, state.satinPoints[i - 1].y);
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(sp.x, sp.y); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Selection Bounding Box & Handles
+    const sel = state.layers.find(l => l.id === state.selectedId);
+    if (sel && sel.visible) {
+      const pos = worldToScreen(sel.x, sel.y);
+      const bw = (sel.bw || 20) * (sel.scaleX || 1) * state.zoom;
+      const bh = (sel.bh || 20) * (sel.scaleY || 1) * state.zoom;
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate((sel.rotation || 0) * Math.PI / 180);
+      ctx.strokeStyle = sel.locked ? '#94a3b8' : '#2563eb';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 3]);
+      ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+      ctx.setLineDash([]);
+
+      if (!sel.locked) {
+        // Corner handles
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.5;
+        const corners = [[-bw / 2, -bh / 2], [bw / 2, -bh / 2], [bw / 2, bh / 2], [-bw / 2, bh / 2]];
+        for (const [cx, cy] of corners) {
+          ctx.fillRect(cx - 4, cy - 4, 8, 8);
+          ctx.strokeRect(cx - 4, cy - 4, 8, 8);
+        }
+        // Rotate handle
+        ctx.beginPath();
+        ctx.moveTo(0, -bh / 2);
+        ctx.lineTo(0, -bh / 2 - 20);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -bh / 2 - 20, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#2563eb';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+    renderRulers();
+    updateSimulatorUI(totalVisible, maxDraw);
+  }
+
+  /* =========================================================================
+   * 7. CANVAS INTERACTION (SELECT, MOVE, RESIZE, ROTATE, PAN, ZOOM, SATIN)
+   * ========================================================================= */
+  let dragMode = null; // 'move' | 'pan' | 'resize' | 'rotate'
+  let dragStart = { x: 0, y: 0, lx: 0, ly: 0, sx: 1, sy: 1, rot: 0, px: 0, py: 0 };
+
+  mainCanvas.addEventListener('mousedown', (e) => {
+    const rect = mainCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const world = screenToWorld(sx, sy);
+
+    if (state.tool === 'pan' || e.button === 1) {
+      dragMode = 'pan';
+      dragStart = { x: e.clientX, y: e.clientY, px: state.panX, py: state.panY };
+      mainCanvas.style.cursor = 'grabbing';
+      return;
+    }
+
+    if (state.tool === 'satin') {
+      state.satinPoints.push({ x: world.x, y: world.y });
+      document.getElementById('satinPtCount').textContent = state.satinPoints.length;
+      renderAll();
+      return;
+    }
+
+    // Check handles of selected layer
+    const sel = state.layers.find(l => l.id === state.selectedId);
+    if (sel && sel.visible && !sel.locked) {
+      const pos = worldToScreen(sel.x, sel.y);
+      const rad = -(sel.rotation || 0) * Math.PI / 180;
+      const dx = sx - pos.x, dy = sy - pos.y;
+      const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+      const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+      const bw = (sel.bw || 20) * (sel.scaleX || 1) * state.zoom;
+      const bh = (sel.bh || 20) * (sel.scaleY || 1) * state.zoom;
+
+      // Rotate handle hit
+      if (Math.hypot(lx, ly - (-bh / 2 - 20)) < 10) {
+        dragMode = 'rotate';
+        dragStart = { x: pos.x, y: pos.y, rot: sel.rotation || 0 };
+        return;
+      }
+      // Corner resize hit
+      if (Math.abs(Math.abs(lx) - bw / 2) < 10 && Math.abs(Math.abs(ly) - bh / 2) < 10) {
+        dragMode = 'resize';
+        dragStart = { x: sx, y: sy, sx: sel.scaleX || 1, sy: sel.scaleY || 1, bw, bh };
+        return;
+      }
+    }
+
+    // Hit test layers top-to-bottom
+    let hit = null;
+    for (let i = state.layers.length - 1; i >= 0; i--) {
+      const l = state.layers[i];
+      if (!l.visible) continue;
+      const hw = ((l.bw || 20) * (l.scaleX || 1)) / 2 + 2;
+      const hh = ((l.bh || 20) * (l.scaleY || 1)) / 2 + 2;
+      if (Math.abs(world.x - l.x) <= hw && Math.abs(world.y - l.y) <= hh) {
+        hit = l;
+        break;
+      }
+    }
+
+    selectLayer(hit ? hit.id : null);
+    if (hit && !hit.locked) {
+      dragMode = 'move';
+      dragStart = { x: world.x, y: world.y, lx: hit.x, ly: hit.y };
+    }
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    const rect = mainCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    if (sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
+      const w = screenToWorld(sx, sy);
+      document.getElementById('statusCoords').textContent = `X: ${w.x.toFixed(1)}, Y: ${w.y.toFixed(1)} mm`;
+    }
+
+    if (!dragMode) return;
+    if (dragMode === 'pan') {
+      state.panX = dragStart.px + (e.clientX - dragStart.x);
+      state.panY = dragStart.py + (e.clientY - dragStart.y);
+      renderAll();
+      return;
+    }
+
+    const sel = state.layers.find(l => l.id === state.selectedId);
+    if (!sel) return;
+
+    if (dragMode === 'move') {
+      const w = screenToWorld(sx, sy);
+      sel.x = dragStart.lx + (w.x - dragStart.x);
+      sel.y = dragStart.ly + (w.y - dragStart.y);
+      markDirty();
+      renderAll();
+    } else if (dragMode === 'rotate') {
+      const ang = Math.atan2(sy - dragStart.y, sx - dragStart.x) * 180 / Math.PI + 90;
+      sel.rotation = Math.round(ang);
+      markDirty();
+      renderAll();
+      renderPropsPanel();
+    } else if (dragMode === 'resize') {
+      const distRatio = Math.max(0.2, 1 + (sx - dragStart.x) / Math.max(40, dragStart.bw));
+      sel.scaleX = +(dragStart.sx * distRatio).toFixed(2);
+      sel.scaleY = +(dragStart.sy * distRatio).toFixed(2);
+      markDirty();
+      renderAll();
+      updateStatusBar();
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (dragMode && dragMode !== 'pan') pushHistory();
+    dragMode = null;
+    mainCanvas.style.cursor = state.tool === 'pan' ? 'grab' : state.tool === 'satin' ? 'crosshair' : 'default';
+  });
+
+  mainCanvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    setZoom(state.zoom * factor);
+  }, { passive: false });
+
+  function setZoom(z) {
+    state.zoom = Math.max(0.6, Math.min(12, z));
+    document.getElementById('zoomVal').textContent = Math.round((state.zoom / 2.4) * 100) + '%';
+    renderAll();
+  }
+
+  /* =========================================================================
+   * 8. LAYER MANAGEMENT & UNDO/REDO
+   * ========================================================================= */
+  function snapshotLayers() {
+    return JSON.stringify(state.layers.map(l => {
+      const copy = { ...l };
+      delete copy.imgEl;
+      return copy;
+    }));
+  }
+
+  function pushHistory() {
+    const snap = snapshotLayers();
+    if (state.history[state.historyIdx] === snap) return;
+    state.history = state.history.slice(0, state.historyIdx + 1);
+    state.history.push(snap);
+    if (state.history.length > 40) state.history.shift();
+    state.historyIdx = state.history.length - 1;
+    updateUndoButtons();
+  }
+
+  function undo() {
+    if (state.historyIdx <= 0) return;
+    state.historyIdx--;
+    restoreSnapshot(state.history[state.historyIdx]);
+  }
+  function redo() {
+    if (state.historyIdx >= state.history.length - 1) return;
+    state.historyIdx++;
+    restoreSnapshot(state.history[state.historyIdx]);
+  }
+  function restoreSnapshot(json) {
+    const parsed = JSON.parse(json);
+    state.layers = parsed.map(l => {
+      if (l.type === 'bg' && l.imgSrc) {
+        const img = new Image();
+        img.src = l.imgSrc;
+        img.onload = () => renderAll();
+        l.imgEl = img;
+      }
+      return l;
+    });
+    if (!state.layers.find(l => l.id === state.selectedId)) {
+      state.selectedId = state.layers[0]?.id || null;
+    }
+    updateUndoButtons();
+    renderLayersList();
+    renderPropsPanel();
+    updateStatusBar();
+    renderAll();
+  }
+  function updateUndoButtons() {
+    document.getElementById('btnUndo').disabled = state.historyIdx <= 0;
+    document.getElementById('btnRedo').disabled = state.historyIdx >= state.history.length - 1;
+  }
+
+  function markDirty(val = true) {
+    state.dirty = val;
+    document.getElementById('projectPill').classList.toggle('dirty', val);
+  }
+
+  function addLayer(layer) {
+    rebuildLayerStitches(layer);
+    state.layers.push(layer);
+    state.selectedId = layer.id;
+    markDirty();
+    pushHistory();
+    renderLayersList();
+    renderPropsPanel();
+    updateStatusBar();
+    renderAll();
+  }
+
+  function selectLayer(id) {
+    state.selectedId = id;
+    renderLayersList();
+    renderPropsPanel();
+    renderAll();
+  }
+
+  function renderLayersList() {
+    const list = document.getElementById('layersList');
+    list.innerHTML = '';
+    document.getElementById('layerCountBadge').textContent = `${state.layers.length} layers`;
+
+    if (state.layers.length === 0) {
+      list.innerHTML = `<div style="padding:20px 10px;text-align:center;color:var(--muted);font-size:12px;">
+        ยังไม่มีเลเยอร์บนสะดึง<br>กด <b>A เพิ่มข้อความ</b> หรือ <b>☁️ คลังลายปัก</b> เพื่อเริ่มต้น
+      </div>`;
+      return;
+    }
+
+    // Render top-to-bottom (last in array is top)
+    [...state.layers].reverse().forEach(lyr => {
+      const el = document.createElement('div');
+      el.className = 'layer-item' + (lyr.id === state.selectedId ? ' selected' : '');
+      const stCount = lyr.stitches ? lyr.stitches.length : 0;
+      el.innerHTML = `
+        <div class="layer-thumb"><canvas width="44" height="36"></canvas></div>
+        <div class="layer-meta">
+          <div class="layer-name">${escapeHtml(lyr.name || lyr.text || 'Layer')}</div>
+          <div class="layer-sub">
+            <span class="color-dot" style="background:${lyr.color || '#94a3b8'}"></span>
+            <span>${lyr.type === 'bg' ? 'Background' : stCount.toLocaleString() + ' stitches'}</span>
+          </div>
+        </div>
+        <div class="layer-toggles">
+          <button class="mini-toggle ${lyr.visible ? '' : 'off'}" title="ซ่อน/แสดง">👁️</button>
+          <button class="mini-toggle ${lyr.locked ? '' : 'off'}" title="ล็อก/ปลดล็อก">🔒</button>
+        </div>
+      `;
+
+      // Draw mini thumbnail
+      const tc = el.querySelector('canvas').getContext('2d');
+      if (lyr.stitches && lyr.stitches.length > 0) {
+        const bw = Math.max(1, lyr.bw || 20), bh = Math.max(1, lyr.bh || 20);
+        const s = Math.min(36 / bw, 28 / bh);
+        tc.save();
+        tc.translate(22, 18);
+        tc.scale(s, s);
+        tc.strokeStyle = lyr.color || '#1d4ed8';
+        tc.lineWidth = 1 / s;
+        tc.beginPath();
+        const step = Math.max(1, Math.floor(lyr.stitches.length / 400));
+        for (let i = 0; i < lyr.stitches.length; i += step) {
+          const p = lyr.stitches[i];
+          if (i === 0 || p.jump) tc.moveTo(p.x, p.y);
+          else tc.lineTo(p.x, p.y);
+        }
+        tc.stroke();
+        tc.restore();
+      } else if (lyr.type === 'bg') {
+        tc.fillStyle = '#94a3b8';
+        tc.font = '10px sans-serif';
+        tc.fillText('IMG', 12, 22);
+      }
+
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('.mini-toggle')) return;
+        selectLayer(lyr.id);
+      });
+      const [visBtn, lockBtn] = el.querySelectorAll('.mini-toggle');
+      visBtn.addEventListener('click', () => {
+        lyr.visible = !lyr.visible;
+        pushHistory(); renderLayersList(); renderAll(); updateStatusBar();
+      });
+      lockBtn.addEventListener('click', () => {
+        lyr.locked = !lyr.locked;
+        pushHistory(); renderLayersList(); renderAll();
+      });
+      list.appendChild(el);
+    });
+  }
+
+  /* =========================================================================
+   * 9. RIGHT PROPERTIES PANEL (PES 4 TEXT SETTINGS + OBJECT CONTROLS)
+   * ========================================================================= */
+  function renderPropsPanel() {
+    const container = document.getElementById('objectPropsContainer');
+    const lyr = state.layers.find(l => l.id === state.selectedId);
+    if (!lyr) {
+      container.innerHTML = `<div class="prop-section" style="text-align:center;color:var(--muted);">
+        เลือกเลเยอร์บนสะดึงเพื่อแก้ไข<br>ข้อความ สีด้าย ความหนาแน่น หรือขนาด
+      </div>`;
+      return;
+    }
+
+    const colorObj = THREAD_PALETTE.find(c => c.hex.toLowerCase() === (lyr.color || '').toLowerCase()) || { code: 'Custom', name: lyr.color, hex: lyr.color };
+
+    let html = `
+      <div class="prop-section">
+        <div class="prop-title">
+          <span>เลเยอร์: ${escapeHtml(lyr.name || 'Object')}</span>
+          <small style="color:var(--muted);">${(lyr.stitches?.length || 0).toLocaleString()} ฝีเข็ม</small>
+        </div>
+    `;
+
+    if (lyr.type === 'text' || lyr.type === 'svgLetter') {
+      html += `
+        <input type="text" class="input-ctrl" id="propTextInput" value="${escapeHtml(lyr.text || '')}" placeholder="พิมพ์ข้อความปัก...">
+        <div class="font-list-box" id="propFontList">
+          ${PES4_FONTS.map(f => `
+            <div class="font-option ${lyr.fontId === f.id ? 'selected' : ''}" data-font="${f.id}" style="font-family:${f.css};font-weight:${f.weight};">
+              <span>${f.name}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">ขนาด (Size):</span>
+          <div class="stepper">
+            <button data-step="fontSize" data-delta="-1">−</button>
+            <input type="number" id="propFontSize" value="${lyr.fontSize || 10}" min="4" max="40">
+            <button data-step="fontSize" data-delta="1">+</button>
+          </div>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">Base Line:</span>
+          <select class="select-ctrl" id="propBaseLine" style="width:130px;">
+            <option value="normal" ${lyr.baseLine === 'normal' ? 'selected' : ''}>Normal</option>
+            <option value="arcUp" ${lyr.baseLine === 'arcUp' ? 'selected' : ''}>Arc Up (โค้งบน)</option>
+            <option value="arcDown" ${lyr.baseLine === 'arcDown' ? 'selected' : ''}>Arc Down (โค้งล่าง)</option>
+          </select>
+        </div>
+        ${lyr.baseLine && lyr.baseLine !== 'normal' ? `
+          <div class="prop-row">
+            <span class="prop-label">Radius (mm):</span>
+            <input type="range" id="propRadius" min="20" max="120" value="${lyr.arcRadius || 40}" style="width:110px;">
+          </div>
+        ` : ''}
+      `;
+    }
+
+    if (lyr.type !== 'bg') {
+      html += `
+        <div class="prop-row">
+          <span class="prop-label">สีด้าย (Thread):</span>
+          <span style="font-size:11px;font-weight:600;"><span class="color-dot" style="background:${colorObj.hex}"></span> ${colorObj.name} (${colorObj.code})</span>
+        </div>
+        <div class="color-swatch-grid">
+          ${THREAD_PALETTE.map(c => `<div class="swatch ${c.hex.toLowerCase() === (lyr.color || '').toLowerCase() ? 'active' : ''}" style="background:${c.hex}" data-color="${c.hex}" title="${c.name} (${c.code})"></div>`).join('')}
+        </div>
+      `;
+    }
+
+    if (lyr.type === 'text' || lyr.type === 'svgLetter' || lyr.type === 'template') {
+      html += `
+        <div class="prop-row">
+          <span class="prop-label">Slant & Italic:</span>
+          <label class="switch"><input type="checkbox" id="propItalic" ${lyr.italic ? 'checked' : ''}><span class="slider-sw"></span></label>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">Border (กรอบซาติน):</span>
+          <label class="switch"><input type="checkbox" id="propBorder" ${lyr.border ? 'checked' : ''}><span class="slider-sw"></span></label>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">Font weight (%):</span>
+          <div class="stepper">
+            <button data-step="fontWeight" data-delta="-10">−</button>
+            <input type="number" id="propWeight" value="${lyr.fontWeight || 100}" min="60" max="200">
+            <button data-step="fontWeight" data-delta="10">+</button>
+          </div>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">Density (l/mm.):</span>
+          <div class="stepper">
+            <button data-step="density" data-delta="-0.25">−</button>
+            <input type="number" id="propDensity" value="${(lyr.density || 2.25).toFixed(2)}" step="0.25" min="1" max="5">
+            <button data-step="density" data-delta="0.25">+</button>
+          </div>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">Pull comp. (mm):</span>
+          <div class="stepper">
+            <button data-step="pullComp" data-delta="-0.05">−</button>
+            <input type="number" id="propPull" value="${(lyr.pullComp || 0).toFixed(2)}" step="0.05" min="0" max="1">
+            <button data-step="pullComp" data-delta="0.05">+</button>
+          </div>
+        </div>
+      `;
+    }
+
+    html += `
+      <div class="prop-row">
+        <span class="prop-label">Rotate (°):</span>
+        <div class="stepper">
+          <button data-step="rotation" data-delta="-15">−</button>
+          <input type="number" id="propRot" value="${lyr.rotation || 0}">
+          <button data-step="rotation" data-delta="15">+</button>
+        </div>
+      </div>
+      ${(lyr.type === 'text' || lyr.type === 'svgLetter') ? `<button class="btn-primary" id="propUpdateBtn">A อัพเดทข้อความ</button>` : ''}
+    </div>`;
+
+    container.innerHTML = html;
+
+    // Bind events
+    const applyUpdate = (rebuild = true) => {
+      if (rebuild) rebuildLayerStitches(lyr);
+      markDirty();
+      pushHistory();
+      renderLayersList();
+      updateStatusBar();
+      renderAll();
+    };
+
+    document.getElementById('propTextInput')?.addEventListener('input', (e) => {
+      lyr.text = e.target.value;
+      lyr.name = e.target.value || 'Text';
+      applyUpdate(true);
+    });
+    document.getElementById('propUpdateBtn')?.addEventListener('click', () => applyUpdate(true));
+    document.querySelectorAll('#propFontList .font-option').forEach(el => {
+      el.addEventListener('click', () => {
+        lyr.fontId = el.dataset.font;
+        applyUpdate(true);
+        renderPropsPanel();
+      });
+    });
+    document.querySelectorAll('.color-swatch-grid .swatch').forEach(el => {
+      el.addEventListener('click', () => {
+        lyr.color = el.dataset.color;
+        applyUpdate(false);
+        renderPropsPanel();
+      });
+    });
+    document.getElementById('propBaseLine')?.addEventListener('change', (e) => {
+      lyr.baseLine = e.target.value;
+      applyUpdate(true);
+      renderPropsPanel();
+    });
+    document.getElementById('propRadius')?.addEventListener('input', (e) => {
+      lyr.arcRadius = Number(e.target.value);
+      applyUpdate(true);
+    });
+    document.getElementById('propItalic')?.addEventListener('change', (e) => {
+      lyr.italic = e.target.checked;
+      applyUpdate(true);
+    });
+    document.getElementById('propBorder')?.addEventListener('change', (e) => {
+      lyr.border = e.target.checked;
+      applyUpdate(true);
+    });
+    document.querySelectorAll('[data-step]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.step;
+        const delta = parseFloat(btn.dataset.delta);
+        lyr[key] = +((lyr[key] ?? (key === 'density' ? 2.25 : key === 'fontWeight' ? 100 : key === 'fontSize' ? 10 : 0)) + delta).toFixed(2);
+        applyUpdate(key !== 'rotation');
+        renderPropsPanel();
+      });
+    });
+  }
+
+  /* =========================================================================
+   * 10. STATUS BAR & STITCH SIMULATOR
+   * ========================================================================= */
+  function countColors() {
+    return new Set(state.layers.filter(l => l.visible && l.type !== 'bg').map(l => l.color)).size;
+  }
+
+  function updateStatusBar() {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, total = 0;
+    for (const lyr of state.layers) {
+      if (!lyr.visible || lyr.type === 'bg' || !lyr.stitches) continue;
+      total += lyr.stitches.length;
+      const hw = ((lyr.bw || 0) * (lyr.scaleX || 1)) / 2;
+      const hh = ((lyr.bh || 0) * (lyr.scaleY || 1)) / 2;
+      minX = Math.min(minX, lyr.x - hw); maxX = Math.max(maxX, lyr.x + hw);
+      minY = Math.min(minY, lyr.y - hh); maxY = Math.max(maxY, lyr.y + hh);
+    }
+    const w = total > 0 ? (maxX - minX).toFixed(1) : '0.0';
+    const h = total > 0 ? (maxY - minY).toFixed(1) : '0.0';
+    const mins = (total / 650).toFixed(1);
+    document.getElementById('statusSize').textContent = `Size: ${w} × ${h} mm.`;
+    document.getElementById('statusStitches').textContent = `Total stitches: ${total.toLocaleString()}`;
+    document.getElementById('statusColors').textContent = `Colors: ${countColors()}`;
+    document.getElementById('statusTime').textContent = `Est. time: ${mins} min`;
+  }
+
+  function updateSimulatorUI(total, current) {
+    document.getElementById('simCounter').textContent = `${current.toLocaleString()} / ${total.toLocaleString()}`;
+    document.getElementById('simScrub').value = Math.round(state.sim.progress * 1000);
+    document.getElementById('simPlay').textContent = state.sim.playing ? '⏸' : '▶';
+    document.getElementById('simPlay').classList.toggle('active', state.sim.playing);
+  }
+
+  function simLoop() {
+    if (!state.sim.playing) return;
+    state.sim.progress = Math.min(1, state.sim.progress + 0.008);
+    if (state.sim.progress >= 1) state.sim.playing = false;
+    renderAll();
+    if (state.sim.playing) state.sim.rafId = requestAnimationFrame(simLoop);
+  }
+
+  document.getElementById('simPlay').addEventListener('click', () => {
+    if (state.sim.progress >= 1) state.sim.progress = 0;
+    state.sim.playing = !state.sim.playing;
+    if (state.sim.playing) simLoop();
+    else renderAll();
+  });
+  document.getElementById('simRewind').addEventListener('click', () => {
+    state.sim.playing = false;
+    state.sim.progress = Math.max(0, state.sim.progress - 0.15);
+    renderAll();
+  });
+  document.getElementById('simFast').addEventListener('click', () => {
+    state.sim.playing = false;
+    state.sim.progress = Math.min(1, state.sim.progress + 0.15);
+    renderAll();
+  });
+  document.getElementById('simStop').addEventListener('click', () => {
+    state.sim.playing = false;
+    state.sim.progress = 1;
+    renderAll();
+  });
+  document.getElementById('simScrub').addEventListener('input', (e) => {
+    state.sim.playing = false;
+    state.sim.progress = Number(e.target.value) / 1000;
+    renderAll();
+  });
+
+  /* =========================================================================
+   * 11. PROJECT SAVE / SAVE OVERWRITE / OPEN / EXPORT / IMPORT
+   * ========================================================================= */
+  const STORAGE_KEY = 'pes4_web_projects_v1';
+  function getSavedProjects() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+    catch { return []; }
+  }
+  function setSavedProjects(arr) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch {}
+  }
+
+  function buildProjectPayload() {
+    return {
+      format: 'PES4_WEB_PROJECT',
+      version: 4.5,
+      name: state.projectName,
+      hoopW: state.hoopW,
+      hoopH: state.hoopH,
+      updatedAt: new Date().toISOString(),
+      layers: JSON.parse(snapshotLayers())
+    };
+  }
+
+  function saveProjectOverwrite() {
+    const projects = getSavedProjects();
+    const payload = buildProjectPayload();
+    if (state.savedId) {
+      const idx = projects.findIndex(p => p.id === state.savedId);
+      if (idx >= 0) {
+        projects[idx] = { id: state.savedId, name: state.projectName, updatedAt: payload.updatedAt, data: payload };
+        setSavedProjects(projects);
+        markDirty(false);
+        renderProjectsList();
+        return true;
+      }
+    }
+    // Save new if not yet saved
+    const id = 'proj_' + Date.now();
+    state.savedId = id;
+    projects.unshift({ id, name: state.projectName, updatedAt: payload.updatedAt, data: payload });
+    setSavedProjects(projects);
+    markDirty(false);
+    renderProjectsList();
+    return true;
+  }
+
+  function loadProjectPayload(data, savedId = null) {
+    state.projectName = data.name || 'Opened.pes4';
+    state.savedId = savedId;
+    state.hoopW = data.hoopW || 240;
+    state.hoopH = data.hoopH || 150;
+    document.getElementById('projectNameLabel').textContent = state.projectName;
+    document.getElementById('hoopSelect').value = `${state.hoopW}x${state.hoopH}`;
+    state.layers = (data.layers || []).map(l => {
+      if (l.type === 'bg' && l.imgSrc) {
+        const img = new Image(); img.src = l.imgSrc; img.onload = () => renderAll();
+        l.imgEl = img;
+      }
+      return l;
+    });
+    state.selectedId = state.layers[0]?.id || null;
+    state.history = []; state.historyIdx = -1;
+    pushHistory();
+    markDirty(false);
+    renderLayersList();
+    renderPropsPanel();
+    updateStatusBar();
+    renderAll();
+  }
+
+  function renderProjectsList() {
+    const list = document.getElementById('pmList');
+    const projects = getSavedProjects();
+    document.getElementById('pmSaveName').value = state.projectName;
+    if (projects.length === 0) {
+      list.innerHTML = `<div style="padding:16px;text-align:center;color:var(--muted);">ยังไม่มีโปรเจกต์ที่บันทึกไว้</div>`;
+      return;
+    }
+    list.innerHTML = projects.map(p => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:${p.id === state.savedId ? '#eff6ff' : '#fff'};">
+        <div>
+          <div style="font-weight:700;">${escapeHtml(p.name)} ${p.id === state.savedId ? '<span style="color:var(--brand);font-size:11px;">(กำลังเปิดอยู่)</span>' : ''}</div>
+          <div style="font-size:11px;color:var(--muted);">บันทึกเมื่อ: ${new Date(p.updatedAt).toLocaleString('th-TH')}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-secondary" data-open-proj="${p.id}">เปิด</button>
+          <button class="btn-secondary" data-del-proj="${p.id}" style="color:var(--danger);">ลบ</button>
+        </div>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('[data-open-proj]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const proj = getSavedProjects().find(x => x.id === btn.dataset.openProj);
+        if (proj) {
+          loadProjectPayload(proj.data, proj.id);
+          closeModal('modalProjects');
+        }
+      });
+    });
+    list.querySelectorAll('[data-del-proj]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const filtered = getSavedProjects().filter(x => x.id !== btn.dataset.delProj);
+        setSavedProjects(filtered);
+        if (state.savedId === btn.dataset.delProj) state.savedId = null;
+        renderProjectsList();
+      });
+    });
+  }
+
+  /* =========================================================================
+   * 12. ACTIONS & EVENT WIRING
+   * ========================================================================= */
+  function createNewProject() {
+    state.projectName = 'Untitled_' + new Date().toISOString().slice(11, 16).replace(':', '') + '.pes4';
+    state.savedId = null;
+    state.layers = [];
+    state.selectedId = null;
+    state.history = []; state.historyIdx = -1;
+    document.getElementById('projectNameLabel').textContent = state.projectName;
+    pushHistory();
+    markDirty(false);
+    renderLayersList();
+    renderPropsPanel();
+    updateStatusBar();
+    renderAll();
+  }
+
+  function addDefaultTextLayer(txt = 'ภิญญ์จักรปัก สวัสดีค่ะ', isSvg = false, fontId = 'rattaphum') {
+    addLayer({
+      id: nextId(),
+      type: isSvg ? 'svgLetter' : 'text',
+      name: txt,
+      text: txt,
+      fontId,
+      fontSize: 10,
+      fontWeight: 100,
+      italic: false,
+      border: false,
+      baseLine: 'normal',
+      arcRadius: 45,
+      density: FABRIC_PRESETS[state.activePreset].density,
+      pullComp: FABRIC_PRESETS[state.activePreset].pullComp,
+      color: '#1d4ed8',
+      x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0,
+      visible: true, locked: false
+    });
+  }
+
+  // Menu Toggle
+  const pesMenu = document.getElementById('pesMenu');
+  document.getElementById('menuBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    pesMenu.classList.toggle('open');
+  });
+  document.addEventListener('click', () => pesMenu.classList.remove('open'));
+
+  pesMenu.querySelectorAll('[data-action]').forEach(item => {
+    item.addEventListener('click', () => {
+      const act = item.dataset.action;
+      pesMenu.classList.remove('open');
+      if (act === 'new') createNewProject();
+      else if (act === 'open' || act === 'saveAs') { renderProjectsList(); openModal('modalProjects'); }
+      else if (act === 'save') saveProjectOverwrite();
+      else if (act === 'addText') addDefaultTextLayer();
+      else if (act === 'addSvgLetter') openModal('modalSvgLetter');
+      else if (act === 'startSatin') startSatinMode();
+      else if (act === 'openGallery') { renderGallery(); openModal('modalGallery'); }
+      else if (act === 'breakLayer') breakSelectedLayer();
+      else if (act === 'toggle3D') toggle3DPreview();
+      else if (act === 'importPES' || act === 'importDST' || act === 'importSVG') document.getElementById('fileInputProj').click();
+      else if (act === 'importImage' || act === 'addBg') document.getElementById('fileInputImg').click();
+      else if (act.startsWith('export')) handleExport(act);
+    });
+  });
+
+  function handleExport(act) {
+    const stitches = getAllWorldStitches();
+    const base = state.projectName.replace(/\.[^.]+$/, '');
+    if (act === 'exportDST' || act === 'exportEXP' || act === 'exportJEF' || act === 'exportXXX') {
+      const ext = act.replace('export', '').toLowerCase();
+      downloadBlob(encodeDST(stitches), `${base}.${ext}`);
+    } else if (act === 'exportPES1') {
+      downloadBlob(encodePES(stitches, 1), `${base}_v1.pes`);
+    } else if (act === 'exportPES5') {
+      downloadBlob(encodePES(stitches, 5), `${base}_v5.pes`);
+    } else if (act === 'exportPNG') {
+      mainCanvas.toBlob(b => downloadBlob(b, `${base}.png`, 'image/png'));
+    } else if (act === 'exportSVG') {
+      let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-state.hoopW/2} ${-state.hoopH/2} ${state.hoopW} ${state.hoopH}">`;
+      for (const lyr of state.layers) {
+        if (!lyr.visible || !lyr.stitches?.length) continue;
+        let d = '';
+        for (let i = 0; i < lyr.stitches.length; i++) {
+          const s = lyr.stitches[i];
+          d += `${i === 0 || s.jump ? 'M' : 'L'}${(lyr.x + s.x).toFixed(2)},${(lyr.y + s.y).toFixed(2)} `;
+        }
+        svg += `<path d="${d}" fill="none" stroke="${lyr.color || '#000'}" stroke-width="0.35"/>`;
+      }
+      svg += '</svg>';
+      downloadBlob(svg, `${base}.svg`, 'image/svg+xml');
+    }
+  }
+
+  // File Import Handlers (.pes4.json, .pes, .dst, .svg)
+  document.getElementById('fileInputProj').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const ext = file.name.split('.').pop().toLowerCase();
+    try {
+      if (ext === 'json' || ext === 'pes4') {
+        const data = JSON.parse(await file.text());
+        loadProjectPayload(data, null);
+      } else if (ext === 'dst') {
+        const stitches = decodeDST(await file.arrayBuffer());
+        addLayer({ id: nextId(), type: 'raw', name: file.name, rawStitches: stitches, color: '#1d4ed8', x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false });
+      } else if (ext === 'pes') {
+        const stitches = decodePES(await file.arrayBuffer());
+        addLayer({ id: nextId(), type: 'raw', name: file.name, rawStitches: stitches, color: '#d97706', x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false });
+      } else if (ext === 'svg') {
+        const txt = await file.text();
+        const img = new Image();
+        const blob = new Blob([txt], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        img.onload = () => {
+          const stitches = generateStitchesFromCanvas((c, w, h) => c.drawImage(img, 0, 0, w, h), 60, 60, { density: 2.25 });
+          URL.revokeObjectURL(url);
+          addLayer({ id: nextId(), type: 'raw', name: file.name, rawStitches: stitches, color: '#1e293b', x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false });
+        };
+        img.src = url;
+      }
+    } catch (err) {
+      document.getElementById('modalErrorMsg').textContent = 'ไม่สามารถเปิดไฟล์ได้: ' + err.message;
+      openModal('modalError');
+    }
+    e.target.value = '';
+  });
+
+  let pendingImgData = null;
+  document.getElementById('fileInputImg').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingImgData = { name: file.name, src: reader.result };
+      openModal('modalImgImport');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('imgAsBg').addEventListener('click', () => {
+    if (!pendingImgData) return;
+    const img = new Image();
+    img.onload = () => {
+      const ratio = Math.min(80 / img.width, 80 / img.height);
+      addLayer({
+        id: nextId(), type: 'bg', name: 'BG: ' + pendingImgData.name,
+        imgSrc: pendingImgData.src, imgEl: img,
+        bw: img.width * ratio, bh: img.height * ratio,
+        x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false
+      });
+    };
+    img.src = pendingImgData.src;
+    closeModal('modalImgImport');
+  });
+
+  document.getElementById('imgAsAutoStitch').addEventListener('click', () => {
+    if (!pendingImgData) return;
+    const img = new Image();
+    img.onload = () => {
+      const w = 60, h = Math.max(20, (img.height / img.width) * 60);
+      const stitches = generateStitchesFromCanvas((c, cw, ch) => c.drawImage(img, 0, 0, cw, ch), w, h, { density: 2.0 });
+      addLayer({
+        id: nextId(), type: 'raw', name: 'Auto: ' + pendingImgData.name,
+        rawStitches: stitches, color: '#1e293b',
+        x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false
+      });
+    };
+    img.src = pendingImgData.src;
+    closeModal('modalImgImport');
+  });
+
+  // Satin Column Mode
+  function startSatinMode() {
+    state.tool = 'satin';
+    state.satinPoints = [];
+    document.getElementById('satinPtCount').textContent = '0';
+    document.getElementById('satinBanner').classList.add('active');
+    mainCanvas.style.cursor = 'crosshair';
+  }
+  document.getElementById('satinFinishBtn').addEventListener('click', () => {
+    if (state.satinPoints.length >= 4) {
+      const pairs = [];
+      for (let i = 0; i + 1 < state.satinPoints.length; i += 2) {
+        pairs.push([state.satinPoints[i], state.satinPoints[i + 1]]);
+      }
+      addLayer({
+        id: nextId(), type: 'satin', name: 'Satin Column',
+        railPairs: pairs, density: 2.5, color: '#dc2626',
+        x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false
+      });
+    }
+    state.tool = 'select';
+    state.satinPoints = [];
+    document.getElementById('satinBanner').classList.remove('active');
+    mainCanvas.style.cursor = 'default';
+    renderAll();
+  });
+  document.getElementById('satinCancelBtn').addEventListener('click', () => {
+    state.tool = 'select';
+    state.satinPoints = [];
+    document.getElementById('satinBanner').classList.remove('active');
+    mainCanvas.style.cursor = 'default';
+    renderAll();
+  });
+
+  // Layer Toolbar Actions
+  function getSelIndex() { return state.layers.findIndex(l => l.id === state.selectedId); }
+  function breakSelectedLayer() {
+    const idx = getSelIndex();
+    if (idx < 0) return;
+    const lyr = state.layers[idx];
+    if (lyr.type === 'text' && lyr.text && lyr.text.trim().includes(' ')) {
+      const parts = lyr.text.trim().split(/\s+/);
+      state.layers.splice(idx, 1);
+      parts.forEach((p, i) => {
+        const clone = { ...lyr, id: nextId(), name: p, text: p, y: lyr.y + (i - (parts.length - 1) / 2) * 14 };
+        rebuildLayerStitches(clone);
+        state.layers.splice(idx + i, 0, clone);
+      });
+      state.selectedId = state.layers[idx]?.id || null;
+      pushHistory(); renderLayersList(); renderPropsPanel(); updateStatusBar(); renderAll();
+    }
+  }
+
+  document.getElementById('lyrTag').addEventListener('click', () => {
+    const lyr = state.layers.find(l => l.id === state.selectedId);
+    if (!lyr) return;
+    document.getElementById('renameLayerInput').value = lyr.name || '';
+    openModal('modalRename');
+  });
+  document.getElementById('renameLayerSaveBtn').addEventListener('click', () => {
+    const lyr = state.layers.find(l => l.id === state.selectedId);
+    const newName = document.getElementById('renameLayerInput').value.trim();
+    if (lyr && newName) {
+      lyr.name = newName;
+      markDirty();
+      pushHistory();
+      renderLayersList();
+      renderPropsPanel();
+    }
+    closeModal('modalRename');
+  });
+  document.getElementById('lyrVis').addEventListener('click', () => {
+    const lyr = state.layers.find(l => l.id === state.selectedId);
+    if (!lyr) return;
+    lyr.visible = !lyr.visible; pushHistory(); renderLayersList(); renderAll(); updateStatusBar();
+  });
+  document.getElementById('lyrLock').addEventListener('click', () => {
+    const lyr = state.layers.find(l => l.id === state.selectedId);
+    if (!lyr) return;
+    lyr.locked = !lyr.locked; pushHistory(); renderLayersList(); renderAll();
+  });
+  document.getElementById('lyrStroke').addEventListener('click', () => {
+    const lyr = state.layers.find(l => l.id === state.selectedId);
+    if (!lyr) return;
+    lyr.forceStroke = !lyr.forceStroke;
+    rebuildLayerStitches(lyr);
+    pushHistory(); renderLayersList(); renderAll(); updateStatusBar();
+  });
+  document.getElementById('lyrUp').addEventListener('click', () => {
+    const idx = getSelIndex();
+    if (idx < 0 || idx === state.layers.length - 1) return;
+    [state.layers[idx], state.layers[idx + 1]] = [state.layers[idx + 1], state.layers[idx]];
+    pushHistory(); renderLayersList(); renderAll();
+  });
+  document.getElementById('lyrDown').addEventListener('click', () => {
+    const idx = getSelIndex();
+    if (idx <= 0) return;
+    [state.layers[idx], state.layers[idx - 1]] = [state.layers[idx - 1], state.layers[idx]];
+    pushHistory(); renderLayersList(); renderAll();
+  });
+  document.getElementById('lyrDup').addEventListener('click', () => {
+    const lyr = state.layers.find(l => l.id === state.selectedId);
+    if (!lyr) return;
+    const copy = JSON.parse(JSON.stringify({ ...lyr, imgEl: undefined }));
+    copy.id = nextId(); copy.x += 6; copy.y += 6; copy.name = (copy.name || 'Layer') + ' (Copy)';
+    addLayer(copy);
+  });
+  document.getElementById('lyrMerge').addEventListener('click', () => {
+    const idx = getSelIndex();
+    if (idx <= 0) return;
+    const top = state.layers[idx], bot = state.layers[idx - 1];
+    if (!top.stitches || !bot.stitches) return;
+    const merged = [...bot.stitches.map(s => ({ x: s.x + bot.x, y: s.y + bot.y, jump: s.jump })),
+                    ...top.stitches.map((s, i) => ({ x: s.x + top.x, y: s.y + top.y, jump: i === 0 || s.jump }))];
+    bot.type = 'raw'; bot.rawStitches = merged; bot.x = 0; bot.y = 0;
+    bot.name = `${bot.name} + ${top.name}`;
+    rebuildLayerStitches(bot);
+    state.layers.splice(idx, 1);
+    state.selectedId = bot.id;
+    pushHistory(); renderLayersList(); renderPropsPanel(); updateStatusBar(); renderAll();
+  });
+  document.getElementById('lyrBreak').addEventListener('click', breakSelectedLayer);
+  document.getElementById('lyrDel').addEventListener('click', () => {
+    const idx = getSelIndex();
+    if (idx < 0) return;
+    state.layers.splice(idx, 1);
+    state.selectedId = state.layers[Math.max(0, idx - 1)]?.id || null;
+    markDirty(); pushHistory(); renderLayersList(); renderPropsPanel(); updateStatusBar(); renderAll();
+  });
+
+  // Template Gallery Rendering
+  let activeCat = '00 New';
+  function renderGallery() {
+    const catsEl = document.getElementById('galleryCats');
+    catsEl.innerHTML = TEMPLATE_CATEGORIES.map(c => `<div class="gallery-cat ${c === activeCat ? 'active' : ''}" data-cat="${c}">${c}</div>`).join('');
+    catsEl.querySelectorAll('.gallery-cat').forEach(el => {
+      el.addEventListener('click', () => { activeCat = el.dataset.cat; renderGallery(); });
+    });
+
+    const q = document.getElementById('gallerySearch').value.trim().toLowerCase();
+    const filtered = TEMPLATES.filter(t => (q ? t.name.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q) : t.cat === activeCat));
+    const grid = document.getElementById('galleryGrid');
+    grid.innerHTML = filtered.map(t => `
+      <div class="tpl-card" data-tpl="${t.id}">
+        <div class="tpl-preview"><canvas width="110" height="80"></canvas></div>
+        <div class="tpl-title">${t.name}</div>
+      </div>
+    `).join('');
+
+    grid.querySelectorAll('.tpl-card').forEach((card, i) => {
+      const tpl = filtered[i];
+      const c = card.querySelector('canvas').getContext('2d');
+      c.save();
+      c.translate(15, 10);
+      drawTemplateShape(c, 80, 60, tpl.spec);
+      c.restore();
+      card.addEventListener('click', () => {
+        addLayer({
+          id: nextId(), type: 'template', name: tpl.name, drawSpec: tpl.spec,
+          baseW: tpl.w, baseH: tpl.h, color: tpl.color,
+          density: FABRIC_PRESETS[state.activePreset].density,
+          pullComp: FABRIC_PRESETS[state.activePreset].pullComp,
+          x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false
+        });
+        closeModal('modalGallery');
+      });
+    });
+  }
+  document.getElementById('gallerySearch').addEventListener('input', renderGallery);
+
+  // SVG Letter Modal
+  document.getElementById('svgLetterText').addEventListener('input', (e) => {
+    document.getElementById('svgLetterPreview').textContent = e.target.value || 'กขค';
+  });
+  document.getElementById('svgLetterAddBtn').addEventListener('click', () => {
+    const txt = document.getElementById('svgLetterText').value.trim() || 'กขค';
+    addDefaultTextLayer(txt, true, 'aksara');
+    closeModal('modalSvgLetter');
+  });
+
+  // Top & Quickbar buttons
+  function toggle3DPreview() {
+    state.preview3D = !state.preview3D;
+    document.getElementById('tb3DPreview').classList.toggle('active', state.preview3D);
+    renderAll();
+  }
+  document.getElementById('tbGallery').addEventListener('click', () => { renderGallery(); openModal('modalGallery'); });
+  document.getElementById('tbText').addEventListener('click', () => addDefaultTextLayer());
+  document.getElementById('tbImage').addEventListener('click', () => document.getElementById('fileInputImg').click());
+  document.getElementById('tbSatin').addEventListener('click', startSatinMode);
+  document.getElementById('tbSvgLetter').addEventListener('click', () => openModal('modalSvgLetter'));
+  document.getElementById('tb3DPreview').addEventListener('click', toggle3DPreview);
+
+  document.getElementById('tbSelect').addEventListener('click', () => {
+    state.tool = 'select';
+    document.getElementById('tbSelect').classList.add('active');
+    document.getElementById('tbPan').classList.remove('active');
+    mainCanvas.style.cursor = 'default';
+  });
+  document.getElementById('tbPan').addEventListener('click', () => {
+    state.tool = 'pan';
+    document.getElementById('tbPan').classList.add('active');
+    document.getElementById('tbSelect').classList.remove('active');
+    mainCanvas.style.cursor = 'grab';
+  });
+
+  document.getElementById('hoopSelect').addEventListener('change', (e) => {
+    const [w, h] = e.target.value.split('x').map(Number);
+    state.hoopW = w; state.hoopH = h;
+    renderAll();
+  });
+  document.getElementById('chkJump').addEventListener('change', (e) => { state.showJump = e.target.checked; renderAll(); });
+  document.getElementById('chkGrid').addEventListener('change', (e) => { state.showGrid = e.target.checked; renderAll(); });
+  document.getElementById('gridSizeSelect').addEventListener('change', (e) => { state.gridSize = Number(e.target.value); renderAll(); });
+
+  document.querySelectorAll('#presetList .preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#presetList .preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.activePreset = btn.dataset.preset;
+      const p = FABRIC_PRESETS[state.activePreset];
+      const sel = state.layers.find(l => l.id === state.selectedId);
+      if (sel && sel.type !== 'bg') {
+        sel.density = p.density;
+        sel.pullComp = p.pullComp;
+        rebuildLayerStitches(sel);
+        pushHistory(); renderLayersList(); renderPropsPanel(); updateStatusBar(); renderAll();
+      }
+    });
+  });
+
+  // Zoom & Undo/Redo & Save
+  document.getElementById('zoomIn').addEventListener('click', () => setZoom(state.zoom * 1.2));
+  document.getElementById('zoomOut').addEventListener('click', () => setZoom(state.zoom * 0.83));
+  document.getElementById('zoomFit').addEventListener('click', () => { state.panX = 0; state.panY = 0; setZoom(2.4); });
+  document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('btnRedo').addEventListener('click', redo);
+  document.getElementById('btnSaveOverwrite').addEventListener('click', saveProjectOverwrite);
+  document.getElementById('btnOpenProjects').addEventListener('click', () => { renderProjectsList(); openModal('modalProjects'); });
+
+  // Project Manager Modal Buttons
+  document.getElementById('pmNewBtn').addEventListener('click', () => { createNewProject(); closeModal('modalProjects'); });
+  document.getElementById('pmImportBtn').addEventListener('click', () => { closeModal('modalProjects'); document.getElementById('fileInputProj').click(); });
+  document.getElementById('pmDownloadBtn').addEventListener('click', () => {
+    downloadBlob(JSON.stringify(buildProjectPayload(), null, 2), state.projectName.endsWith('.json') ? state.projectName : state.projectName + '.json', 'application/json');
+  });
+  document.getElementById('pmSaveNewBtn').addEventListener('click', () => {
+    const nm = document.getElementById('pmSaveName').value.trim() || 'Untitled.pes4';
+    state.projectName = nm;
+    state.savedId = null;
+    document.getElementById('projectNameLabel').textContent = nm;
+    saveProjectOverwrite();
+  });
+  document.getElementById('pmOverwriteBtn').addEventListener('click', () => {
+    const nm = document.getElementById('pmSaveName').value.trim();
+    if (nm) {
+      state.projectName = nm;
+      document.getElementById('projectNameLabel').textContent = nm;
+    }
+    saveProjectOverwrite();
+  });
+
+  // Mobile drawers
+  document.getElementById('toggleLayersMobile').addEventListener('click', () => {
+    document.getElementById('panelLeft').classList.toggle('mobile-open');
+    document.getElementById('panelRight').classList.remove('mobile-open');
+  });
+  document.getElementById('togglePropsMobile').addEventListener('click', () => {
+    document.getElementById('panelRight').classList.toggle('mobile-open');
+    document.getElementById('panelLeft').classList.remove('mobile-open');
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProjectOverwrite(); }
+  });
+
+  // Modal Helpers
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  /* =========================================================================
+   * 13. INITIALIZATION
+   * ========================================================================= */
+  window.addEventListener('resize', resizeCanvases);
+  pushHistory();
+  renderLayersList();
+  renderPropsPanel();
+  updateStatusBar();
+  resizeCanvases();
+})();
+</script>
+</body>
+</html>
