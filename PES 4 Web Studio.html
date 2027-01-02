@@ -1351,11 +1351,11 @@
   const offCanvas = document.createElement('canvas');
   const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
 
-  // True Perpendicular Satin Stitch Engine (Zhang-Suen Centerline Skeleton + Normal Raycast)
+  // True Perpendicular Satin Stitch Engine (EDT Width-Clamped + Left-to-Right Component Order)
   function generateStitchesFromCanvas(drawFn, widthMm, heightMm, options = {}) {
     const density = Math.max(0.8, Math.min(6.0, options.density || 2.25));
     const pullComp = Math.max(-0.5, Math.min(1.5, options.pullComp || 0));
-    const res = 8; // 8 px/mm: fast & crisp for Thai loops and tone marks
+    const res = 8; // 8 px/mm
     const padMm = 2;
     const wMm = widthMm + padMm * 2;
     const hMm = heightMm + padMm * 2;
@@ -1375,14 +1375,34 @@
     const n = pw * ph;
     const mask = new Uint8Array(n);
     const skel = new Uint8Array(n);
+    const edt = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       if (img[i * 4 + 3] > 90) {
         mask[i] = 1;
         skel[i] = 1;
+        edt[i] = 1e6;
       }
     }
 
-    // Zhang-Suen Thinning to extract true stroke centerlines
+    // 1. Fast 2-pass Chamfer Distance Transform (exact local stroke half-width)
+    for (let y = 1; y < ph - 1; y++) {
+      const r = y * pw;
+      for (let x = 1; x < pw - 1; x++) {
+        const i = r + x;
+        if (!mask[i]) continue;
+        edt[i] = Math.min(edt[i], edt[i - 1] + 1, edt[i - pw] + 1, edt[i - pw - 1] + 1.414, edt[i - pw + 1] + 1.414);
+      }
+    }
+    for (let y = ph - 2; y >= 1; y--) {
+      const r = y * pw;
+      for (let x = pw - 2; x >= 1; x--) {
+        const i = r + x;
+        if (!mask[i]) continue;
+        edt[i] = Math.min(edt[i], edt[i + 1] + 1, edt[i + pw] + 1, edt[i + pw + 1] + 1.414, edt[i + pw - 1] + 1.414);
+      }
+    }
+
+    // 2. Zhang-Suen Thinning
     const toDel = [];
     for (let iter = 0; iter < 28; iter++) {
       let changed = false;
@@ -1393,14 +1413,8 @@
           for (let x = 1; x < pw - 1; x++) {
             const idx = row + x;
             if (!skel[idx]) continue;
-            const p2 = skel[idx - pw];
-            const p3 = skel[idx - pw + 1];
-            const p4 = skel[idx + 1];
-            const p5 = skel[idx + pw + 1];
-            const p6 = skel[idx + pw];
-            const p7 = skel[idx + pw - 1];
-            const p8 = skel[idx - 1];
-            const p9 = skel[idx - pw - 1];
+            const p2 = skel[idx - pw], p3 = skel[idx - pw + 1], p4 = skel[idx + 1], p5 = skel[idx + pw + 1];
+            const p6 = skel[idx + pw], p7 = skel[idx + pw - 1], p8 = skel[idx - 1], p9 = skel[idx - pw - 1];
             const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
             if (B < 2 || B > 6) continue;
             const A = (!p2 && p3 ? 1 : 0) + (!p3 && p4 ? 1 : 0) + (!p4 && p5 ? 1 : 0) + (!p5 && p6 ? 1 : 0) +
@@ -1421,9 +1435,41 @@
       if (!changed) break;
     }
 
-    // Trace connected skeleton polylines (endpoints first, then closed loops)
-    const visited = new Uint8Array(n);
+    // 3. Find Connected Components of mask and sort LEFT-TO-RIGHT by minX
+    const compId = new Int32Array(n);
+    const comps = [];
+    const queue = [];
     const dirs = [[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]];
+    for (let i = 0; i < n; i++) {
+      if (!mask[i] || compId[i]) continue;
+      const cid = comps.length + 1;
+      let minX = pw;
+      compId[i] = cid;
+      queue.length = 0;
+      queue.push(i);
+      const skelNodes = [];
+      let qh = 0;
+      while (qh < queue.length) {
+        const cur = queue[qh++];
+        const cx = cur % pw, cy = (cur / pw) | 0;
+        if (cx < minX) minX = cx;
+        if (skel[cur]) skelNodes.push(cur);
+        for (const [dx, dy] of dirs) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx >= 0 && nx < pw && ny >= 0 && ny < ph) {
+            const ni = ny * pw + nx;
+            if (mask[ni] && !compId[ni]) {
+              compId[ni] = cid;
+              queue.push(ni);
+            }
+          }
+        }
+      }
+      comps.push({ minX, skelNodes });
+    }
+    comps.sort((a, b) => a.minX - b.minX);
+
+    const visited = new Uint8Array(n);
     const degree = (idx) => {
       const x = idx % pw, y = (idx / pw) | 0;
       let d = 0;
@@ -1440,7 +1486,7 @@
       while (cur >= 0) {
         visited[cur] = 1;
         const cx = cur % pw, cy = (cur / pw) | 0;
-        path.push({ x: cx, y: cy });
+        path.push({ x: cx, y: cy, r: edt[cur] });
         let next = -1;
         for (const [dx, dy] of dirs) {
           const nx = cx + dx, ny = cy + dy;
@@ -1454,83 +1500,107 @@
       return path;
     };
 
-    const paths = [];
-    for (let i = 0; i < n; i++) {
-      if (skel[i] && !visited[i] && degree(i) === 1) {
-        const p = tracePath(i);
-        if (p.length >= 2) paths.push(p);
-      }
-    }
-    for (let i = 0; i < n; i++) {
-      if (skel[i] && !visited[i]) {
-        const p = tracePath(i);
-        if (p.length >= 2) paths.push(p);
-        else if (p.length === 1) paths.push([p[0], { x: p[0].x + 0.5, y: p[0].y }]);
-      }
-    }
-
-    // Convert each skeleton path into perpendicular Satin Stitches
     const stitches = [];
-    const stepMm = Math.max(0.18, 1 / (density * 1.9));
-    const maxRayPx = 5.5 * res;
-    const toMm = (px, py) => ({
-      x: px / res - wMm / 2,
-      y: py / res - hMm / 2
-    });
+    const stepMm = Math.max(0.18, 1 / (density * 2.0));
+    const toMm = (px, py) => ({ x: px / res - wMm / 2, y: py / res - hMm / 2 });
 
-    const raycastEdge = (ox, oy, nx, ny) => {
+    const raycastEdge = (ox, oy, nx, ny, maxD) => {
       let d = 0;
-      for (let r = 0.5; r <= maxRayPx; r += 0.5) {
+      for (let r = 0.5; r <= maxD; r += 0.5) {
         const ix = Math.round(ox + nx * r);
         const iy = Math.round(oy + ny * r);
-        if (ix < 0 || ix >= pw || iy < 0 || iy >= ph || !mask[iy * pw + ix]) {
-          break;
-        }
+        if (ix < 0 || ix >= pw || iy < 0 || iy >= ph || !mask[iy * pw + ix]) break;
         d = r;
       }
       return d + pullComp * res;
     };
 
-    for (const rawPath of paths) {
-      // Resample path at uniform arc-length intervals (~stepMm)
-      const resampled = [];
-      let acc = 0;
-      resampled.push(rawPath[0]);
-      for (let i = 1; i < rawPath.length; i++) {
-        const dx = rawPath[i].x - rawPath[i - 1].x;
-        const dy = rawPath[i].y - rawPath[i - 1].y;
-        const seg = Math.hypot(dx, dy) / res;
-        acc += seg;
-        if (acc >= stepMm || i === rawPath.length - 1) {
-          resampled.push(rawPath[i]);
-          acc = 0;
+    // 4. Process each character/component left-to-right
+    for (const comp of comps) {
+      const compPaths = [];
+      for (const idx of comp.skelNodes) {
+        if (!visited[idx] && degree(idx) === 1) {
+          const p = tracePath(idx);
+          if (p.length >= 3) compPaths.push(p);
         }
       }
-      if (resampled.length < 2) continue;
+      for (const idx of comp.skelNodes) {
+        if (!visited[idx]) {
+          const p = tracePath(idx);
+          if (p.length >= 2) compPaths.push(p);
+          else if (p.length === 1) compPaths.push([p[0], { x: p[0].x + 0.8, y: p[0].y, r: p[0].r }]);
+        }
+      }
+      if (compPaths.length === 0) continue;
 
-      let side = 1;
-      for (let i = 0; i < resampled.length; i++) {
-        const pPrev = resampled[Math.max(0, i - 2)];
-        const pNext = resampled[Math.min(resampled.length - 1, i + 2)];
-        let tx = pNext.x - pPrev.x;
-        let ty = pNext.y - pPrev.y;
-        const tLen = Math.hypot(tx, ty) || 1;
-        tx /= tLen; ty /= tLen;
-        const nx = -ty, ny = tx; // Perpendicular normal to stroke!
+      // Nearest-neighbor ordering of paths within the same character
+      const orderedPaths = [compPaths.shift()];
+      while (compPaths.length > 0) {
+        const lastPt = orderedPaths[orderedPaths.length - 1][orderedPaths[orderedPaths.length - 1].length - 1];
+        let bestIdx = 0, bestDist = Infinity, flip = false;
+        for (let k = 0; k < compPaths.length; k++) {
+          const p = compPaths[k];
+          const dStart = Math.hypot(p[0].x - lastPt.x, p[0].y - lastPt.y);
+          const dEnd = Math.hypot(p[p.length - 1].x - lastPt.x, p[p.length - 1].y - lastPt.y);
+          if (dStart < bestDist) { bestDist = dStart; bestIdx = k; flip = false; }
+          if (dEnd < bestDist) { bestDist = dEnd; bestIdx = k; flip = true; }
+        }
+        const chosen = compPaths.splice(bestIdx, 1)[0];
+        if (flip) chosen.reverse();
+        orderedPaths.push(chosen);
+      }
 
-        const cx = resampled[i].x;
-        const cy = resampled[i].y;
-        const d1 = Math.max(0.35 * res, raycastEdge(cx, cy, nx, ny));
-        const d2 = Math.max(0.35 * res, raycastEdge(cx, cy, -nx, -ny));
+      for (const rawPath of orderedPaths) {
+        // Resample at uniform stepMm
+        const resampled = [rawPath[0]];
+        let acc = 0;
+        for (let i = 1; i < rawPath.length; i++) {
+          const seg = Math.hypot(rawPath[i].x - rawPath[i - 1].x, rawPath[i].y - rawPath[i - 1].y) / res;
+          acc += seg;
+          if (acc >= stepMm || i === rawPath.length - 1) {
+            resampled.push(rawPath[i]);
+            acc = 0;
+          }
+        }
+        if (resampled.length < 2) continue;
 
-        const pL = toMm(cx + nx * d1, cy + ny * d1);
-        const pR = toMm(cx - nx * d2, cy - ny * d2);
-        const first = side === 1 ? pL : pR;
-        const second = side === 1 ? pR : pL;
+        // 3-pass Laplacian smoothing on centerline (x, y) for silky-smooth satin angles
+        for (let pass = 0; pass < 3; pass++) {
+          for (let i = 1; i < resampled.length - 1; i++) {
+            resampled[i] = {
+              x: resampled[i].x * 0.5 + (resampled[i - 1].x + resampled[i + 1].x) * 0.25,
+              y: resampled[i].y * 0.5 + (resampled[i - 1].y + resampled[i + 1].y) * 0.25,
+              r: resampled[i].r
+            };
+          }
+        }
 
-        stitches.push({ x: first.x, y: first.y, jump: i === 0 });
-        stitches.push({ x: second.x, y: second.y, jump: false });
-        side *= -1;
+        let side = 1;
+        for (let i = 0; i < resampled.length; i++) {
+          const pPrev = resampled[Math.max(0, i - 2)];
+          const pNext = resampled[Math.min(resampled.length - 1, i + 2)];
+          let tx = pNext.x - pPrev.x;
+          let ty = pNext.y - pPrev.y;
+          const tLen = Math.hypot(tx, ty) || 1;
+          tx /= tLen; ty /= tLen;
+          const nx = -ty, ny = tx;
+
+          const cx = resampled[i].x;
+          const cy = resampled[i].y;
+          // Clamp raycast by 1.35 * local EDT radius to prevent junction spikes!
+          const maxD = Math.max(0.6 * res, Math.min(4.5 * res, resampled[i].r * 1.35));
+          const d1 = Math.max(0.35 * res, raycastEdge(cx, cy, nx, ny, maxD));
+          const d2 = Math.max(0.35 * res, raycastEdge(cx, cy, -nx, -ny, maxD));
+
+          const pL = toMm(cx + nx * d1, cy + ny * d1);
+          const pR = toMm(cx - nx * d2, cy - ny * d2);
+          const first = side === 1 ? pL : pR;
+          const second = side === 1 ? pR : pL;
+
+          stitches.push({ x: first.x, y: first.y, jump: i === 0 });
+          stitches.push({ x: second.x, y: second.y, jump: false });
+          side *= -1;
+        }
       }
     }
 
@@ -1929,16 +1999,19 @@
     return centerImportedStitches(stitches);
   }
 
-  // Real Brother .PES Binary Encoder (V1 / V5 with full PEC header & color stops)
+  // Real Brother .PES Binary Encoder (Spec-compliant #PES0001/#PES0050 + PEC graphicOffset + 48x38 thumbnails)
   function encodePES(stitches, version = 1) {
     const sig = version === 5 ? '#PES0050' : '#PES0001';
-    const pecOffset = 48;
+    const pecOffset = 22;
     const header = new Uint8Array(pecOffset);
     for (let i = 0; i < sig.length; i++) header[i] = sig.charCodeAt(i);
     header[8] = pecOffset & 0xff;
     header[9] = (pecOffset >> 8) & 0xff;
     header[10] = (pecOffset >> 16) & 0xff;
     header[11] = (pecOffset >> 24) & 0xff;
+    header[12] = 0x01; header[13] = 0x00; // 130x180 hoop
+    header[14] = 0x01; header[15] = 0x00;
+    header[16] = 0x00; header[17] = 0x00; // 0 CEmbOne objects (direct PEC mode)
 
     // Collect distinct colors in stitch order
     const colorStops = [];
@@ -1960,25 +2033,10 @@
         if (sy < minY) minY = sy; if (sy > maxY) maxY = sy;
       }
     }
-    const width01 = Math.max(0, maxX - minX);
-    const height01 = Math.max(0, maxY - minY);
+    const width01 = Math.max(10, maxX - minX);
+    const height01 = Math.max(10, maxY - minY);
 
-    // PEC Header (532 bytes)
-    const pecHdr = new Uint8Array(532);
-    pecHdr.fill(0x20);
-    const label = 'LA:' + state.projectName.replace(/\.[^.]+$/, '').slice(0, 16);
-    for (let i = 0; i < label.length; i++) pecHdr[i] = label.charCodeAt(i);
-    pecHdr[19] = 0x0D;
-    pecHdr[48] = Math.max(0, Math.min(255, colorStops.length - 1));
-    for (let i = 0; i < colorStops.length && 49 + i < 512; i++) {
-      pecHdr[49 + i] = 20 + (i % 40);
-    }
-    // PEC Graphics/Size metadata at offset 512..531
-    pecHdr[512] = 0x31; pecHdr[513] = 0xFF; pecHdr[514] = 0xF0;
-    pecHdr[515] = 0x00;
-    pecHdr[520] = width01 & 0xff; pecHdr[521] = (width01 >> 8) & 0xff;
-    pecHdr[522] = height01 & 0xff; pecHdr[523] = (height01 >> 8) & 0xff;
-
+    // Encode PEC stitch stream
     const stBytes = [];
     let cx = 0, cy = 0;
     let curColor = colorStops[0];
@@ -2012,12 +2070,48 @@
       }
       cx = tx; cy = ty;
     }
-    stBytes.push(0xFF, 0x00);
+    stBytes.push(0xFF, 0x00); // End of PEC stitches
 
-    const out = new Uint8Array(pecOffset + 532 + stBytes.length);
+    // PEC Header (532 bytes)
+    const pecHdr = new Uint8Array(532);
+    pecHdr.fill(0x20);
+    const label = 'LA:' + state.projectName.replace(/\.[^.]+$/, '').slice(0, 16);
+    for (let i = 0; i < label.length; i++) pecHdr[i] = label.charCodeAt(i);
+    pecHdr[19] = 0x0D;
+    pecHdr[48] = Math.max(0, Math.min(255, colorStops.length - 1));
+    for (let i = 0; i < colorStops.length && 49 + i < 512; i++) {
+      pecHdr[49 + i] = 20 + (i % 40);
+    }
+
+    // PEC Graphics/Size metadata at offset 512..531
+    const graphicOffset = 20 + stBytes.length; // offset from byte 512 to thumbnail block
+    pecHdr[512] = 0x31; pecHdr[513] = 0xFF; pecHdr[514] = 0xF0;
+    pecHdr[515] = graphicOffset & 0xff;
+    pecHdr[516] = (graphicOffset >> 8) & 0xff;
+    pecHdr[517] = (graphicOffset >> 16) & 0xff;
+    pecHdr[518] = 0x00; pecHdr[519] = 0x00;
+    pecHdr[520] = width01 & 0xff; pecHdr[521] = (width01 >> 8) & 0xff;
+    pecHdr[522] = height01 & 0xff; pecHdr[523] = (height01 >> 8) & 0xff;
+    pecHdr[524] = 0xE0; pecHdr[525] = 0x01;
+    pecHdr[526] = 0xB0; pecHdr[527] = 0x01;
+
+    // 48x38 monochrome thumbnails (228 bytes each: 1 main + 1 per color)
+    const thumbCount = 1 + colorStops.length;
+    const thumbs = new Uint8Array(thumbCount * 228);
+    for (const s of stitches) {
+      const sx = Math.round(s.x * 10);
+      const sy = Math.round(s.y * 10);
+      const tx = Math.max(0, Math.min(47, Math.floor(((sx - minX) / width01) * 47)));
+      const ty = Math.max(0, Math.min(37, Math.floor(((sy - minY) / height01) * 37)));
+      const byteIdx = ty * 6 + (tx >> 3);
+      thumbs[byteIdx] |= (1 << (tx & 7));
+    }
+
+    const out = new Uint8Array(pecOffset + 532 + stBytes.length + thumbs.length);
     out.set(header, 0);
     out.set(pecHdr, pecOffset);
     out.set(stBytes, pecOffset + 532);
+    out.set(thumbs, pecOffset + 532 + stBytes.length);
     return out;
   }
 
