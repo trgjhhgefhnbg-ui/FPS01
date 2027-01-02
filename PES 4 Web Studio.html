@@ -6,7 +6,7 @@
   <title>PES 4 Web Studio — Pinn Embroidery System 4 (Modernized)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Itim&family=Kanit:wght@400;600;700&family=Mali:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@400;700&family=Sarabun:wght@400;500;600;700&family=Sriracha&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@600;700&family=Chakra+Petch:wght@600;700&family=Charm:wght@400;700&family=Itim&family=K2D:wght@600;700&family=Kanit:wght@500;700&family=Kodchasan:wght@600;700&family=Mali:wght@600;700&family=Mitr:wght@500;600&family=Noto+Sans+Thai:wght@500;700&family=Noto+Serif+Thai:wght@600;700&family=Pattaya&family=Pridi:wght@500;700&family=Prompt:wght@500;700&family=Sarabun:wght@500;700&family=Sriracha&family=Taviraj:wght@600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #e2e8f0;
@@ -899,6 +899,7 @@
       <button class="top-btn" id="btnUndo" title="ย้อนกลับ (Ctrl+Z)" disabled>↩ Undo</button>
       <button class="top-btn" id="btnRedo" title="ทำซ้ำ (Ctrl+Y)" disabled>↪ Redo</button>
       <button class="top-btn" id="btnSaveOverwrite" title="เซฟทับไฟล์เดิม (Ctrl+S)">💾 บันทึก (เซฟทับ)</button>
+      <button class="top-btn" id="btnQuickExportPES" title="ส่งออกไฟล์ปัก .PES ลงเครื่อง">📤 ส่งออก .PES</button>
       <button class="top-btn primary" id="btnOpenProjects" title="จัดการไฟล์ / สร้างใหม่ / เปิดไฟล์">📁 ไฟล์โปรเจกต์</button>
     </div>
   </header>
@@ -955,8 +956,14 @@
       <button class="tool-btn" id="tbImage" title="นำเข้ารูปภาพ / พื้นหลัง (Add Background / Auto-Digitize)">
         <span class="tool-icon">🖼️</span> รูปภาพ
       </button>
+      <button class="tool-btn" id="tbLogo" title="เพิ่มโลโก้จากเครื่อง (.pes / .dst / .svg / .png / .jpg)">
+        <span class="tool-icon">🏷️</span> เพิ่มโลโก้
+      </button>
       <button class="tool-btn" id="tbSatin" title="วาดแนวปักซาติน (Create Satin Column)">
         <span class="tool-icon">✒️</span> สร้างซาติน
+      </button>
+      <button class="tool-btn" id="tbLine" title="วาดเส้นปักอิสระ (Run Stitch / Polyline)">
+        <span class="tool-icon">〰️</span> วาดเส้นปัก
       </button>
       <button class="tool-btn" id="tbSvgLetter" title="ตัวอักษร SVG ไทย (SVG Letter กขค)">
         <span class="tool-icon">TI</span> SVG Letter
@@ -1025,10 +1032,11 @@
         <canvas id="mainCanvas"></canvas>
       </div>
 
-      <!-- Satin Column Drawing Helper -->
+      <!-- Satin Column / Run Stitch Drawing Helper -->
       <div class="satin-banner" id="satinBanner">
-        <span>✏️ <strong>โหมดวาดซาติน:</strong> คลิกวางจุดซ้าย-ขวาสลับกัน (<span id="satinPtCount">0</span> จุด)</span>
-        <button class="top-btn primary" id="satinFinishBtn">✔ สร้างซาติน</button>
+        <span id="satinBannerMsg">✏️ <strong>โหมดวาดซาติน:</strong> คลิกวางจุดซ้าย-ขวาสลับกัน (<span id="satinPtCount">0</span> จุด)</span>
+        <button class="top-btn" id="satinUndoPtBtn" title="ลบจุดล่าสุด (Backspace)">↩ ลบจุด</button>
+        <button class="top-btn primary" id="satinFinishBtn">✔ สร้างลายปัก</button>
         <button class="top-btn" id="satinCancelBtn">✕ ยกเลิก</button>
       </div>
 
@@ -1120,15 +1128,21 @@
 <!-- HIDDEN FILE INPUTS -->
 <input type="file" id="fileInputProj" accept=".json,.pes4,.pes,.dst,.svg" style="display:none">
 <input type="file" id="fileInputImg" accept="image/png,image/jpeg,image/webp" style="display:none">
+<input type="file" id="fileInputLogo" accept=".pes,.dst,.svg,image/png,image/jpeg,image/webp" style="display:none">
+<input type="file" id="fileInputGallery" accept=".pes,.dst,.svg,image/png,image/jpeg,image/webp" style="display:none">
 
 <!-- MODAL: TEMPLATE GALLERY (Page 1) -->
 <div class="modal-backdrop" id="modalGallery">
   <div class="modal">
     <div class="modal-header">
-      <span>☁️ คลังลายปัก & ตัวรูปถ่าย (Embroidery on Cloud)</span>
+      <span>☁️ คลังลายปัก & โลโก้ (My Library & Templates)</span>
       <button class="modal-close" data-close="modalGallery">✕</button>
     </div>
     <div class="modal-body">
+      <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+        <button class="btn-primary" id="galleryAddLocalBtn" style="width:auto;">📂 เพิ่มลายปัก / โลโก้จากเครื่อง (.pes / .dst / .svg / .png / .jpg)</button>
+        <span style="font-size:11px;color:var(--muted);">ไฟล์ที่เพิ่มจะถูกเก็บไว้ในหมวด "ลายปักของฉัน"</span>
+      </div>
       <div class="gallery-layout">
         <div class="gallery-cats" id="galleryCats"></div>
         <div class="gallery-main">
@@ -1265,25 +1279,25 @@
   ];
 
   const PES4_FONTS = [
-    { id: 'rattaphum', name: 'รัฐภูมิ', css: "'Kanit', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'rattaphum', name: 'รัฐภูมิ', css: "'Mitr', Tahoma, sans-serif", weight: 600, style: 'normal' },
     { id: 'waralee', name: 'วราลี', css: "'Sarabun', Tahoma, sans-serif", weight: 700, style: 'normal' },
-    { id: 'nicha', name: 'ณิช', css: "'Noto Sans Thai', Tahoma, sans-serif", weight: 600, style: 'normal' },
+    { id: 'nicha', name: 'ณิช', css: "'Prompt', Tahoma, sans-serif", weight: 700, style: 'normal' },
     { id: 'wihok', name: 'วิหค', css: "'Itim', Tahoma, sans-serif", weight: 400, style: 'normal' },
     { id: 'khunkhao', name: 'ขุนเขา', css: "'Kanit', Tahoma, sans-serif", weight: 700, style: 'normal' },
-    { id: 'anika', name: 'อณิกา', css: "'Mali', Tahoma, sans-serif", weight: 600, style: 'normal' },
-    { id: 'kachin', name: 'คชินทร์', css: "'Noto Serif Thai', serif", weight: 700, style: 'normal' },
-    { id: 'wongduen', name: 'วงเดือน', css: "'Sarabun', Tahoma, sans-serif", weight: 600, style: 'normal' },
-    { id: 'punnapa', name: 'ปุณณภา', css: "'Charm', cursive", weight: 700, style: 'normal' },
-    { id: 'komkrit', name: 'คมกฤษ', css: "'Kanit', Tahoma, sans-serif", weight: 700, style: 'normal' },
-    { id: 'kaona', name: 'ก้าวหน้า', css: "'Noto Sans Thai', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'anika', name: 'อณิกา', css: "'Mali', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'kachin', name: 'คชินทร์', css: "'Pridi', serif", weight: 700, style: 'normal' },
+    { id: 'wongduen', name: 'วงเดือน', css: "'Bai Jamjuree', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'punnapa', name: 'ปุณณภา', css: "'Pattaya', cursive", weight: 400, style: 'normal' },
+    { id: 'komkrit', name: 'คมกฤษ', css: "'Chakra Petch', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'kaona', name: 'ก้าวหน้า', css: "'K2D', Tahoma, sans-serif", weight: 700, style: 'normal' },
     { id: 'cartoon', name: 'การ์ตูน', css: "'Mali', cursive", weight: 700, style: 'normal' },
     { id: 'lanna', name: 'ล้านนา', css: "'Charm', serif", weight: 700, style: 'normal' },
     { id: 'likhit', name: 'ลิขิต', css: "'Sriracha', cursive", weight: 400, style: 'normal' },
-    { id: 'laimue', name: 'ลายมือ', css: "'Itim', cursive", weight: 400, style: 'normal' },
-    { id: 'aksara', name: 'อักษรา', css: "'Noto Serif Thai', serif", weight: 700, style: 'normal' },
-    { id: 'buaboon', name: 'บัวบุญ', css: "'Sarabun', Tahoma, sans-serif", weight: 600, style: 'normal' },
+    { id: 'laimue', name: 'ลายมือ', css: "'Kodchasan', cursive", weight: 700, style: 'normal' },
+    { id: 'aksara', name: 'อักษรา', css: "'Taviraj', serif", weight: 700, style: 'normal' },
+    { id: 'buaboon', name: 'บัวบุญ', css: "'Noto Serif Thai', serif", weight: 700, style: 'normal' },
     { id: 'choliew', name: 'ชอลิ้วเฮียง', css: "'Sriracha', cursive", weight: 400, style: 'italic' },
-    { id: 'laongdao', name: 'ละอองดาว', css: "'Mali', Tahoma, sans-serif", weight: 600, style: 'normal' },
+    { id: 'laongdao', name: 'ละอองดาว', css: "'Noto Sans Thai', Tahoma, sans-serif", weight: 700, style: 'normal' },
     { id: 'tahoma', name: 'Tahoma (มาตรฐาน)', css: "Tahoma, sans-serif", weight: 700, style: 'normal' }
   ];
 
@@ -1301,6 +1315,7 @@
   const state = {
     projectName: 'Untitled.pes4',
     savedId: null,
+    fileHandle: null,
     dirty: false,
     hoopW: 240,
     hoopH: 150,
@@ -1312,7 +1327,7 @@
     gridSize: 5,
     preview3D: false,
     activePreset: 'preview',
-    tool: 'select', // 'select' | 'pan' | 'satin'
+    tool: 'select', // 'select' | 'pan' | 'satin' | 'line'
     layers: [],
     selectedId: null,
     history: [],
@@ -1336,72 +1351,186 @@
   const offCanvas = document.createElement('canvas');
   const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
 
-  // Scanline-based Satin/Tatami stitch generator from any rasterized shape/text
+  // True Perpendicular Satin Stitch Engine (Zhang-Suen Centerline Skeleton + Normal Raycast)
   function generateStitchesFromCanvas(drawFn, widthMm, heightMm, options = {}) {
-    const density = Math.max(0.8, Math.min(5.0, options.density || 2.25)); // lines/mm
+    const density = Math.max(0.8, Math.min(6.0, options.density || 2.25));
     const pullComp = Math.max(-0.5, Math.min(1.5, options.pullComp || 0));
-    const res = 5; // pixels per mm for crisp sampling
-    const pw = Math.max(20, Math.ceil(widthMm * res));
-    const ph = Math.max(20, Math.ceil(heightMm * res));
+    const res = 8; // 8 px/mm: fast & crisp for Thai loops and tone marks
+    const padMm = 2;
+    const wMm = widthMm + padMm * 2;
+    const hMm = heightMm + padMm * 2;
+    const pw = Math.max(24, Math.ceil(wMm * res));
+    const ph = Math.max(24, Math.ceil(hMm * res));
+
     offCanvas.width = pw;
     offCanvas.height = ph;
     offCtx.clearRect(0, 0, pw, ph);
     offCtx.save();
     offCtx.scale(res, res);
+    offCtx.translate(padMm, padMm);
     drawFn(offCtx, widthMm, heightMm);
     offCtx.restore();
 
     const img = offCtx.getImageData(0, 0, pw, ph).data;
-    const stitches = [];
-    const stepPx = Math.max(1, res / density); // vertical or horizontal scan step
-    const pullPx = pullComp * res;
-    let dir = 1;
+    const n = pw * ph;
+    const mask = new Uint8Array(n);
+    const skel = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      if (img[i * 4 + 3] > 90) {
+        mask[i] = 1;
+        skel[i] = 1;
+      }
+    }
 
-    // Scan columns vertically (classic satin-like column stitching)
-    for (let x = 0; x < pw; x += stepPx) {
-      const ix = Math.min(pw - 1, Math.round(x));
-      const runs = [];
-      let inRun = false;
-      let startY = 0;
-      for (let y = 0; y < ph; y++) {
-        const alpha = img[(y * pw + ix) * 4 + 3];
-        if (alpha > 90 && !inRun) {
-          inRun = true;
-          startY = y;
-        } else if ((alpha <= 90 || y === ph - 1) && inRun) {
-          inRun = false;
-          const endY = alpha > 90 ? y : y - 1;
-          if (endY - startY >= 1) {
-            runs.push([
-              Math.max(0, startY - pullPx) / res - heightMm / 2,
-              Math.min(ph, endY + pullPx) / res - heightMm / 2
-            ]);
+    // Zhang-Suen Thinning to extract true stroke centerlines
+    const toDel = [];
+    for (let iter = 0; iter < 28; iter++) {
+      let changed = false;
+      for (let step = 0; step < 2; step++) {
+        toDel.length = 0;
+        for (let y = 1; y < ph - 1; y++) {
+          const row = y * pw;
+          for (let x = 1; x < pw - 1; x++) {
+            const idx = row + x;
+            if (!skel[idx]) continue;
+            const p2 = skel[idx - pw];
+            const p3 = skel[idx - pw + 1];
+            const p4 = skel[idx + 1];
+            const p5 = skel[idx + pw + 1];
+            const p6 = skel[idx + pw];
+            const p7 = skel[idx + pw - 1];
+            const p8 = skel[idx - 1];
+            const p9 = skel[idx - pw - 1];
+            const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+            if (B < 2 || B > 6) continue;
+            const A = (!p2 && p3 ? 1 : 0) + (!p3 && p4 ? 1 : 0) + (!p4 && p5 ? 1 : 0) + (!p5 && p6 ? 1 : 0) +
+                      (!p6 && p7 ? 1 : 0) + (!p7 && p8 ? 1 : 0) + (!p8 && p9 ? 1 : 0) + (!p9 && p2 ? 1 : 0);
+            if (A !== 1) continue;
+            if (step === 0) {
+              if (p2 * p4 * p6 === 0 && p4 * p6 * p8 === 0) toDel.push(idx);
+            } else {
+              if (p2 * p4 * p8 === 0 && p2 * p6 * p8 === 0) toDel.push(idx);
+            }
           }
+        }
+        if (toDel.length > 0) {
+          changed = true;
+          for (let k = 0; k < toDel.length; k++) skel[toDel[k]] = 0;
         }
       }
-      if (runs.length > 0) {
-        const xmm = ix / res - widthMm / 2;
-        const ordered = dir === 1 ? runs : [...runs].reverse();
-        for (let r = 0; r < ordered.length; r++) {
-          const [y1, y2] = ordered[r];
-          const pA = dir === 1 ? y1 : y2;
-          const pB = dir === 1 ? y2 : y1;
-          const prev = stitches[stitches.length - 1];
-          const isJump = !prev || Math.hypot(xmm - prev.x, pA - prev.y) > 4.5;
-          stitches.push({ x: xmm, y: pA, jump: isJump });
-          // Break long runs (> 6mm) into Tatami splits for real machine safety
-          const span = Math.abs(pB - pA);
-          if (span > 6.5) {
-            const segs = Math.ceil(span / 4.0);
-            for (let s = 1; s <= segs; s++) {
-              const t = s / segs;
-              stitches.push({ x: xmm, y: pA + (pB - pA) * t, jump: false });
-            }
-          } else {
-            stitches.push({ x: xmm, y: pB, jump: false });
+      if (!changed) break;
+    }
+
+    // Trace connected skeleton polylines (endpoints first, then closed loops)
+    const visited = new Uint8Array(n);
+    const dirs = [[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]];
+    const degree = (idx) => {
+      const x = idx % pw, y = (idx / pw) | 0;
+      let d = 0;
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < pw && ny >= 0 && ny < ph && skel[ny * pw + nx]) d++;
+      }
+      return d;
+    };
+
+    const tracePath = (startIdx) => {
+      const path = [];
+      let cur = startIdx;
+      while (cur >= 0) {
+        visited[cur] = 1;
+        const cx = cur % pw, cy = (cur / pw) | 0;
+        path.push({ x: cx, y: cy });
+        let next = -1;
+        for (const [dx, dy] of dirs) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx >= 0 && nx < pw && ny >= 0 && ny < ph) {
+            const ni = ny * pw + nx;
+            if (skel[ni] && !visited[ni]) { next = ni; break; }
           }
         }
-        dir *= -1;
+        cur = next;
+      }
+      return path;
+    };
+
+    const paths = [];
+    for (let i = 0; i < n; i++) {
+      if (skel[i] && !visited[i] && degree(i) === 1) {
+        const p = tracePath(i);
+        if (p.length >= 2) paths.push(p);
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      if (skel[i] && !visited[i]) {
+        const p = tracePath(i);
+        if (p.length >= 2) paths.push(p);
+        else if (p.length === 1) paths.push([p[0], { x: p[0].x + 0.5, y: p[0].y }]);
+      }
+    }
+
+    // Convert each skeleton path into perpendicular Satin Stitches
+    const stitches = [];
+    const stepMm = Math.max(0.18, 1 / (density * 1.9));
+    const maxRayPx = 5.5 * res;
+    const toMm = (px, py) => ({
+      x: px / res - wMm / 2,
+      y: py / res - hMm / 2
+    });
+
+    const raycastEdge = (ox, oy, nx, ny) => {
+      let d = 0;
+      for (let r = 0.5; r <= maxRayPx; r += 0.5) {
+        const ix = Math.round(ox + nx * r);
+        const iy = Math.round(oy + ny * r);
+        if (ix < 0 || ix >= pw || iy < 0 || iy >= ph || !mask[iy * pw + ix]) {
+          break;
+        }
+        d = r;
+      }
+      return d + pullComp * res;
+    };
+
+    for (const rawPath of paths) {
+      // Resample path at uniform arc-length intervals (~stepMm)
+      const resampled = [];
+      let acc = 0;
+      resampled.push(rawPath[0]);
+      for (let i = 1; i < rawPath.length; i++) {
+        const dx = rawPath[i].x - rawPath[i - 1].x;
+        const dy = rawPath[i].y - rawPath[i - 1].y;
+        const seg = Math.hypot(dx, dy) / res;
+        acc += seg;
+        if (acc >= stepMm || i === rawPath.length - 1) {
+          resampled.push(rawPath[i]);
+          acc = 0;
+        }
+      }
+      if (resampled.length < 2) continue;
+
+      let side = 1;
+      for (let i = 0; i < resampled.length; i++) {
+        const pPrev = resampled[Math.max(0, i - 2)];
+        const pNext = resampled[Math.min(resampled.length - 1, i + 2)];
+        let tx = pNext.x - pPrev.x;
+        let ty = pNext.y - pPrev.y;
+        const tLen = Math.hypot(tx, ty) || 1;
+        tx /= tLen; ty /= tLen;
+        const nx = -ty, ny = tx; // Perpendicular normal to stroke!
+
+        const cx = resampled[i].x;
+        const cy = resampled[i].y;
+        const d1 = Math.max(0.35 * res, raycastEdge(cx, cy, nx, ny));
+        const d2 = Math.max(0.35 * res, raycastEdge(cx, cy, -nx, -ny));
+
+        const pL = toMm(cx + nx * d1, cy + ny * d1);
+        const pR = toMm(cx - nx * d2, cy - ny * d2);
+        const first = side === 1 ? pL : pR;
+        const second = side === 1 ? pR : pL;
+
+        stitches.push({ x: first.x, y: first.y, jump: i === 0 });
+        stitches.push({ x: second.x, y: second.y, jump: false });
+        side *= -1;
       }
     }
 
@@ -1439,6 +1568,27 @@
     }
     if (layer.type === 'raw' && layer.rawStitches) {
       layer.stitches = layer.rawStitches;
+      computeLayerBounds(layer);
+      return;
+    }
+    if (layer.type === 'run' && layer.pathPoints) {
+      const stitches = [];
+      const stepLen = Math.max(0.8, 5.0 / (layer.density || 2.25));
+      const pts = layer.pathPoints;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p1 = pts[i], p2 = pts[i + 1];
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const segs = Math.max(1, Math.ceil(dist / stepLen));
+        for (let s = 0; s < segs; s++) {
+          const t = s / segs;
+          stitches.push({ x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t, jump: i === 0 && s === 0 });
+        }
+      }
+      if (pts.length > 0) {
+        const last = pts[pts.length - 1];
+        stitches.push({ x: last.x, y: last.y, jump: false });
+      }
+      layer.stitches = stitches;
       computeLayerBounds(layer);
       return;
     }
@@ -1739,6 +1889,18 @@
     return out;
   }
 
+  function centerImportedStitches(stitches) {
+    if (!stitches.length) return stitches;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const s of stitches) {
+      if (s.x < minX) minX = s.x; if (s.x > maxX) maxX = s.x;
+      if (s.y < minY) minY = s.y; if (s.y > maxY) maxY = s.y;
+    }
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    return stitches.map(s => ({ x: s.x - cx, y: s.y - cy, jump: s.jump }));
+  }
+
   // Real Tajima .DST Binary Decoder
   function decodeDST(buf) {
     const bytes = new Uint8Array(buf);
@@ -1761,52 +1923,96 @@
       if (b2 & 0x20) dy += 81; if (b2 & 0x10) dy -= 81;
       x += dx * 0.1;
       y -= dy * 0.1;
-      const isJump = (b2 & 0x80) !== 0;
+      const isJump = (b2 & 0x80) !== 0 || Math.hypot(dx * 0.1, dy * 0.1) > 4.5;
       stitches.push({ x, y, jump: isJump });
     }
-    return stitches;
+    return centerImportedStitches(stitches);
   }
 
-  // Real Brother .PES Binary Encoder (V1 / V5 with PEC section)
+  // Real Brother .PES Binary Encoder (V1 / V5 with full PEC header & color stops)
   function encodePES(stitches, version = 1) {
     const sig = version === 5 ? '#PES0050' : '#PES0001';
     const pecOffset = 48;
     const header = new Uint8Array(pecOffset);
     for (let i = 0; i < sig.length; i++) header[i] = sig.charCodeAt(i);
-    // Little-endian PEC offset at byte 8
     header[8] = pecOffset & 0xff;
     header[9] = (pecOffset >> 8) & 0xff;
     header[10] = (pecOffset >> 16) & 0xff;
     header[11] = (pecOffset >> 24) & 0xff;
+
+    // Collect distinct colors in stitch order
+    const colorStops = [];
+    for (const s of stitches) {
+      const c = s.color || '#1d4ed8';
+      if (colorStops.length === 0 || colorStops[colorStops.length - 1] !== c) {
+        colorStops.push(c);
+      }
+    }
+    if (colorStops.length === 0) colorStops.push('#1d4ed8');
+
+    // Compute bounds in 0.1mm units
+    let minX = 0, maxX = 0, minY = 0, maxY = 0;
+    if (stitches.length > 0) {
+      minX = Infinity; maxX = -Infinity; minY = Infinity; maxY = -Infinity;
+      for (const s of stitches) {
+        const sx = Math.round(s.x * 10), sy = Math.round(s.y * 10);
+        if (sx < minX) minX = sx; if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy; if (sy > maxY) maxY = sy;
+      }
+    }
+    const width01 = Math.max(0, maxX - minX);
+    const height01 = Math.max(0, maxY - minY);
 
     // PEC Header (532 bytes)
     const pecHdr = new Uint8Array(532);
     pecHdr.fill(0x20);
     const label = 'LA:' + state.projectName.replace(/\.[^.]+$/, '').slice(0, 16);
     for (let i = 0; i < label.length; i++) pecHdr[i] = label.charCodeAt(i);
-    pecHdr[48] = 0; // 1 color (index 0 => 0 colors-1)
-    pecHdr[49] = 20; // Brother Blue
+    pecHdr[19] = 0x0D;
+    pecHdr[48] = Math.max(0, Math.min(255, colorStops.length - 1));
+    for (let i = 0; i < colorStops.length && 49 + i < 512; i++) {
+      pecHdr[49 + i] = 20 + (i % 40);
+    }
+    // PEC Graphics/Size metadata at offset 512..531
+    pecHdr[512] = 0x31; pecHdr[513] = 0xFF; pecHdr[514] = 0xF0;
+    pecHdr[515] = 0x00;
+    pecHdr[520] = width01 & 0xff; pecHdr[521] = (width01 >> 8) & 0xff;
+    pecHdr[522] = height01 & 0xff; pecHdr[523] = (height01 >> 8) & 0xff;
 
-    // Encode PEC stitches (7-bit signed delta or 12-bit jump)
     const stBytes = [];
     let cx = 0, cy = 0;
-    for (const s of stitches) {
+    let curColor = colorStops[0];
+    let colorStopIdx = 0;
+
+    for (let i = 0; i < stitches.length; i++) {
+      const s = stitches[i];
+      const sc = s.color || '#1d4ed8';
+      if (sc !== curColor) {
+        curColor = sc;
+        colorStopIdx++;
+        stBytes.push(0xFE, 0xB0, (colorStopIdx % 2) ? 0x02 : 0x01);
+      }
       const tx = Math.round(s.x * 10);
       const ty = Math.round(s.y * 10);
-      const dx = tx - cx;
-      const dy = ty - cy;
+      let dx = tx - cx;
+      let dy = ty - cy;
+      while (Math.abs(dx) > 2047 || Math.abs(dy) > 2047) {
+        const sx = Math.max(-2047, Math.min(2047, dx));
+        const sy = Math.max(-2047, Math.min(2047, dy));
+        stBytes.push(0x90 | ((sx >> 8) & 0x0f), sx & 0xff);
+        stBytes.push(0x90 | ((sy >> 8) & 0x0f), sy & 0xff);
+        dx -= sx; dy -= sy;
+      }
       if (!s.jump && dx >= -63 && dx <= 63 && dy >= -63 && dy <= 63) {
         stBytes.push(dx & 0x7f, dy & 0x7f);
       } else {
-        const jx = Math.max(-2047, Math.min(2047, dx));
-        const jy = Math.max(-2047, Math.min(2047, dy));
         const flag = s.jump ? 0x90 : 0x80;
-        stBytes.push(flag | ((jx >> 8) & 0x0f), jx & 0xff);
-        stBytes.push(flag | ((jy >> 8) & 0x0f), jy & 0xff);
+        stBytes.push(flag | ((dx >> 8) & 0x0f), dx & 0xff);
+        stBytes.push(flag | ((dy >> 8) & 0x0f), dy & 0xff);
       }
       cx = tx; cy = ty;
     }
-    stBytes.push(0xFF, 0x00); // End of PEC
+    stBytes.push(0xFF, 0x00);
 
     const out = new Uint8Array(pecOffset + 532 + stBytes.length);
     out.set(header, 0);
@@ -1824,18 +2030,21 @@
     let pos = pecOff + 532;
     const stitches = [];
     let x = 0, y = 0;
+    let nextJump = true;
     while (pos + 1 < bytes.length) {
       const b0 = bytes[pos++];
       if (b0 === 0xFF && bytes[pos] === 0x00) break;
-      if (b0 === 0xFE && bytes[pos] === 0xB0) { pos += 2; continue; } // Color change
-      let dx = 0, dy = 0, jump = false;
+      if (b0 === 0xFE && bytes[pos] === 0xB0) { pos += 2; nextJump = true; continue; }
+      let dx = 0, dy = 0, jump = nextJump;
+      nextJump = false;
       if (b0 & 0x80) {
-        jump = (b0 & 0x10) !== 0;
+        jump = jump || (b0 & 0x10) !== 0 || (b0 & 0x20) !== 0;
         const b1 = bytes[pos++];
         dx = ((b0 & 0x0F) << 8) | b1;
         if (dx & 0x800) dx -= 4096;
         const c0 = bytes[pos++];
         const c1 = bytes[pos++];
+        jump = jump || (c0 & 0x10) !== 0 || (c0 & 0x20) !== 0;
         dy = ((c0 & 0x0F) << 8) | c1;
         if (dy & 0x800) dy -= 4096;
       } else {
@@ -1843,11 +2052,12 @@
         const b1 = bytes[pos++];
         dy = b1 > 63 ? b1 - 128 : b1;
       }
+      if (Math.hypot(dx * 0.1, dy * 0.1) > 4.0) jump = true;
       x += dx * 0.1;
       y += dy * 0.1;
       stitches.push({ x, y, jump });
     }
-    return stitches;
+    return centerImportedStitches(stitches);
   }
 
   function downloadBlob(data, filename, mime = 'application/octet-stream') {
@@ -2099,18 +2309,41 @@
       drawnCount += limit;
     }
 
-    // Draw Satin Column in-progress points
-    if (state.tool === 'satin' && state.satinPoints.length > 0) {
+    // Draw Satin Column / Run Stitch in-progress points
+    if ((state.tool === 'satin' || state.tool === 'line') && state.satinPoints.length > 0) {
       ctx.save();
-      ctx.strokeStyle = '#ef4444';
-      ctx.fillStyle = '#ef4444';
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < state.satinPoints.length; i++) {
-        const sp = worldToScreen(state.satinPoints[i].x, state.satinPoints[i].y);
-        ctx.beginPath(); ctx.arc(sp.x, sp.y, 4, 0, Math.PI * 2); ctx.fill();
-        if (i > 0) {
-          const prev = worldToScreen(state.satinPoints[i - 1].x, state.satinPoints[i - 1].y);
-          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(sp.x, sp.y); ctx.stroke();
+      if (state.tool === 'line') {
+        ctx.strokeStyle = '#2563eb';
+        ctx.fillStyle = '#2563eb';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < state.satinPoints.length; i++) {
+          const sp = worldToScreen(state.satinPoints[i].x, state.satinPoints[i].y);
+          if (i === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
+        }
+        ctx.stroke();
+        for (const pt of state.satinPoints) {
+          const sp = worldToScreen(pt.x, pt.y);
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        // Satin mode: show left rail (blue), right rail (red), and zig-zag rungs
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < state.satinPoints.length; i++) {
+          const sp = worldToScreen(state.satinPoints[i].x, state.satinPoints[i].y);
+          ctx.fillStyle = i % 2 === 0 ? '#2563eb' : '#ef4444';
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 4.5, 0, Math.PI * 2); ctx.fill();
+          if (i > 0) {
+            const prev = worldToScreen(state.satinPoints[i - 1].x, state.satinPoints[i - 1].y);
+            ctx.strokeStyle = 'rgba(239,68,68,0.65)';
+            ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(sp.x, sp.y); ctx.stroke();
+          }
+          if (i >= 2) {
+            const prevSameSide = worldToScreen(state.satinPoints[i - 2].x, state.satinPoints[i - 2].y);
+            ctx.strokeStyle = i % 2 === 0 ? 'rgba(37,99,235,0.8)' : 'rgba(239,68,68,0.8)';
+            ctx.beginPath(); ctx.moveTo(prevSameSide.x, prevSameSide.y); ctx.lineTo(sp.x, sp.y); ctx.stroke();
+          }
         }
       }
       ctx.restore();
@@ -2178,7 +2411,7 @@
       return;
     }
 
-    if (state.tool === 'satin') {
+    if (state.tool === 'satin' || state.tool === 'line') {
       state.satinPoints.push({ x: world.x, y: world.y });
       document.getElementById('satinPtCount').textContent = state.satinPoints.length;
       renderAll();
@@ -2462,8 +2695,8 @@
     let html = `
       <div class="prop-section">
         <div class="prop-title">
-          <span>เลเยอร์: ${escapeHtml(lyr.name || 'Object')}</span>
-          <small style="color:var(--muted);">${(lyr.stitches?.length || 0).toLocaleString()} ฝีเข็ม</small>
+          <span id="propLayerTitle">เลเยอร์: ${escapeHtml(lyr.name || 'Object')}</span>
+          <small id="propLayerStitches" style="color:var(--muted);">${(lyr.stitches?.length || 0).toLocaleString()} ฝีเข็ม</small>
         </div>
     `;
 
@@ -2566,10 +2799,18 @@
     container.innerHTML = html;
 
     // Bind events
+    const syncPropHeader = () => {
+      const tEl = document.getElementById('propLayerTitle');
+      const sEl = document.getElementById('propLayerStitches');
+      if (tEl) tEl.textContent = 'เลเยอร์: ' + (lyr.name || 'Object');
+      if (sEl) sEl.textContent = `${(lyr.stitches?.length || 0).toLocaleString()} ฝีเข็ม`;
+    };
+
     const applyUpdate = (rebuild = true) => {
       if (rebuild) rebuildLayerStitches(lyr);
       markDirty();
       pushHistory();
+      syncPropHeader();
       renderLayersList();
       updateStatusBar();
       renderAll();
@@ -2581,6 +2822,26 @@
       applyUpdate(true);
     });
     document.getElementById('propUpdateBtn')?.addEventListener('click', () => applyUpdate(true));
+    document.getElementById('propFontSize')?.addEventListener('change', (e) => {
+      lyr.fontSize = Math.max(4, Math.min(60, parseFloat(e.target.value) || 10));
+      applyUpdate(true);
+    });
+    document.getElementById('propWeight')?.addEventListener('change', (e) => {
+      lyr.fontWeight = Math.max(60, Math.min(200, parseFloat(e.target.value) || 100));
+      applyUpdate(true);
+    });
+    document.getElementById('propDensity')?.addEventListener('change', (e) => {
+      lyr.density = Math.max(0.8, Math.min(6, parseFloat(e.target.value) || 2.25));
+      applyUpdate(true);
+    });
+    document.getElementById('propPull')?.addEventListener('change', (e) => {
+      lyr.pullComp = Math.max(0, Math.min(1.5, parseFloat(e.target.value) || 0));
+      applyUpdate(true);
+    });
+    document.getElementById('propRot')?.addEventListener('input', (e) => {
+      lyr.rotation = parseFloat(e.target.value) || 0;
+      applyUpdate(false);
+    });
     document.querySelectorAll('#propFontList .font-option').forEach(el => {
       el.addEventListener('click', () => {
         lyr.fontId = el.dataset.font;
@@ -2715,9 +2976,26 @@
     };
   }
 
-  function saveProjectOverwrite() {
-    const projects = getSavedProjects();
+  async function saveProjectOverwrite() {
     const payload = buildProjectPayload();
+    const jsonStr = JSON.stringify(payload, null, 2);
+
+    // 1. Real File System Access API overwrite (Chrome / Edge when hosted or opened locally)
+    if (state.fileHandle && typeof state.fileHandle.createWritable === 'function') {
+      try {
+        const writable = await state.fileHandle.createWritable();
+        await writable.write(jsonStr);
+        await writable.close();
+        markDirty(false);
+        showSaveStatus('✓ เซฟทับไฟล์จริงบนเครื่องแล้ว');
+        return true;
+      } catch (err) {
+        // Fall through to picker/localStorage if permission denied
+      }
+    }
+
+    // 2. Save to browser workspace (localStorage)
+    const projects = getSavedProjects();
     if (state.savedId) {
       const idx = projects.findIndex(p => p.id === state.savedId);
       if (idx >= 0) {
@@ -2725,17 +3003,55 @@
         setSavedProjects(projects);
         markDirty(false);
         renderProjectsList();
+        showSaveStatus('✓ บันทึกทับโปรเจกต์แล้ว');
         return true;
       }
     }
-    // Save new if not yet saved
     const id = 'proj_' + Date.now();
     state.savedId = id;
     projects.unshift({ id, name: state.projectName, updatedAt: payload.updatedAt, data: payload });
     setSavedProjects(projects);
     markDirty(false);
     renderProjectsList();
+    showSaveStatus('✓ บันทึกโปรเจกต์แล้ว');
     return true;
+  }
+
+  async function saveProjectAsRealFile() {
+    const payload = buildProjectPayload();
+    const jsonStr = JSON.stringify(payload, null, 2);
+    const fname = state.projectName.endsWith('.json') ? state.projectName : state.projectName + '.json';
+    if (typeof window.showSaveFilePicker === 'function') {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: fname,
+          types: [{ description: 'PES 4 Project File', accept: { 'application/json': ['.json', '.pes4'] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(jsonStr);
+        await writable.close();
+        state.fileHandle = handle;
+        state.projectName = handle.name;
+        document.getElementById('projectNameLabel').textContent = state.projectName;
+        markDirty(false);
+        showSaveStatus('✓ สร้างและบันทึกไฟล์ลงเครื่องแล้ว');
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+    downloadBlob(jsonStr, fname, 'application/json');
+    markDirty(false);
+    showSaveStatus('✓ ดาวน์โหลดไฟล์โปรเจกต์แล้ว');
+  }
+
+  function showSaveStatus(msg) {
+    const pill = document.getElementById('projectNameLabel');
+    const orig = state.projectName;
+    pill.textContent = `${orig} (${msg})`;
+    setTimeout(() => {
+      if (pill.textContent.includes(msg)) pill.textContent = state.projectName;
+    }, 2200);
   }
 
   function loadProjectPayload(data, savedId = null) {
@@ -2808,6 +3124,7 @@
   function createNewProject() {
     state.projectName = 'Untitled_' + new Date().toISOString().slice(11, 16).replace(':', '') + '.pes4';
     state.savedId = null;
+    state.fileHandle = null;
     state.layers = [];
     state.selectedId = null;
     state.history = []; state.historyIdx = -1;
@@ -2820,7 +3137,7 @@
     renderAll();
   }
 
-  function addDefaultTextLayer(txt = 'ภิญญ์จักรปัก สวัสดีค่ะ', isSvg = false, fontId = 'rattaphum') {
+  function addDefaultTextLayer(txt = 'ข้อความปัก', isSvg = false, fontId = 'rattaphum') {
     addLayer({
       id: nextId(),
       type: isSvg ? 'svgLetter' : 'text',
@@ -2975,24 +3292,65 @@
     closeModal('modalImgImport');
   });
 
-  // Satin Column Mode
+  // Satin Column & Run Stitch Drawing Modes
   function startSatinMode() {
     state.tool = 'satin';
     state.satinPoints = [];
-    document.getElementById('satinPtCount').textContent = '0';
+    document.getElementById('satinBannerMsg').innerHTML = '✏️ <strong>โหมดวาดซาติน:</strong> คลิกวางจุดซ้าย-ขวาสลับกัน (<span id="satinPtCount">0</span> จุด)';
     document.getElementById('satinBanner').classList.add('active');
     mainCanvas.style.cursor = 'crosshair';
   }
+  function startLineMode() {
+    state.tool = 'line';
+    state.satinPoints = [];
+    document.getElementById('satinBannerMsg').innerHTML = '〰️ <strong>โหมดวาดเส้นปัก:</strong> คลิกวางจุดต่อเนื่อง (<span id="satinPtCount">0</span> จุด)';
+    document.getElementById('satinBanner').classList.add('active');
+    mainCanvas.style.cursor = 'crosshair';
+  }
+  document.getElementById('satinUndoPtBtn').addEventListener('click', () => {
+    if (state.satinPoints.length > 0) {
+      state.satinPoints.pop();
+      document.getElementById('satinPtCount').textContent = state.satinPoints.length;
+      renderAll();
+    }
+  });
   document.getElementById('satinFinishBtn').addEventListener('click', () => {
-    if (state.satinPoints.length >= 4) {
+    const pts = state.satinPoints;
+    if (state.tool === 'satin') {
+      if (pts.length < 4) {
+        document.getElementById('modalErrorMsg').textContent = 'กรุณาคลิกวางจุดซ้าย-ขวาอย่างน้อย 4 จุด (2 คู่) เพื่อสร้างแนวปักซาติน';
+        openModal('modalError');
+        return;
+      }
+      const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
       const pairs = [];
-      for (let i = 0; i + 1 < state.satinPoints.length; i += 2) {
-        pairs.push([state.satinPoints[i], state.satinPoints[i + 1]]);
+      for (let i = 0; i + 1 < pts.length; i += 2) {
+        pairs.push([
+          { x: pts[i].x - cx, y: pts[i].y - cy },
+          { x: pts[i + 1].x - cx, y: pts[i + 1].y - cy }
+        ]);
       }
       addLayer({
         id: nextId(), type: 'satin', name: 'Satin Column',
         railPairs: pairs, density: 2.5, color: '#dc2626',
-        x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false
+        x: cx, y: cy, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false
+      });
+    } else if (state.tool === 'line') {
+      if (pts.length < 2) {
+        document.getElementById('modalErrorMsg').textContent = 'กรุณาคลิกวางจุดอย่างน้อย 2 จุดเพื่อสร้างเส้นปัก';
+        openModal('modalError');
+        return;
+      }
+      const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      addLayer({
+        id: nextId(), type: 'run', name: 'Run Stitch Line',
+        pathPoints: pts.map(p => ({ x: p.x - cx, y: p.y - cy })),
+        density: 2.25, color: '#1d4ed8',
+        x: cx, y: cy, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false
       });
     }
     state.tool = 'select';
@@ -3105,18 +3463,76 @@
     markDirty(); pushHistory(); renderLayersList(); renderPropsPanel(); updateStatusBar(); renderAll();
   });
 
-  // Template Gallery Rendering
-  let activeCat = '00 New';
+  // Template Gallery + Personal Local Library (ลายปักของฉัน)
+  const LIB_KEY = 'pes4_user_library_v1';
+  function getUserLibrary() {
+    try { return JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); } catch { return []; }
+  }
+  function setUserLibrary(arr) {
+    try { localStorage.setItem(LIB_KEY, JSON.stringify(arr)); } catch {}
+  }
+
+  let activeCat = 'ลายปักของฉัน';
   function renderGallery() {
+    const allCats = ['ลายปักของฉัน', ...TEMPLATE_CATEGORIES];
     const catsEl = document.getElementById('galleryCats');
-    catsEl.innerHTML = TEMPLATE_CATEGORIES.map(c => `<div class="gallery-cat ${c === activeCat ? 'active' : ''}" data-cat="${c}">${c}</div>`).join('');
+    catsEl.innerHTML = allCats.map(c => `<div class="gallery-cat ${c === activeCat ? 'active' : ''}" data-cat="${c}">${c}</div>`).join('');
     catsEl.querySelectorAll('.gallery-cat').forEach(el => {
       el.addEventListener('click', () => { activeCat = el.dataset.cat; renderGallery(); });
     });
 
     const q = document.getElementById('gallerySearch').value.trim().toLowerCase();
-    const filtered = TEMPLATES.filter(t => (q ? t.name.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q) : t.cat === activeCat));
     const grid = document.getElementById('galleryGrid');
+
+    if (activeCat === 'ลายปักของฉัน' && !q) {
+      const lib = getUserLibrary();
+      if (lib.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1;padding:30px;text-align:center;color:var(--muted);">
+          ยังไม่มีลายปักหรือโลโก้ของคุณ<br>กดปุ่ม <b>📂 เพิ่มลายปัก / โลโก้จากเครื่อง</b> ด้านบนเพื่อนำเข้าไฟล์ .pes / .dst / .svg / .png / .jpg
+        </div>`;
+        return;
+      }
+      grid.innerHTML = lib.map(item => `
+        <div class="tpl-card" data-lib="${item.id}">
+          <div class="tpl-preview"><canvas width="110" height="80"></canvas></div>
+          <div class="tpl-title">${escapeHtml(item.name)}</div>
+        </div>
+      `).join('');
+      grid.querySelectorAll('.tpl-card').forEach((card, i) => {
+        const item = lib[i];
+        const c = card.querySelector('canvas').getContext('2d');
+        if (item.stitches && item.stitches.length > 0) {
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          for (const s of item.stitches) {
+            if (s.x < minX) minX = s.x; if (s.x > maxX) maxX = s.x;
+            if (s.y < minY) minY = s.y; if (s.y > maxY) maxY = s.y;
+          }
+          const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+          const sc = Math.min(90 / bw, 64 / bh);
+          c.save(); c.translate(55, 40); c.scale(sc, sc);
+          c.strokeStyle = item.color || '#1d4ed8'; c.lineWidth = 1 / sc;
+          c.beginPath();
+          const step = Math.max(1, Math.floor(item.stitches.length / 500));
+          for (let k = 0; k < item.stitches.length; k += step) {
+            const p = item.stitches[k];
+            if (k === 0 || p.jump) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+          }
+          c.stroke(); c.restore();
+        }
+        card.addEventListener('click', () => {
+          addLayer({
+            id: nextId(), type: 'raw', name: item.name,
+            rawStitches: JSON.parse(JSON.stringify(item.stitches)),
+            color: item.color || '#1d4ed8',
+            x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false
+          });
+          closeModal('modalGallery');
+        });
+      });
+      return;
+    }
+
+    const filtered = TEMPLATES.filter(t => (q ? t.name.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q) : t.cat === activeCat));
     grid.innerHTML = filtered.map(t => `
       <div class="tpl-card" data-tpl="${t.id}">
         <div class="tpl-preview"><canvas width="110" height="80"></canvas></div>
@@ -3145,6 +3561,65 @@
   }
   document.getElementById('gallerySearch').addEventListener('input', renderGallery);
 
+  // Import file from computer into Logo or Gallery
+  async function importFileAsStitches(file) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (ext === 'dst') return { stitches: decodeDST(await file.arrayBuffer()), color: '#1d4ed8' };
+    if (ext === 'pes') return { stitches: decodePES(await file.arrayBuffer()), color: '#d97706' };
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const w = 60, h = Math.max(20, (img.height / img.width) * 60);
+          const stitches = generateStitchesFromCanvas((c, cw, ch) => c.drawImage(img, 0, 0, cw, ch), w, h, { density: 2.25 });
+          resolve({ stitches, color: '#1e293b' });
+        };
+        img.onerror = () => reject(new Error('ไม่สามารถอ่านรูปภาพนี้ได้'));
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  document.getElementById('tbLogo').addEventListener('click', () => document.getElementById('fileInputLogo').click());
+  document.getElementById('fileInputLogo').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const { stitches, color } = await importFileAsStitches(file);
+      addLayer({
+        id: nextId(), type: 'raw', name: 'Logo: ' + file.name,
+        rawStitches: stitches, color,
+        x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, visible: true, locked: false
+      });
+    } catch (err) {
+      document.getElementById('modalErrorMsg').textContent = 'ไม่สามารถนำเข้าโลโก้ได้: ' + err.message;
+      openModal('modalError');
+    }
+    e.target.value = '';
+  });
+
+  document.getElementById('galleryAddLocalBtn').addEventListener('click', () => document.getElementById('fileInputGallery').click());
+  document.getElementById('fileInputGallery').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const { stitches, color } = await importFileAsStitches(file);
+      const lib = getUserLibrary();
+      lib.unshift({ id: 'lib_' + Date.now(), name: file.name, stitches, color });
+      setUserLibrary(lib);
+      activeCat = 'ลายปักของฉัน';
+      renderGallery();
+    } catch (err) {
+      document.getElementById('modalErrorMsg').textContent = 'ไม่สามารถเพิ่มไฟล์เข้าคลังได้: ' + err.message;
+      openModal('modalError');
+    }
+    e.target.value = '';
+  });
+
+  document.getElementById('btnQuickExportPES').addEventListener('click', () => handleExport('exportPES1'));
+
   // SVG Letter Modal
   document.getElementById('svgLetterText').addEventListener('input', (e) => {
     document.getElementById('svgLetterPreview').textContent = e.target.value || 'กขค';
@@ -3165,6 +3640,7 @@
   document.getElementById('tbText').addEventListener('click', () => addDefaultTextLayer());
   document.getElementById('tbImage').addEventListener('click', () => document.getElementById('fileInputImg').click());
   document.getElementById('tbSatin').addEventListener('click', startSatinMode);
+  document.getElementById('tbLine').addEventListener('click', startLineMode);
   document.getElementById('tbSvgLetter').addEventListener('click', () => openModal('modalSvgLetter'));
   document.getElementById('tb3DPreview').addEventListener('click', toggle3DPreview);
 
@@ -3219,7 +3695,7 @@
   document.getElementById('pmNewBtn').addEventListener('click', () => { createNewProject(); closeModal('modalProjects'); });
   document.getElementById('pmImportBtn').addEventListener('click', () => { closeModal('modalProjects'); document.getElementById('fileInputProj').click(); });
   document.getElementById('pmDownloadBtn').addEventListener('click', () => {
-    downloadBlob(JSON.stringify(buildProjectPayload(), null, 2), state.projectName.endsWith('.json') ? state.projectName : state.projectName + '.json', 'application/json');
+    saveProjectAsRealFile();
   });
   document.getElementById('pmSaveNewBtn').addEventListener('click', () => {
     const nm = document.getElementById('pmSaveName').value.trim() || 'Untitled.pes4';
