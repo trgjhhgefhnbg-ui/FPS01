@@ -2539,10 +2539,19 @@
     return centerImportedStitches(stitches);
   }
 
+  const BROTHER_COLOR_MAP = {
+    '#f8fafc': 29, '#1e293b': 20, '#d97706': 47, '#1d4ed8': 20, '#dc2626': 42,
+    '#059669': 19, '#7c3aed': 36, '#eab308': 51, '#ec4899': 12, '#0284c7': 32,
+    '#1e3a8a': 22, '#ea580c': 44, '#65a30d': 57, '#78350f': 24
+  };
+  const PEC_IDX_TO_HEX = [
+    '#1d4ed8','#1e3a8a','#0284c7','#059669','#dc2626','#1e293b','#d97706','#7c3aed','#ec4899','#ea580c'
+  ];
+
   // Real Brother .PES Binary Encoder (Spec-compliant #PES0001/#PES0050 + PEC graphicOffset + 48x38 thumbnails)
   function encodePES(stitches, version = 1) {
     const sig = version === 5 ? '#PES0050' : '#PES0001';
-    const pecOffset = 22;
+    const pecOffset = 18;
     const header = new Uint8Array(pecOffset);
     for (let i = 0; i < sig.length; i++) header[i] = sig.charCodeAt(i);
     header[8] = pecOffset & 0xff;
@@ -2556,7 +2565,7 @@
     // Collect distinct colors in stitch order
     const colorStops = [];
     for (const s of stitches) {
-      const c = s.color || '#1d4ed8';
+      const c = (s.color || '#1d4ed8').toLowerCase();
       if (colorStops.length === 0 || colorStops[colorStops.length - 1] !== c) {
         colorStops.push(c);
       }
@@ -2584,7 +2593,7 @@
 
     for (let i = 0; i < stitches.length; i++) {
       const s = stitches[i];
-      const sc = s.color || '#1d4ed8';
+      const sc = (s.color || '#1d4ed8').toLowerCase();
       if (sc !== curColor) {
         curColor = sc;
         colorStopIdx++;
@@ -2620,11 +2629,11 @@
     pecHdr[19] = 0x0D;
     pecHdr[48] = Math.max(0, Math.min(255, colorStops.length - 1));
     for (let i = 0; i < colorStops.length && 49 + i < 512; i++) {
-      pecHdr[49 + i] = 20 + (i % 40);
+      pecHdr[49 + i] = BROTHER_COLOR_MAP[colorStops[i]] || (20 + (i % 40));
     }
 
     // PEC Graphics/Size metadata at offset 512..531
-    const graphicOffset = 20 + stBytes.length; // offset from byte 512 to thumbnail block
+    const graphicOffset = 20 + stBytes.length;
     pecHdr[512] = 0x31; pecHdr[513] = 0xFF; pecHdr[514] = 0xF0;
     pecHdr[515] = graphicOffset & 0xff;
     pecHdr[516] = (graphicOffset >> 8) & 0xff;
@@ -2655,7 +2664,7 @@
     return out;
   }
 
-  // Real Brother .PES Binary Decoder (reads PEC stitch stream)
+  // Real Brother .PES Binary Decoder (supports multi-color stops)
   function decodePES(buf) {
     const bytes = new Uint8Array(buf);
     const sig = String.fromCharCode(...bytes.slice(0, 4));
@@ -2665,10 +2674,11 @@
     const stitches = [];
     let x = 0, y = 0;
     let nextJump = true;
+    let colorIdx = 0;
     while (pos + 1 < bytes.length) {
       const b0 = bytes[pos++];
       if (b0 === 0xFF && bytes[pos] === 0x00) break;
-      if (b0 === 0xFE && bytes[pos] === 0xB0) { pos += 2; nextJump = true; continue; }
+      if (b0 === 0xFE && bytes[pos] === 0xB0) { pos += 2; nextJump = true; colorIdx++; continue; }
       let dx = 0, dy = 0, jump = nextJump;
       nextJump = false;
       if (b0 & 0x80) {
@@ -2689,7 +2699,7 @@
       if (Math.hypot(dx * 0.1, dy * 0.1) > 4.0) jump = true;
       x += dx * 0.1;
       y += dy * 0.1;
-      stitches.push({ x, y, jump });
+      stitches.push({ x, y, jump, colorIdx });
     }
     return centerImportedStitches(stitches);
   }
@@ -2889,6 +2899,7 @@
 
       const pos = worldToScreen(lyr.x, lyr.y);
       ctx.save();
+      ctx.globalAlpha = lyr.traceGuide ? 0.28 : 1.0;
       ctx.translate(pos.x, pos.y);
       ctx.rotate((lyr.rotation || 0) * Math.PI / 180);
       ctx.scale((lyr.scaleX || 1) * state.zoom, (lyr.scaleY || 1) * state.zoom);
@@ -3419,6 +3430,28 @@
     }
 
     html += `
+      ${(lyr.type === 'raw' || lyr.type === 'satin' || lyr.type === 'run') ? `
+        <div class="prop-row">
+          <span class="prop-label">ขนาด (Scale %):</span>
+          <div class="stepper">
+            <button data-scale="-10">−</button>
+            <input type="number" id="propScalePct" value="${Math.round((lyr.scaleX || 1) * 100)}" min="20" max="400">
+            <button data-scale="10">+</button>
+          </div>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">พลิกกลับด้าน (Mirror):</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn-secondary" id="propMirrorH" style="padding:3px 8px;font-size:11px;">⇄ ซ้าย-ขวา</button>
+            <button class="btn-secondary" id="propMirrorV" style="padding:3px 8px;font-size:11px;">⇅ บน-ล่าง</button>
+          </div>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">จางไว้ลอกลาย (Trace Guide):</span>
+          <label class="switch"><input type="checkbox" id="propTraceGuide" ${lyr.traceGuide ? 'checked' : ''}><span class="slider-sw"></span></label>
+        </div>
+        <button class="btn-secondary" id="propBreakBtn" style="width:100%;">✂️ แยกชิ้นส่วน / ตัวอักษรตาม Jump (Break)</button>
+      ` : ''}
       <div class="prop-row">
         <span class="prop-label">Rotate (°):</span>
         <div class="stepper">
@@ -3516,6 +3549,41 @@
         renderPropsPanel();
       });
     });
+    document.querySelectorAll('[data-scale]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cur = Math.round((lyr.scaleX || 1) * 100);
+        const next = Math.max(20, Math.min(400, cur + parseInt(btn.dataset.scale, 10)));
+        lyr.scaleX = +(next / 100).toFixed(2);
+        lyr.scaleY = +(next / 100).toFixed(2);
+        applyUpdate(false);
+        renderPropsPanel();
+      });
+    });
+    document.getElementById('propScalePct')?.addEventListener('change', (e) => {
+      const next = Math.max(20, Math.min(400, parseFloat(e.target.value) || 100));
+      lyr.scaleX = +(next / 100).toFixed(2);
+      lyr.scaleY = +(next / 100).toFixed(2);
+      applyUpdate(false);
+    });
+    document.getElementById('propMirrorH')?.addEventListener('click', () => {
+      if (lyr.stitches) {
+        lyr.stitches = lyr.stitches.map(s => ({ ...s, x: -s.x }));
+        if (lyr.rawStitches) lyr.rawStitches = lyr.stitches;
+        applyUpdate(false);
+      }
+    });
+    document.getElementById('propMirrorV')?.addEventListener('click', () => {
+      if (lyr.stitches) {
+        lyr.stitches = lyr.stitches.map(s => ({ ...s, y: -s.y }));
+        if (lyr.rawStitches) lyr.rawStitches = lyr.stitches;
+        applyUpdate(false);
+      }
+    });
+    document.getElementById('propTraceGuide')?.addEventListener('change', (e) => {
+      lyr.traceGuide = e.target.checked;
+      applyUpdate(false);
+    });
+    document.getElementById('propBreakBtn')?.addEventListener('click', breakSelectedLayer);
   }
 
   /* =========================================================================
