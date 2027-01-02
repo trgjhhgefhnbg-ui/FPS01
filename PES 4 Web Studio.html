@@ -6,7 +6,7 @@
   <title>PES 4 Web Studio — Pinn Embroidery System 4 (Modernized)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@600;700&family=Chakra+Petch:wght@600;700&family=Charm:wght@400;700&family=Itim&family=K2D:wght@600;700&family=Kanit:wght@500;700&family=Kodchasan:wght@600;700&family=Mali:wght@600;700&family=Mitr:wght@500;600&family=Noto+Sans+Thai:wght@500;700&family=Noto+Serif+Thai:wght@600;700&family=Pattaya&family=Pridi:wght@500;700&family=Prompt:wght@500;700&family=Sarabun:wght@500;700&family=Sriracha&family=Taviraj:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;600;700&family=Chakra+Petch:wght@300;400;500;600;700&family=Charm:wght@400;700&family=Chonburi&family=Itim&family=K2D:wght@400;600;700&family=Kanit:wght@400;500;700&family=Kodchasan:wght@600;700&family=Maitree:wght@400;500;600;700&family=Mali:wght@600;700&family=Mitr:wght@500;600&family=Noto+Sans+Thai:wght@500;700&family=Noto+Serif+Thai:wght@400;500;600;700&family=Pattaya&family=Pridi:wght@400;500;700&family=Prompt:wght@500;700&family=Sarabun:wght@300;400;500;600;700&family=Sriracha&family=Srisakdi:wght@400;700&family=Taviraj:wght@300;400;500;600;700&family=Trirong:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #e2e8f0;
@@ -1279,9 +1279,11 @@
   ];
 
   const PES4_FONTS = [
-    { id: 'rattaphum', name: 'รัฐภูมิ', css: "'Mitr', Tahoma, sans-serif", weight: 600, style: 'normal' },
-    { id: 'waralee', name: 'วราลี', css: "'Sarabun', Tahoma, sans-serif", weight: 700, style: 'normal' },
-    { id: 'nicha', name: 'ณิช', css: "'Prompt', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'pinn_chisel', name: 'รัฐภูมิ / อาลักษณ์ UPC (ปากตัดดั้งเดิม)', css: "'EucrosiaUPC', 'IrisUPC', 'DilleniaUPC', 'Taviraj', serif", engCss: "'Prompt', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'upc_chisel', name: 'รัฐภูมิ 2 (เข้มคม Chonburi)', css: "'Chonburi', 'Trirong', serif", engCss: "'Prompt', Tahoma, sans-serif", weight: 400, style: 'normal', condense: 0.84 },
+    { id: 'rattaphum', name: 'อาลักษณ์ (Charm พริ้ว)', css: "'Charm', 'EucrosiaUPC', serif", engCss: "'Prompt', Tahoma, sans-serif", weight: 700, style: 'normal' },
+    { id: 'waralee', name: 'วราลี', css: "'Trirong', 'Noto Serif Thai', serif", weight: 600, style: 'normal' },
+    { id: 'nicha', name: 'ณิช', css: "'Prompt', Tahoma, sans-serif", weight: 600, style: 'normal' },
     { id: 'wihok', name: 'วิหค', css: "'Itim', Tahoma, sans-serif", weight: 400, style: 'normal' },
     { id: 'khunkhao', name: 'ขุนเขา', css: "'Kanit', Tahoma, sans-serif", weight: 700, style: 'normal' },
     { id: 'anika', name: 'อณิกา', css: "'Mali', Tahoma, sans-serif", weight: 700, style: 'normal' },
@@ -1351,16 +1353,16 @@
   const offCanvas = document.createElement('canvas');
   const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
 
-  // True Perpendicular Satin Stitch Engine (EDT Width-Clamped + Left-to-Right Component Order)
+  // True Chisel-Sharp Satin Stitch Engine (22 px/mm Monotonic-EDT + Corner-Split + Edge-Run Underlay)
   function generateStitchesFromCanvas(drawFn, widthMm, heightMm, options = {}) {
-    const density = Math.max(0.8, Math.min(6.0, options.density || 2.25));
+    const density = Math.max(0.8, Math.min(6.0, options.density || 2.50));
     const pullComp = Math.max(-0.5, Math.min(1.5, options.pullComp || 0));
-    const res = 8; // 8 px/mm
-    const padMm = 2;
+    const res = 22; // 22 px/mm (0.045mm grid) for razor-sharp 38-deg chisel serifs & loops
+    const padMm = 2.2;
     const wMm = widthMm + padMm * 2;
     const hMm = heightMm + padMm * 2;
-    const pw = Math.max(24, Math.ceil(wMm * res));
-    const ph = Math.max(24, Math.ceil(hMm * res));
+    const pw = Math.max(28, Math.ceil(wMm * res));
+    const ph = Math.max(28, Math.ceil(hMm * res));
 
     offCanvas.width = pw;
     offCanvas.height = ph;
@@ -1373,11 +1375,14 @@
 
     const img = offCtx.getImageData(0, 0, pw, ph).data;
     const n = pw * ph;
+    const alphaBuf = new Uint8Array(n);
     const mask = new Uint8Array(n);
     const skel = new Uint8Array(n);
     const edt = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      if (img[i * 4 + 3] > 90) {
+      const a = img[i * 4 + 3];
+      alphaBuf[i] = a;
+      if (a >= 120) {
         mask[i] = 1;
         skel[i] = 1;
         edt[i] = 1e6;
@@ -1402,9 +1407,9 @@
       }
     }
 
-    // 2. Zhang-Suen Thinning
+    // 2. Zhang-Suen Thinning (52 iterations for 22 px/mm)
     const toDel = [];
-    for (let iter = 0; iter < 28; iter++) {
+    for (let iter = 0; iter < 52; iter++) {
       let changed = false;
       for (let step = 0; step < 2; step++) {
         toDel.length = 0;
@@ -1448,9 +1453,11 @@
       queue.length = 0;
       queue.push(i);
       const skelNodes = [];
+      const allNodes = [];
       let qh = 0;
       while (qh < queue.length) {
         const cur = queue[qh++];
+        allNodes.push(cur);
         const cx = cur % pw, cy = (cur / pw) | 0;
         if (cx < minX) minX = cx;
         if (skel[cur]) skelNodes.push(cur);
@@ -1465,7 +1472,7 @@
           }
         }
       }
-      comps.push({ minX, skelNodes });
+      comps.push({ minX, skelNodes, allNodes });
     }
     comps.sort((a, b) => a.minX - b.minX);
 
@@ -1501,39 +1508,138 @@
     };
 
     const stitches = [];
-    const stepMm = Math.max(0.18, 1 / (density * 2.0));
+    const stepMm = Math.max(0.08, 1 / (density * 4.4));
     const toMm = (px, py) => ({ x: px / res - wMm / 2, y: py / res - hMm / 2 });
 
-    const raycastEdge = (ox, oy, nx, ny, maxD) => {
-      let d = 0;
-      for (let r = 0.5; r <= maxD; r += 0.5) {
-        const ix = Math.round(ox + nx * r);
-        const iy = Math.round(oy + ny * r);
-        if (ix < 0 || ix >= pw || iy < 0 || iy >= ph || !mask[iy * pw + ix]) break;
-        d = r;
-      }
-      return d + pullComp * res;
+    const sampleAlpha = (fx, fy) => {
+      const x0 = Math.floor(fx), y0 = Math.floor(fy);
+      if (x0 < 0 || x0 >= pw - 1 || y0 < 0 || y0 >= ph - 1) return 0;
+      const tx = fx - x0, ty = fy - y0;
+      const i = y0 * pw + x0;
+      const a00 = alphaBuf[i], a10 = alphaBuf[i + 1];
+      const a01 = alphaBuf[i + pw], a11 = alphaBuf[i + pw + 1];
+      return (a00 * (1 - tx) + a10 * tx) * (1 - ty) + (a01 * (1 - tx) + a11 * tx) * ty;
     };
 
-    // 4. Process each character/component left-to-right
+    const raycastEdge = (ox, oy, nx, ny, maxD) => {
+      let dIn = 0;
+      let hitOut = -1;
+      const ix0 = Math.max(0, Math.min(pw - 1, Math.round(ox)));
+      const iy0 = Math.max(0, Math.min(ph - 1, Math.round(oy)));
+      let minEdt = edt[iy0 * pw + ix0] < 1e5 ? edt[iy0 * pw + ix0] : maxD;
+
+      for (let r = 0.25; r <= maxD; r += 0.25) {
+        const fx = ox + nx * r, fy = oy + ny * r;
+        if (sampleAlpha(fx, fy) < 124) {
+          hitOut = r;
+          break;
+        }
+        // Monotonic-EDT guard: stop if ray enters a wide intersecting stem (T-junction),
+        // while allowing sharp 38-deg chisel tips (where EDT decreases steadily toward 0)!
+        const rx = Math.max(0, Math.min(pw - 1, Math.round(fx)));
+        const ry = Math.max(0, Math.min(ph - 1, Math.round(fy)));
+        const curEdt = edt[ry * pw + rx];
+        if (curEdt < minEdt) minEdt = curEdt;
+        else if (r > 1.2 * res && curEdt > minEdt + 1.45) {
+          break;
+        }
+        dIn = r;
+      }
+      if (hitOut > 0) {
+        // 5-iteration binary search for exact sub-pixel alpha=124 contour (0.001mm precision!)
+        let lo = dIn, hi = hitOut;
+        for (let b = 0; b < 5; b++) {
+          const mid = (lo + hi) * 0.5;
+          if (sampleAlpha(ox + nx * mid, oy + ny * mid) >= 124) lo = mid;
+          else hi = mid;
+        }
+        dIn = (lo + hi) * 0.5;
+      }
+      return dIn + pullComp * res;
+    };
+
+    // Extend skeleton endpoint outward along tangent so stroke tips & T-junctions overlap cleanly
+    const extendTip = (pt, tx, ty) => {
+      let bestX = pt.x, bestY = pt.y;
+      for (let r = 0.5; r <= Math.max(5, pt.r * 1.6); r += 0.5) {
+        const ix = Math.round(pt.x + tx * r);
+        const iy = Math.round(pt.y + ty * r);
+        if (ix < 0 || ix >= pw || iy < 0 || iy >= ph || !mask[iy * pw + ix]) break;
+        bestX = pt.x + tx * r;
+        bestY = pt.y + ty * r;
+      }
+      return { x: bestX, y: bestY, r: Math.max(1.5, pt.r * 0.85) };
+    };
+
+    // Dense zig-zag fill for small vowels/tone marks/dots
+    const fillSmallComponent = (comp) => {
+      let minX = pw, maxX = 0, minY = ph, maxY = 0;
+      for (const idx of comp.allNodes) {
+        const cx = idx % pw, cy = (idx / pw) | 0;
+        if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+      }
+      const stepPx = Math.max(0.6, res / (density * 6.5));
+      let dir = 1;
+      let first = true;
+      for (let x = minX; x <= maxX; x += stepPx) {
+        const ix = Math.round(x);
+        let sy = -1, ey = -1;
+        for (let y = minY; y <= maxY; y++) {
+          if (mask[y * pw + ix]) { if (sy < 0) sy = y; ey = y; }
+        }
+        if (sy >= 0) {
+          const pt = toMm(ix, dir === 1 ? sy : ey);
+          stitches.push({ x: pt.x, y: pt.y, jump: first });
+          first = false;
+          dir *= -1;
+        }
+      }
+    };
+
+    // 4. Process each character/component left-to-right (Loop/Head first, then body/tail)
     for (const comp of comps) {
-      const compPaths = [];
+      const loopPaths = [];
+      const openPaths = [];
+      // Trace closed loops / heads (หัวตัวอักษร, หัวไม้โท) FIRST!
+      for (const idx of comp.skelNodes) {
+        if (!visited[idx] && degree(idx) >= 2) {
+          // Only start here if it's part of a closed loop or junction
+          let hasDeg1Neighbor = false;
+          const x = idx % pw, y = (idx / pw) | 0;
+          for (const [dx, dy] of dirs) {
+            const nx = x + dx, ny = y + dy;
+            if (nx >= 0 && nx < pw && ny >= 0 && ny < ph && skel[ny * pw + nx] && degree(ny * pw + nx) === 1) {
+              hasDeg1Neighbor = true; break;
+            }
+          }
+          if (!hasDeg1Neighbor) {
+            const p = tracePath(idx);
+            if (p.length >= 2) loopPaths.push(p);
+          }
+        }
+      }
+      // Then trace open body/tail branches
       for (const idx of comp.skelNodes) {
         if (!visited[idx] && degree(idx) === 1) {
           const p = tracePath(idx);
-          if (p.length >= 3) compPaths.push(p);
+          if (p.length >= 2) openPaths.push(p);
         }
       }
       for (const idx of comp.skelNodes) {
         if (!visited[idx]) {
           const p = tracePath(idx);
-          if (p.length >= 2) compPaths.push(p);
-          else if (p.length === 1) compPaths.push([p[0], { x: p[0].x + 0.8, y: p[0].y, r: p[0].r }]);
+          if (p.length >= 2) openPaths.push(p);
         }
       }
-      if (compPaths.length === 0) continue;
+      const compPaths = [...loopPaths, ...openPaths];
+      // Tiny dot / nikhahit fallback ONLY (< 90 px) so ไม้โท and all vowels use real loop-first satin!
+      if (compPaths.length === 0 || (comp.allNodes.length < 90 && compPaths.every(p => p.length < 4))) {
+        fillSmallComponent(comp);
+        continue;
+      }
 
-      // Nearest-neighbor ordering of paths within the same character
+      // Keep loop/head path FIRST, then order remaining body/tail paths by nearest-neighbor
       const orderedPaths = [compPaths.shift()];
       while (compPaths.length > 0) {
         const lastPt = orderedPaths[orderedPaths.length - 1][orderedPaths[orderedPaths.length - 1].length - 1];
@@ -1550,35 +1656,98 @@
         orderedPaths.push(chosen);
       }
 
-      for (const rawPath of orderedPaths) {
-        // Resample at uniform stepMm
+      // Split open paths at sharp corners (> 56 deg) so roofs & stems keep razor-sharp chisel angles!
+      const splitPaths = [];
+      for (const p of orderedPaths) {
+        const closed = p.length >= 10 &&
+          Math.hypot(p[0].x - p[p.length - 1].x, p[0].y - p[p.length - 1].y) <= 4.0;
+        if (closed || p.length < 10) {
+          splitPaths.push(p);
+          continue;
+        }
+        let start = 0;
+        const win = Math.max(3, Math.round(0.32 * res));
+        for (let i = win; i < p.length - win; i++) {
+          const v1x = p[i].x - p[i - win].x, v1y = p[i].y - p[i - win].y;
+          const v2x = p[i + win].x - p[i].x, v2y = p[i + win].y - p[i].y;
+          const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+          if (l1 > 1.5 && l2 > 1.5) {
+            const cosA = (v1x * v2x + v1y * v2y) / (l1 * l2);
+            if (cosA < 0.55 && i - start >= win) {
+              splitPaths.push(p.slice(start, i + 1));
+              start = i;
+              i += Math.floor(win * 0.7);
+            }
+          }
+        }
+        if (start < p.length - 1) splitPaths.push(p.slice(start));
+      }
+
+      for (const rawPath of splitPaths) {
+        const isClosed = rawPath.length >= 10 &&
+          Math.hypot(rawPath[0].x - rawPath[rawPath.length - 1].x, rawPath[0].y - rawPath[rawPath.length - 1].y) <= 4.0;
+
+        // Extend both endpoints ONLY for open strokes (never on closed circular heads!)
+        if (!isClosed && rawPath.length >= 2) {
+          const p0 = rawPath[0], p1 = rawPath[Math.min(4, rawPath.length - 1)];
+          let tx0 = p0.x - p1.x, ty0 = p0.y - p1.y;
+          const l0 = Math.hypot(tx0, ty0) || 1;
+          rawPath.unshift(extendTip(p0, tx0 / l0, ty0 / l0));
+
+          const pn = rawPath[rawPath.length - 1], pn1 = rawPath[Math.max(0, rawPath.length - 5)];
+          let txn = pn.x - pn1.x, tyn = pn.y - pn1.y;
+          const ln = Math.hypot(txn, tyn) || 1;
+          rawPath.push(extendTip(pn, txn / ln, tyn / ln));
+        }
+
+        // Dense linear interpolation & resampling at uniform stepMm
         const resampled = [rawPath[0]];
         let acc = 0;
         for (let i = 1; i < rawPath.length; i++) {
-          const seg = Math.hypot(rawPath[i].x - rawPath[i - 1].x, rawPath[i].y - rawPath[i - 1].y) / res;
-          acc += seg;
-          if (acc >= stepMm || i === rawPath.length - 1) {
-            resampled.push(rawPath[i]);
+          const prev = rawPath[i - 1], curr = rawPath[i];
+          const segPx = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+          const segMm = segPx / res;
+          if (segMm + acc >= stepMm) {
+            const nSub = Math.max(1, Math.floor((segMm + acc) / stepMm));
+            for (let s = 1; s <= nSub; s++) {
+              const t = s / nSub;
+              resampled.push({
+                x: prev.x + (curr.x - prev.x) * t,
+                y: prev.y + (curr.y - prev.y) * t,
+                r: prev.r + (curr.r - prev.r) * t
+              });
+            }
             acc = 0;
+          } else {
+            acc += segMm;
           }
         }
-        if (resampled.length < 2) continue;
+        const rn = resampled.length;
+        if (rn < 2) continue;
 
-        // 3-pass Laplacian smoothing on centerline (x, y) for silky-smooth satin angles
-        for (let pass = 0; pass < 3; pass++) {
-          for (let i = 1; i < resampled.length - 1; i++) {
+        // 8-pass Laplacian smoothing (pinned endpoints on split strokes preserve sharp corners!)
+        for (let pass = 0; pass < 8; pass++) {
+          const startIdx = isClosed ? 0 : 1;
+          const endIdx = isClosed ? rn : rn - 1;
+          for (let i = startIdx; i < endIdx; i++) {
+            const pA = resampled[(i - 1 + rn) % rn];
+            const pB = resampled[(i + 1) % rn];
             resampled[i] = {
-              x: resampled[i].x * 0.5 + (resampled[i - 1].x + resampled[i + 1].x) * 0.25,
-              y: resampled[i].y * 0.5 + (resampled[i - 1].y + resampled[i + 1].y) * 0.25,
+              x: resampled[i].x * 0.5 + (pA.x + pB.x) * 0.25,
+              y: resampled[i].y * 0.5 + (pA.y + pB.y) * 0.25,
               r: resampled[i].r
             };
           }
         }
 
-        let side = 1;
-        for (let i = 0; i < resampled.length; i++) {
-          const pPrev = resampled[Math.max(0, i - 2)];
-          const pNext = resampled[Math.min(resampled.length - 1, i + 2)];
+        // Precompute exact Left & Right Satin Rails
+        const leftRail = new Array(rn);
+        const rightRail = new Array(rn);
+        const insetPx = 0.07 * res;
+        const minHalf = 0.11 * res;
+        for (let i = 0; i < rn; i++) {
+          const pPrev = isClosed ? resampled[(i - 6 + rn) % rn] : resampled[Math.max(0, i - 6)];
+          const pNext = isClosed ? resampled[(i + 6) % rn] : resampled[Math.min(rn - 1, i + 6)];
           let tx = pNext.x - pPrev.x;
           let ty = pNext.y - pPrev.y;
           const tLen = Math.hypot(tx, ty) || 1;
@@ -1587,18 +1756,29 @@
 
           const cx = resampled[i].x;
           const cy = resampled[i].y;
-          // Clamp raycast by 1.35 * local EDT radius to prevent junction spikes!
-          const maxD = Math.max(0.6 * res, Math.min(4.5 * res, resampled[i].r * 1.35));
-          const d1 = Math.max(0.35 * res, raycastEdge(cx, cy, nx, ny, maxD));
-          const d2 = Math.max(0.35 * res, raycastEdge(cx, cy, -nx, -ny, maxD));
+          // 2.05x EDT radius (protected by Monotonic-EDT guard) fills 38-deg chisel tips 100% sharp!
+          const maxD = Math.max(0.45 * res, Math.min(4.6 * res, resampled[i].r * 2.05));
+          const dL = Math.max(minHalf, raycastEdge(cx, cy, nx, ny, maxD));
+          const dR = Math.max(minHalf, raycastEdge(cx, cy, -nx, -ny, maxD));
+          leftRail[i] = { x: cx + nx * dL, y: cy + ny * dL, ux: cx + nx * Math.max(0, dL - insetPx), uy: cy + ny * Math.max(0, dL - insetPx) };
+          rightRail[i] = { x: cx - nx * dR, y: cy - ny * dR, ux: cx - nx * Math.max(0, dR - insetPx), uy: cy - ny * Math.max(0, dR - insetPx) };
+        }
 
-          const pL = toMm(cx + nx * d1, cy + ny * d1);
-          const pR = toMm(cx - nx * d2, cy - ny * d2);
-          const first = side === 1 ? pL : pR;
-          const second = side === 1 ? pR : pL;
+        // Reverse Center-Run Underlay (hidden inside stroke center so outer edges show crisp PES 4 satin teeth!)
+        const uStep = Math.max(3, Math.round(0.7 / stepMm));
+        for (let i = rn - 1; i >= 0; i -= uStep) {
+          const u = toMm(resampled[i].x, resampled[i].y);
+          stitches.push({ x: u.x, y: u.y, jump: i === rn - 1 });
+        }
+        const u0 = toMm(resampled[0].x, resampled[0].y);
+        stitches.push({ x: u0.x, y: u0.y, jump: false });
 
-          stitches.push({ x: first.x, y: first.y, jump: i === 0 });
-          stitches.push({ x: second.x, y: second.y, jump: false });
+        // True Alternating Diagonal Satin Zig-Zag pass (L0 -> R1 -> L2 -> R3 ...)
+        let side = 1;
+        for (let i = 0; i < rn; i++) {
+          const railPt = side === 1 ? leftRail[i] : rightRail[i];
+          const pt = toMm(railPt.x, railPt.y);
+          stitches.push({ x: pt.x, y: pt.y, jump: false });
           side *= -1;
         }
       }
@@ -1629,6 +1809,244 @@
     }
 
     return stitches;
+  }
+
+  // =========================================================================
+  // AUTHENTIC PINN SCHOOL-UNIFORM 38° CHISEL VECTOR FONT ENGINE (ก-ฮ, สระ, A-Z, 0-9)
+  // Modeled directly after Thai traditional อาลักษณ์ปากตัด school-uniform embroidery
+  // =========================================================================
+  const PINN_GLYPHS = {
+    // Row 1: ก ข ฃ ค ฅ ฆ ง จ — Smooth Bezier flat-arched roofs + flat bevelled bases + compact hollow heads!
+    'ก': [44, ['B', 'M',9,82, 'L',13,78, 'L',13,34, 'L',8,29, 'Q',14,18, 26,18, 'Q',37,18, 38,27, 'L',38,82]],
+    'ข': [44, ['H', 15,26, 5.4], ['B', 'M',20,28, 'Q',14,38, 14,50, 'L',14,75, 'L',19,81, 'L',32,81, 'L',37,75, 'L',37,18]],
+    'ฃ': [44, ['B', 'M',9,23, 'L',14,29, 'L',19,23, 'Q',14,38, 14,50, 'L',14,75, 'L',19,81, 'L',32,81, 'L',37,75, 'L',37,18]],
+    'ค': [46, ['H', 23,41, 5.4], ['B', 'M',18,44, 'Q',12,52, 12,64, 'L',12,82], ['B', 'M',12,48, 'L',12,28, 'Q',14,18, 26,18, 'Q',37,18, 38,27, 'L',38,82]],
+    'ฅ': [46, ['H', 23,42, 5.4], ['B', 'M',18,45, 'Q',12,53, 12,64, 'L',12,82], ['B', 'M',12,48, 'L',12,28, 'L',19,18, 'L',25,24, 'L',32,18, 'L',38,26, 'L',38,82]],
+    'ฆ': [50, ['B', 'M',9,23, 'L',15,29, 'L',20,23, 'L',13,50, 'L',22,68, 'L',14,80, 'L',28,65, 'L',39,81, 'L',39,18]],
+    'ง': [42, ['H', 29,26, 5.4], ['B', 'M',34,30, 'L',34,81, 'L',10,48]],
+    'จ': [44, ['H', 20,58, 5.4], ['B', 'M',15,62, 'L',24,81, 'L',33,81, 'L',37,74, 'L',37,20, 'L',12,22]],
+    // Row 2: ฉ ช ซ ฌ ญ ฎ ฏ ฐ
+    'ฉ': [48, ['H', 16,26, 5.4], ['B', 'M',13,32, 'L',13,75, 'L',19,81, 'L',27,68, 'L',38,81, 'L',38,25, 'Q',32,18, 23,20]],
+    'ช': [46, ['H', 15,26, 5.4], ['B', 'M',20,29, 'Q',14,39, 14,50, 'L',14,75, 'L',19,81, 'L',31,81, 'L',36,75, 'L',36,30, 'L',28,22, 'L',42,8]],
+    'ซ': [46, ['B', 'M',9,23, 'L',15,29, 'L',20,23, 'Q',14,39, 14,50, 'L',14,75, 'L',19,81, 'L',31,81, 'L',36,75, 'L',36,30, 'L',28,22, 'L',42,8]],
+    'ฌ': [58, ['H', 16,74, 5.2], ['B', 'M',12,70, 'L',12,28, 'Q',15,18, 25,18, 'Q',33,18, 34,27, 'L',34,74, 'L',42,64, 'L',50,81, 'L',50,18]],
+    'ญ': [58, ['H', 16,74, 5.2], ['B', 'M',12,70, 'L',12,28, 'Q',15,18, 25,18, 'Q',34,18, 35,27, 'L',35,68, 'L',48,68, 'L',48,18], ['H', 39,90, 5.0]],
+    'ฎ': [46, ['H', 22,42, 5.2], ['B', 'M',17,45, 'L',13,58, 'L',13,82], ['B', 'M',13,52, 'L',13,28, 'Q',15,18, 26,18, 'Q',37,18, 38,27, 'L',38,90, 'L',25,96, 'L',18,89, 'L',31,85]],
+    'ฏ': [46, ['H', 22,42, 5.2], ['B', 'M',17,45, 'L',13,58, 'L',13,82], ['B', 'M',13,52, 'L',13,28, 'L',19,18, 'L',25,24, 'L',31,18, 'L',38,26, 'L',38,89, 'L',30,96, 'L',24,89, 'L',18,96, 'L',13,89]],
+    'ฐ': [46, ['H', 19,48, 5.0], ['B', 'M',13,22, 'L',36,20, 'L',36,56, 'L',23,62, 'L',15,52], ['B', 'M',11,74, 'L',38,72, 'L',35,92, 'L',22,96, 'L',14,89]],
+    // Row 3: ฑ ฒ ณ ด ต ถ ท ธ
+    'ฑ': [46, ['B', 'M',9,24, 'L',15,30, 'L',20,23, 'L',14,44, 'L',14,82], ['B', 'M',15,38, 'Q',22,19, 31,20, 'Q',38,21, 38,29, 'L',38,82]],
+    'ฒ': [60, ['H', 22,43, 5.0], ['B', 'M',12,82, 'L',12,28, 'L',19,18, 'L',25,24, 'L',31,18, 'L',37,27, 'L',37,76, 'L',44,64, 'L',52,81, 'L',52,18]],
+    'ณ': [58, ['H', 17,74, 5.2], ['B', 'M',12,82, 'L',12,28, 'Q',15,18, 25,18, 'Q',34,18, 35,27, 'L',35,76, 'L',43,64, 'L',50,81, 'L',50,18]],
+    'ด': [46, ['H', 23,44, 5.4], ['B', 'M',18,47, 'Q',13,55, 13,65, 'L',13,82], ['B', 'M',13,54, 'L',13,28, 'Q',15,18, 26,18, 'Q',37,18, 38,27, 'L',38,82]],
+    'ต': [46, ['H', 23,44, 5.4], ['B', 'M',18,47, 'Q',13,55, 13,65, 'L',13,82], ['B', 'M',13,54, 'L',13,28, 'L',20,18, 'L',26,24, 'L',32,18, 'L',38,27, 'L',38,82]],
+    'ถ': [46, ['H', 18,74, 5.4], ['B', 'M',13,78, 'L',13,34, 'L',8,29, 'Q',15,18, 26,18, 'Q',37,18, 38,27, 'L',38,82]],
+    'ท': [48, ['H', 14,26, 5.4], ['B', 'M',14,32, 'L',14,82], ['B', 'M',15,46, 'Q',23,18, 33,19, 'Q',39,20, 39,28, 'L',39,82]],
+    'ธ': [44, ['B', 'M',11,21, 'L',37,19], ['B', 'M',24,20, 'Q',14,36, 14,50, 'L',14,75, 'L',19,81, 'L',32,81, 'L',37,75, 'L',37,38, 'L',23,34]],
+    // Row 4: น บ ป ผ ฝ พ ฟ ภ
+    'น': [48, ['H', 15,26, 5.4], ['B', 'M',15,32, 'L',15,76, 'L',28,64, 'L',37,76], ['H', 34,76, 4.5], ['B', 'M',38,81, 'L',38,18]],
+    'บ': [44, ['H', 15,26, 5.4], ['B', 'M',15,32, 'L',15,75, 'L',19,81, 'L',32,81, 'L',37,75, 'L',37,18]],
+    'ป': [44, ['H', 15,26, 5.4], ['B', 'M',15,32, 'L',15,75, 'L',19,81, 'L',32,81, 'L',37,75, 'L',37,2]],
+    'ผ': [48, ['H', 15,26, 5.4], ['B', 'M',14,32, 'L',14,79, 'L',27,54, 'L',39,79, 'L',39,18]],
+    'ฝ': [48, ['H', 15,26, 5.4], ['B', 'M',14,32, 'L',14,79, 'L',27,54, 'L',39,79, 'L',39,2]],
+    'พ': [52, ['H', 14,26, 5.4], ['B', 'M',13,32, 'L',13,80, 'L',28,40, 'L',42,80, 'L',42,18]],
+    'ฟ': [52, ['H', 14,26, 5.4], ['B', 'M',13,32, 'L',13,80, 'L',28,40, 'L',42,80, 'L',42,2]],
+    'ภ': [46, ['H', 11,75, 5.2], ['B', 'M',17,78, 'L',17,35, 'L',11,29, 'Q',18,18, 29,18, 'Q',39,18, 40,27, 'L',40,82]],
+    // Row 5: ม ย ร ล ว ศ ษ ส
+    'ม': [48, ['H', 15,26, 5.4], ['B', 'M',15,32, 'L',15,78], ['H', 12,74, 4.6], ['B', 'M',17,70, 'L',38,81, 'L',38,18]],
+    'ย': [44, ['H', 16,26, 5.4], ['B', 'M',17,32, 'L',22,47, 'L',14,57, 'L',14,75, 'L',19,81, 'L',32,81, 'L',37,75, 'L',37,18]],
+    'ร': [38, ['H', 18,74, 5.4], ['B', 'M',23,74, 'L',23,32, 'L',12,25, 'Q',20,17, 29,19, 'L',35,14]],
+    'ล': [46, ['H', 23,74, 5.2], ['B', 'M',18,76, 'L',13,65, 'L',13,44, 'Q',25,34, 38,46], ['B', 'M',13,30, 'Q',15,18, 26,18, 'Q',37,18, 38,27, 'L',38,82]],
+    'ว': [40, ['H', 17,74, 5.4], ['B', 'M',12,72, 'Q',10,52, 12,31, 'Q',15,18, 25,18, 'Q',34,18, 35,27, 'L',35,82]],
+    'ศ': [48, ['H', 23,43, 5.2], ['B', 'M',18,46, 'Q',13,54, 13,64, 'L',13,82], ['B', 'M',13,50, 'L',13,28, 'Q',15,18, 26,18, 'Q',37,18, 38,27, 'L',38,82], ['B', 'M',32,22, 'L',44,8]],
+    'ษ': [48, ['H', 15,26, 5.4], ['B', 'M',15,32, 'L',15,75, 'L',19,81, 'L',32,81, 'L',37,75, 'L',37,18], ['B', 'M',16,50, 'L',37,44, 'L',44,33]],
+    'ส': [48, ['H', 23,74, 5.2], ['B', 'M',18,76, 'L',13,65, 'L',13,44, 'Q',25,34, 38,46], ['B', 'M',13,30, 'Q',15,18, 26,18, 'Q',37,18, 38,27, 'L',38,82], ['B', 'M',32,22, 'L',44,8]],
+    // Row 6: ห ฬ อ ฮ + ฤ ฦ
+    'ห': [48, ['H', 14,26, 5.4], ['B', 'M',14,32, 'L',14,82], ['B', 'M',14,56, 'L',34,24], ['H', 37,26, 5.0], ['B', 'M',38,31, 'L',38,82]],
+    'ฬ': [54, ['H', 14,26, 5.4], ['B', 'M',13,32, 'L',13,80, 'L',28,40, 'L',42,80, 'L',42,6, 'L',33,4, 'L',37,13]],
+    'อ': [46, ['H', 25,40, 5.2], ['B', 'M',30,40, 'L',37,40, 'L',37,75, 'L',32,81, 'L',18,81, 'L',13,75, 'L',13,30, 'Q',15,18, 26,18, 'Q',35,18, 38,24]],
+    'ฮ': [46, ['H', 25,42, 5.2], ['B', 'M',30,42, 'L',37,42, 'L',37,75, 'L',32,81, 'L',18,81, 'L',13,75, 'L',13,32, 'Q',15,20, 26,20, 'L',39,12, 'L',43,3]],
+    'ฤ': [44, ['H', 18,74, 5.2], ['B', 'M',13,70, 'L',13,32, 'Q',15,18, 26,18, 'Q',36,18, 37,27, 'L',37,96]],
+    'ฦ': [44, ['H', 23,43, 5.2], ['B', 'M',13,82, 'L',13,28, 'Q',15,18, 26,18, 'Q',36,18, 37,27, 'L',37,96]],
+    // Leading & Inline Thai Vowels + Symbols (Matching การทำงาน คำ in Screenshot 2!)
+    'ะ': [32, ['H', 12,38, 4.8], ['B', 'M',16,38, 'Q',23,38, 28,31], ['H', 12,68, 4.8], ['B', 'M',16,68, 'Q',23,68, 28,61]],
+    'า': [34, ['B', 'M',8,33, 'Q',12,18, 21,18, 'Q',28,18, 28,27, 'L',28,82]],
+    'ำ': [36, ['H', 2,5, 5.2], ['B', 'M',8,33, 'Q',12,18, 21,18, 'Q',28,18, 28,27, 'L',28,82]],
+    'เ': [24, ['H', 15,74, 5.2], ['B', 'M',11,70, 'L',11,18]],
+    'แ': [42, ['H', 14,74, 5.0], ['B', 'M',10,70, 'L',10,18], ['H', 32,74, 5.0], ['B', 'M',28,70, 'L',28,18]],
+    'โ': [34, ['H', 19,74, 5.4], ['B', 'M',14,70, 'L',14,6, 'Q',14,-3, 24,-3, 'L',32,4]],
+    'ใ': [36, ['H', 19,74, 5.4], ['B', 'M',14,70, 'L',14,8, 'Q',16,-3, 27,-1, 'Q',34,2, 29,12, 'L',22,9]],
+    'ไ': [36, ['H', 19,74, 5.4], ['B', 'M',14,70, 'L',14,8, 'L',8,2, 'L',21,-4, 'L',28,5, 'L',35,-4]],
+    'ๆ': [34, ['H', 13,33, 5.2], ['B', 'M',18,30, 'Q',26,20, 25,36, 'L',23,94]],
+    'ฯ': [32, ['B', 'M',8,32, 'Q',15,18, 23,22, 'L',24,82]],
+    // Combining Upper/Lower Vowels & Tone Marks
+    'ั': [46, ['H', 15,6, 4.8], ['B', 'M',19,8, 'Q',29,12, 39,1]],
+    'ิ': [46, ['B', 'M',11,11, 'Q',23,-1, 35,11, 'L',11,11]],
+    'ี': [46, ['B', 'M',11,11, 'Q',23,-1, 35,11, 'L',11,11], ['B', 'M',33,11, 'L',35,-4]],
+    'ึ': [46, ['B', 'M',11,11, 'Q',23,-1, 35,11, 'L',11,11], ['H', 32,0, 4.4]],
+    'ื': [46, ['B', 'M',11,11, 'Q',23,-1, 35,11, 'L',11,11], ['B', 'M',27,10, 'L',28,-4], ['B', 'M',34,10, 'L',35,-4]],
+    'ุ': [46, ['H', 23,90, 4.6], ['B', 'M',27,90, 'L',27,101]],
+    'ู': [46, ['H', 18,91, 4.6], ['B', 'M',22,94, 'L',27,101, 'L',34,96, 'L',34,86]],
+    '็': [46, ['H', 23,9, 4.6], ['B', 'M',19,6, 'Q',18,-4, 30,-4, 'L',34,1]],
+    '่': [46, ['B', 'M',25,-4, 'L',25,10]],
+    '้': [46, ['H', 18,3, 4.8], ['B', 'M',22,6, 'Q',30,10, 38,-1]],
+    '๊': [46, ['H', 15,4, 4.6], ['B', 'M',19,7, 'L',26,2, 'L',32,8, 'L',38,-2]],
+    '๋': [46, ['B', 'M',19,3, 'L',31,3], ['B', 'M',25,-3, 'L',25,9]],
+    '์': [46, ['H', 20,8, 4.8], ['B', 'M',24,5, 'Q',30,-2, 37,-5]],
+    // Thai Digits ๐-๙ (Matching ๒๗๐๙๖ in Screenshots 3, 4, 5!)
+    '๐': [44, ['B', 'M',22,34, 'Q',35,34, 35,58, 'Q',35,81, 22,81, 'Q',9,81, 9,58, 'Q',9,34, 22,34]],
+    '๑': [46, ['H', 22,56, 5.2], ['B', 'M',17,59, 'L',12,72, 'Q',11,34, 24,24, 'Q',37,24, 37,54, 'L',35,76, 'L',25,81]],
+    '๒': [52, ['H', 15,32, 5.0], ['B', 'M',12,20, 'L',12,75, 'L',17,81, 'L',26,81, 'L',29,68, 'L',33,81, 'L',41,81, 'L',41,30, 'Q',35,24, 28,32]],
+    '๓': [48, ['H', 15,74, 5.2], ['B', 'M',12,70, 'L',12,38, 'Q',14,28, 22,28, 'Q',27,28, 27,46, 'Q',28,28, 36,28, 'Q',40,28, 40,42, 'L',40,81]],
+    '๔': [48, ['H', 18,64, 5.2], ['B', 'M',23,66, 'L',37,79, 'L',13,79, 'Q',11,42, 26,28, 'L',36,28, 'L',42,16]],
+    '๕': [48, ['H', 18,64, 5.2], ['B', 'M',23,66, 'L',37,79, 'L',13,79, 'Q',11,42, 26,28, 'L',35,28], ['H', 32,20, 4.8], ['B', 'M',36,18, 'L',42,10]],
+    '๖': [46, ['H', 23,66, 5.6], ['B', 'M',17,64, 'L',13,38, 'Q',22,30, 34,38, 'Q',38,46, 37,72, 'L',31,81, 'L',19,81], ['B', 'M',13,38, 'L',8,18]],
+    '๗': [52, ['H', 15,74, 5.0], ['B', 'M',12,70, 'L',12,38, 'Q',14,28, 21,28, 'Q',25,28, 25,48, 'Q',27,28, 35,28, 'L',37,81], ['B', 'M',37,40, 'L',45,16]],
+    '๘': [48, ['H', 24,68, 5.2], ['B', 'M',29,70, 'L',38,79, 'L',13,79, 'L',13,38, 'Q',20,26, 36,30]],
+    '๙': [50, ['H', 16,74, 5.2], ['B', 'M',12,70, 'L',12,38, 'Q',15,26, 26,28, 'L',34,46, 'L',43,16], ['B', 'M',29,44, 'L',39,81]]
+  };
+
+  const TALL_STEM_THAI = new Set(['ป', 'ฝ', 'ฟ', 'ฬ']);
+
+  function drawPinnVectorChar(c, ch, cx, cy, fontSizeMm, weightPct, italic, forceStroke, dxGrid = 0, dyGrid = 0) {
+    const g = PINN_GLYPHS[ch];
+    if (!g) return false; // ASCII A-Z, a-z, 0-9 fall back to clean Sans-Serif (matching ASPO & NAME SURNAME!)
+    const adv = g[0];
+    const scale = fontSizeMm / 64;
+    const rad = (35 * Math.PI) / 180;
+    const nibHalf = 4.1 * weightPct;
+    const nx = Math.cos(rad) * nibHalf;
+    const ny = -Math.sin(rad) * nibHalf;
+    const tx = -Math.sin(rad) * (1.25 * weightPct);
+    const ty = -Math.cos(rad) * (1.25 * weightPct);
+
+    // Expand 'B' (M/L/Q Bezier) commands into smooth micro-polylines
+    const toPolylines = (cmd) => {
+      if (cmd[0] === 'P') {
+        const pts = [];
+        for (let k = 1; k < cmd.length; k += 2) pts.push([cmd[k], cmd[k + 1]]);
+        return [pts];
+      }
+      if (cmd[0] === 'B') {
+        const lines = [];
+        let cur = [];
+        let k = 1;
+        while (k < cmd.length) {
+          const op = cmd[k++];
+          if (op === 'M') {
+            if (cur.length > 1) lines.push(cur);
+            cur = [[cmd[k++], cmd[k++]]];
+          } else if (op === 'L') {
+            cur.push([cmd[k++], cmd[k++]]);
+          } else if (op === 'Q') {
+            const [x0, y0] = cur[cur.length - 1];
+            const cx1 = cmd[k++], cy1 = cmd[k++], x1 = cmd[k++], y1 = cmd[k++];
+            for (let s = 1; s <= 10; s++) {
+              const t = s / 10, mt = 1 - t;
+              cur.push([
+                mt * mt * x0 + 2 * mt * t * cx1 + t * t * x1,
+                mt * mt * y0 + 2 * mt * t * cy1 + t * t * y1
+              ]);
+            }
+          }
+        }
+        if (cur.length > 1) lines.push(cur);
+        return lines;
+      }
+      return [];
+    };
+
+    c.save();
+    c.translate(cx, cy);
+    if (italic) c.transform(1, 0, -0.22, 1, 0, 0);
+    c.scale(scale, scale);
+    c.translate(-adv / 2 + dxGrid, -50 + dyGrid);
+
+    if (forceStroke) {
+      c.lineWidth = 2.4 * weightPct;
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      for (let i = 1; i < g.length; i++) {
+        const cmd = g[i];
+        if (cmd[0] === 'P' || cmd[0] === 'B') {
+          for (const pts of toPolylines(cmd)) {
+            c.beginPath();
+            c.moveTo(pts[0][0], pts[0][1]);
+            for (let k = 1; k < pts.length; k++) c.lineTo(pts[k][0], pts[k][1]);
+            c.stroke();
+          }
+        } else if (cmd[0] === 'H') {
+          const [, hx, hy, hr = 5.4] = cmd;
+          c.beginPath(); c.arc(hx, hy, hr, 0, Math.PI * 2); c.stroke();
+        }
+      }
+      c.restore();
+      return true;
+    }
+
+    const sweepChisel = (x1, y1, x2, y2, wScale = 1.0) => {
+      const sx = nx * wScale, sy = ny * wScale;
+      const px = tx * wScale, py = ty * wScale;
+      const pts = [
+        [x1 - sx - px, y1 - sy - py], [x1 + sx - px, y1 + sy - py],
+        [x1 + sx + px, y1 + sy + py], [x1 - sx + px, y1 - sy + py],
+        [x2 - sx - px, y2 - sy - py], [x2 + sx - px, y2 + sy - py],
+        [x2 + sx + px, y2 + sy + py], [x2 - sx + px, y2 - sy + py]
+      ];
+      pts.sort((a, b) => a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]);
+      const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const lower = [];
+      for (const p of pts) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+        lower.push(p);
+      }
+      const upper = [];
+      for (let i = pts.length - 1; i >= 0; i--) {
+        const p = pts[i];
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+        upper.push(p);
+      }
+      upper.pop(); lower.pop();
+      const hull = lower.concat(upper);
+      c.beginPath();
+      c.moveTo(hull[0][0], hull[0][1]);
+      for (let i = 1; i < hull.length; i++) c.lineTo(hull[i][0], hull[i][1]);
+      c.closePath();
+      c.fill();
+    };
+
+    for (let i = 1; i < g.length; i++) {
+      const cmd = g[i];
+      if (cmd[0] === 'P' || cmd[0] === 'B') {
+        for (const pts of toPolylines(cmd)) {
+          for (let k = 0; k + 1 < pts.length; k++) {
+            sweepChisel(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], 1.0);
+          }
+        }
+      } else if (cmd[0] === 'H') {
+        // Smooth compact octagonal-chisel hollow head (matching การทำงาน คำ & ก-ฮ!)
+        const [, hx, hy, hr = 5.4] = cmd;
+        const steps = 12;
+        for (let k = 0; k < steps; k++) {
+          const a0 = (k / steps) * Math.PI * 2;
+          const a1 = ((k + 1) / steps) * Math.PI * 2;
+          sweepChisel(
+            hx + Math.cos(a0) * hr * 0.92, hy + Math.sin(a0) * hr,
+            hx + Math.cos(a1) * hr * 0.92, hy + Math.sin(a1) * hr,
+            0.66
+          );
+        }
+        const holeR = Math.max(1.9, hr * 0.44);
+        c.save();
+        c.globalCompositeOperation = 'destination-out';
+        c.beginPath();
+        c.ellipse(hx, hy, holeR * 0.88, holeR, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+    }
+    c.restore();
+    return true;
   }
 
   function rebuildLayerStitches(layer) {
@@ -1666,19 +2084,18 @@
       const stitches = [];
       const density = layer.density || 2.5;
       const pairs = layer.railPairs;
+      let side = 1;
       for (let i = 0; i < pairs.length - 1; i++) {
         const a1 = pairs[i][0], b1 = pairs[i][1];
         const a2 = pairs[i + 1][0], b2 = pairs[i + 1][1];
         const len = Math.max(Math.hypot(a2.x - a1.x, a2.y - a1.y), Math.hypot(b2.x - b1.x, b2.y - b1.y));
-        const steps = Math.max(2, Math.ceil(len * density));
+        const steps = Math.max(4, Math.ceil(len * density * 2.5));
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;
-          const ax = a1.x + (a2.x - a1.x) * t;
-          const ay = a1.y + (a2.y - a1.y) * t;
-          const bx = b1.x + (b2.x - b1.x) * t;
-          const by = b1.y + (b2.y - b1.y) * t;
-          stitches.push({ x: ax, y: ay, jump: i === 0 && s === 0 });
-          stitches.push({ x: bx, y: by, jump: false });
+          const x = side === 1 ? a1.x + (a2.x - a1.x) * t : b1.x + (b2.x - b1.x) * t;
+          const y = side === 1 ? a1.y + (a2.y - a1.y) * t : b1.y + (b2.y - b1.y) * t;
+          stitches.push({ x, y, jump: i === 0 && s === 0 });
+          side *= -1;
         }
       }
       layer.stitches = stitches;
@@ -1696,12 +2113,143 @@
       offCtx.font = fontStr;
       const metrics = offCtx.measureText(text);
       const estW = Math.max(20, metrics.width + 12);
-      const estH = Math.max(14, fontSizeMm * 1.8);
+      const estH = Math.max(18, fontSizeMm * 2.35);
 
       const baseLine = layer.baseLine || 'normal';
       const radius = layer.arcRadius || 40;
       const boxW = baseLine === 'normal' ? estW : Math.max(estW, radius * 2.2);
       const boxH = baseLine === 'normal' ? estH : Math.max(estH, radius * 2.2);
+
+      if (baseLine === 'normal') {
+        // Pre-measure ALL grapheme clusters BEFORE offCanvas is resized (resizing resets offCtx.font!)
+        const allStitches = [];
+        const clusters = typeof Intl !== 'undefined' && Intl.Segmenter
+          ? [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(text)].map(s => s.segment)
+          : [...text];
+
+        const thaiFontStr = `${italic}${fontObj.weight} ${fontSizeMm}px ${fontObj.css}`;
+        const engFontStr = `${italic}600 ${fontSizeMm}px ${fontObj.engCss || fontObj.css}`;
+
+        const cond = fontObj.condense || 1.0;
+        const chiselRad = ((fontObj.chiselDeg || 36) * Math.PI) / 180;
+        const nibHalf = fontObj.chisel ? fontSizeMm * 0.018 * weightPct : 0;
+        const isAsciiEng = (s) => /^[A-Za-z0-9]$/.test([...s][0] || '');
+
+        const renderChiselText = (c, str, cx, cy, extraErase = 0) => {
+          const useEng = Boolean(fontObj.engCss && isAsciiEng(str));
+          c.save();
+          c.translate(cx, cy);
+          if (layer.italic) c.transform(1, 0, -0.22, 1, 0, 0);
+          if (!useEng) c.scale(cond, 1);
+          c.font = useEng ? engFontStr : thaiFontStr;
+          c.textBaseline = 'middle';
+          c.textAlign = 'center';
+          if (layer.forceStroke && extraErase === 0) {
+            c.lineWidth = Math.max(0.5, 0.85 * weightPct);
+            c.strokeText(str, 0, 0);
+          } else if (nibHalf > 0 && !useEng) {
+            const span = nibHalf + extraErase;
+            const steps = 7;
+            const dx = Math.cos(chiselRad), dy = -Math.sin(chiselRad);
+            for (let s = 0; s <= steps; s++) {
+              const off = -span + (2 * span * s) / steps;
+              c.fillText(str, dx * off, dy * off);
+            }
+            if (extraErase > 0) {
+              c.lineWidth = extraErase * 1.8;
+              c.strokeText(str, 0, 0);
+            }
+          } else {
+            c.fillText(str, 0, 0);
+            if (extraErase > 0) { c.lineWidth = extraErase * 1.8; c.strokeText(str, 0, 0); }
+            else if (weightPct > 1.05) { c.lineWidth = (weightPct - 1) * 1.2; c.strokeText(str, 0, 0); }
+          }
+          c.restore();
+        };
+
+        const letterGap = fontSizeMm * 0.11;
+        const measured = [];
+        let cursorX = 0;
+        for (let idx = 0; idx < clusters.length; idx++) {
+          const cluster = clusters[idx];
+          let cw;
+          if (!cluster.trim()) {
+            cw = fontSizeMm * 0.38;
+          } else if (fontObj.engCss && isAsciiEng(cluster)) {
+            offCtx.font = engFontStr;
+            cw = Math.max(fontSizeMm * 0.28, offCtx.measureText(cluster).width);
+          } else {
+            offCtx.font = thaiFontStr;
+            cw = Math.max(fontSizeMm * 0.26, offCtx.measureText(cluster).width * cond + nibHalf * 1.4);
+          }
+          measured.push({ cluster, xLeft: cursorX, cw });
+          cursorX += cw + letterGap;
+        }
+        const totalSpan = measured.length > 0
+          ? measured[measured.length - 1].xLeft + measured[measured.length - 1].cw
+          : 0;
+
+        for (const item of measured) {
+          const { cluster, xLeft, cw } = item;
+          if (!cluster.trim()) continue;
+          const charCenterX = -totalSpan / 2 + xLeft + cw / 2;
+          const charBoxW = Math.max(12, cw + 9);
+          const codePoints = [...cluster];
+
+          const drawPass = (fn) => {
+            const pts = generateStitchesFromCanvas(fn, charBoxW, boxH, {
+              density: layer.density || 2.25,
+              pullComp: layer.pullComp || 0,
+              border: false
+            });
+            for (let k = 0; k < pts.length; k++) {
+              allStitches.push({
+                x: pts[k].x + charCenterX,
+                y: pts[k].y,
+                jump: k === 0 ? true : pts[k].jump
+              });
+            }
+          };
+
+          const baseChar = codePoints[0];
+          drawPass((c, w, h) => {
+            c.fillStyle = '#000'; c.strokeStyle = '#000';
+            renderChiselText(c, baseChar, w / 2, h / 2, 0);
+          });
+          for (let m = 1; m < codePoints.length; m++) {
+            const curSub = codePoints.slice(0, m + 1).join('');
+            const prevSub = codePoints.slice(0, m).join('');
+            drawPass((c, w, h) => {
+              c.fillStyle = '#000'; c.strokeStyle = '#000';
+              renderChiselText(c, curSub, w / 2, h / 2, 0);
+              c.globalCompositeOperation = 'destination-out';
+              renderChiselText(c, prevSub, w / 2, h / 2, 0.25);
+              c.globalCompositeOperation = 'source-over';
+            });
+          }
+        }
+
+        if (layer.border) {
+          const bw = boxW / 2 + 1.5, bh = boxH / 2 + 1.5;
+          const perim = [[-bw, -bh], [bw, -bh], [bw, bh], [-bw, bh], [-bw, -bh]];
+          const dens = layer.density || 2.25;
+          for (let i = 0; i < perim.length - 1; i++) {
+            const [x1, y1] = perim[i], [x2, y2] = perim[i + 1];
+            const steps = Math.max(4, Math.ceil(Math.hypot(x2 - x1, y2 - y1) * dens * 0.8));
+            for (let s = 0; s <= steps; s++) {
+              const t = s / steps;
+              const cx = x1 + (x2 - x1) * t, cy = y1 + (y2 - y1) * t;
+              const nx = i === 1 || i === 3 ? 0.9 : 0, ny = i === 0 || i === 2 ? 0.9 : 0;
+              allStitches.push({ x: cx - nx, y: cy - ny, jump: i === 0 && s === 0 });
+              allStitches.push({ x: cx + nx, y: cy + ny, jump: false });
+            }
+          }
+        }
+
+        layer.stitches = allStitches;
+        computeLayerBounds(layer);
+        return;
+      }
 
       layer.stitches = generateStitchesFromCanvas((ctx, w, h) => {
         ctx.fillStyle = '#000';
@@ -1714,27 +2262,19 @@
         } else if (weightPct > 1.05) {
           ctx.lineWidth = (weightPct - 1) * 1.5;
         }
-        if (baseLine === 'normal') {
-          if (layer.forceStroke) ctx.strokeText(text, w / 2, h / 2);
-          else {
-            ctx.fillText(text, w / 2, h / 2);
-            if (weightPct > 1.05) ctx.strokeText(text, w / 2, h / 2);
-          }
-        } else {
-          // Arc / Circle text placement
-          const chars = [...text];
-          const totalAngle = Math.min(Math.PI * 1.8, (estW / radius));
-          const sign = baseLine === 'arcDown' ? -1 : 1;
-          const startAng = ((layer.arcAngle || 0) * Math.PI / 180) - (sign * totalAngle / 2);
-          for (let i = 0; i < chars.length; i++) {
-            const frac = chars.length > 1 ? i / (chars.length - 1) : 0.5;
-            const ang = startAng + sign * frac * totalAngle;
-            ctx.save();
-            ctx.translate(w / 2 + Math.sin(ang) * radius, h / 2 - sign * Math.cos(ang) * radius);
-            ctx.rotate(sign * ang);
-            ctx.fillText(chars[i], 0, 0);
-            ctx.restore();
-          }
+        // Arc / Circle text placement
+        const chars = [...text];
+        const totalAngle = Math.min(Math.PI * 1.8, (estW / radius));
+        const sign = baseLine === 'arcDown' ? -1 : 1;
+        const startAng = ((layer.arcAngle || 0) * Math.PI / 180) - (sign * totalAngle / 2);
+        for (let i = 0; i < chars.length; i++) {
+          const frac = chars.length > 1 ? i / (chars.length - 1) : 0.5;
+          const ang = startAng + sign * frac * totalAngle;
+          ctx.save();
+          ctx.translate(w / 2 + Math.sin(ang) * radius, h / 2 - sign * Math.cos(ang) * radius);
+          ctx.rotate(sign * ang);
+          ctx.fillText(chars[i], 0, 0);
+          ctx.restore();
         }
       }, boxW, boxH, {
         density: layer.density || 2.25,
@@ -2374,7 +2914,7 @@
 
       // Main Thread Stitches
       ctx.strokeStyle = baseColor;
-      ctx.lineWidth = state.preview3D ? 0.55 : 0.36;
+      ctx.lineWidth = state.preview3D ? 0.34 : 0.21;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       if (state.preview3D) {
@@ -3231,20 +3771,20 @@
     renderAll();
   }
 
-  function addDefaultTextLayer(txt = 'ข้อความปัก', isSvg = false, fontId = 'rattaphum') {
+  function addDefaultTextLayer(txt = 'ข้อความปัก', isSvg = false, fontId = 'pinn_chisel') {
     addLayer({
       id: nextId(),
       type: isSvg ? 'svgLetter' : 'text',
       name: txt,
       text: txt,
       fontId,
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: 100,
       italic: false,
       border: false,
       baseLine: 'normal',
       arcRadius: 45,
-      density: FABRIC_PRESETS[state.activePreset].density,
+      density: Math.max(2.50, FABRIC_PRESETS[state.activePreset].density),
       pullComp: FABRIC_PRESETS[state.activePreset].pullComp,
       color: '#1d4ed8',
       x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0,
